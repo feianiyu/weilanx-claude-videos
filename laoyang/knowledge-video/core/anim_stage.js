@@ -26,12 +26,125 @@
   const eo = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
   const io = x => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   const bo = x => { x = cl(x); const t = x - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; };
+  // 快节奏动效曲线（Apple 发布会 / Vox 干脆利落节奏：0.18-0.32s 到位，绝不慢吞吞）
+  const snap = x => { x = cl(x); return 1 - Math.pow(1 - x, 5); };
+  const expo = x => { x = cl(x); return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+  const spring = x => { x = cl(x); if (x <= 0) return 0; if (x >= 1) return 1; return 1 - Math.exp(-8 * x) * Math.cos(10.5 * x); };
+  const exitEase = x => { x = cl(x); return x * x * x; };
   const lerp = (a, b, p) => a + (b - a) * p;
   const smoothstep = (a, b, x) => { const t = cl((x - a) / (b - a || 1)); return t * t * (3 - 2 * t); };
   const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
   const rgba = (hex, a) => {
     const n = parseInt(hex.replace('#', ''), 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+  };
+
+  // ---------- 快节奏多态进出场编排工具箱（ctx.motion） ----------
+  const motion = {
+    // 局部时间窗 0..1（默认 0.26s 疾速到位）
+    win(t, t0, dur = 0.26) {
+      return cl((t - t0) / Math.max(0.04, dur));
+    },
+    // 级联错峰节奏（如列表/柱子/点阵：每项间隔 0.08s 依次弹出）
+    stagger(t, t0, idx, gap = 0.08, dur = 0.24) {
+      return cl((t - (t0 + idx * gap)) / Math.max(0.04, dur));
+    },
+    // 单次重音脉冲 0->1->0（配合口播重音/数据落地）
+    pulse(t, t0, dur = 0.30) {
+      const p = cl((t - t0) / Math.max(0.05, dur));
+      return p <= 0 || p >= 1 ? 0 : Math.sin(p * Math.PI);
+    },
+    // 生命周期复合状态：入场(0..1) + 停留 + 退场(0..1)，返回 { alive, inP, outP, alpha }
+    life(t, tIn, tOut, inDur = 0.26, outDur = 0.22) {
+      if (t < tIn) return { alive: false, inP: 0, outP: 0, alpha: 0 };
+      if (tOut != null && t > tOut + outDur) return { alive: false, inP: 1, outP: 1, alpha: 0 };
+      const inP = cl((t - tIn) / Math.max(0.04, inDur));
+      const outP = tOut != null ? cl((t - tOut) / Math.max(0.04, outDur)) : 0;
+      const alpha = snap(inP) * (1 - exitEase(outP));
+      return { alive: alpha > 0.01, inP, outP, alpha };
+    },
+    // 7 种快节奏入场动效：pop / slideUp / slideLeft / slideRight / drop / wipeX / wipeY / flipY / zoomPunch
+    enter(g, p, style, cx, cy, drawFn, bounds = null) {
+      p = cl(p);
+      if (p <= 0.005) return;
+      g.save();
+      if (style === 'pop') {
+        const s = lerp(0.72, 1.0, spring(p));
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+      } else if (style === 'zoomPunch') {
+        const s = lerp(1.26, 1.0, expo(p));
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+      } else if (style === 'slideUp') {
+        const k = expo(p);
+        g.globalAlpha *= snap(p);
+        g.translate(0, lerp(48, 0, k));
+      } else if (style === 'drop') {
+        const k = spring(p);
+        g.globalAlpha *= snap(p);
+        g.translate(0, lerp(-44, 0, k));
+      } else if (style === 'slideLeft') {
+        const k = expo(p);
+        g.globalAlpha *= snap(p);
+        g.translate(lerp(96, 0, k), 0);
+      } else if (style === 'slideRight') {
+        const k = expo(p);
+        g.globalAlpha *= snap(p);
+        g.translate(lerp(-96, 0, k), 0);
+      } else if (style === 'flipY') {
+        const sy = lerp(0.12, 1.0, expo(p));
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy); g.scale(1, sy); g.translate(-cx, -cy);
+      } else if (style === 'wipeX') {
+        const k = expo(p);
+        const bx = bounds ? bounds[0] : 0, by = bounds ? bounds[1] : 0;
+        const bw = bounds ? bounds[2] : W, bh = bounds ? bounds[3] : H;
+        g.beginPath(); g.rect(bx, by, bw * k, bh); g.clip();
+      } else if (style === 'wipeY') {
+        const k = expo(p);
+        const bx = bounds ? bounds[0] : 0, by = bounds ? bounds[1] : 0;
+        const bw = bounds ? bounds[2] : W, bh = bounds ? bounds[3] : H;
+        g.beginPath(); g.rect(bx, by, bw, bh * k); g.clip();
+      } else {
+        g.globalAlpha *= snap(p);
+      }
+      drawFn();
+      g.restore();
+    },
+    // 5 种利落退场动效：shrink / swipeLeft / swipeRight / foldUp / dropOut / wipeOut
+    exit(g, p, style, cx, cy, drawFn, bounds = null) {
+      p = cl(p);
+      if (p >= 0.995) return;
+      g.save();
+      const k = exitEase(p);
+      if (style === 'shrink') {
+        const s = lerp(1.0, 0.72, k);
+        g.globalAlpha *= (1 - k);
+        g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy);
+      } else if (style === 'swipeLeft') {
+        g.globalAlpha *= (1 - k);
+        g.translate(lerp(0, -110, k), 0);
+      } else if (style === 'swipeRight') {
+        g.globalAlpha *= (1 - k);
+        g.translate(lerp(0, 110, k), 0);
+      } else if (style === 'foldUp') {
+        const sy = lerp(1.0, 0.06, k);
+        g.globalAlpha *= (1 - k);
+        g.translate(cx, cy); g.scale(1, sy); g.translate(-cx, -cy);
+      } else if (style === 'dropOut') {
+        g.globalAlpha *= (1 - k);
+        g.translate(0, lerp(0, 64, k));
+      } else if (style === 'wipeOut') {
+        const bx = bounds ? bounds[0] : 0, by = bounds ? bounds[1] : 0;
+        const bw = bounds ? bounds[2] : W, bh = bounds ? bounds[3] : H;
+        g.beginPath(); g.rect(bx + bw * k, by, bw * (1 - k), bh); g.clip();
+      } else {
+        g.globalAlpha *= (1 - k);
+      }
+      drawFn();
+      g.restore();
+    },
   };
 
   let _cv = null, _g = null, _glCv = null, _inited = false;
@@ -432,7 +545,7 @@
     for (let i = 0; i < sts.length; i++) {
       if (t >= sts[i] - 0.01) { step = i + 1; stepT0 = sts[i]; }
     }
-    const stepAge = cl((t - stepT0) / 0.55);
+    const stepAge = cl((t - stepT0) / 0.28);
     const lv = window._LV || 0;
 
     // 隐藏所有已注册的 3D Group，仅展示当前镜头所需 Group
@@ -449,7 +562,8 @@
       W, H, t, localT, dur, age, idx, total: scenes.length, scene: sc, data: sc.data || {},
       step, stepAge, lv,
       pal: PAL, g: _g, hud: makeHud(_g),
-      ease: { cl, eo, io, bo, lerp, smoothstep, rnd, rgba },
+      ease: { cl, eo, io, bo, snap, expo, spring, exitEase, lerp, smoothstep, rnd, rgba },
+      motion,
       // Three.js WebGL 3D 工具箱
       T: window.THREE || null,
       scene3d: _scene,
