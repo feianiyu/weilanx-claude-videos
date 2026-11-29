@@ -389,6 +389,7 @@ svg.ann .an-tx{font-weight:900;font-family:inherit}
 .v12 .big,.v12 .dn{background:linear-gradient(180deg,#FFF5DA,#DFB668);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none}
 .v12 .vv-box::after,.v12 .fc-box::after,.v12 .q-box::after,.v12 .cl-box::after{
  background:linear-gradient(110deg,transparent 0%,transparent 46%,rgba(245,223,170,.12) 50%,transparent 54%,transparent 100%)}
+#anim-stage{position:absolute;left:90px;top:380px;width:900px;height:1000px;z-index:12;pointer-events:none;display:none}
 </style></head>
 <body>
 <div id="wrap"><div id="v">
@@ -455,7 +456,7 @@ function render(t){
  BGS.forEach((b,i)=>{const nx=BGS[i+1];const a=(i===0?1:eo(cl((t-b.t0)/1.0)))*(nx?1-cl((t-nx.t0-0.9)/0.1):1);
   b.el.style.opacity=(t>=b.t0-0.01||i===0?a*b.dim:0).toFixed(3);b.el.style.transform=`scale(${(1+0.02*kb+(RT?0.07*(1-lift):0)).toFixed(4)})`;});
  if(RT){$('shade').style.opacity=(0.55+0.45*lift).toFixed(3);}
- renderCards(t);
+ if(D.animStage&&typeof ANIM_FRAME==='function'){ANIM_FRAME(t);}else{renderCards(t);}
  if(D.fx){fxFrame(t);}
  bars.forEach((b,i)=>{const j=0.62+0.38*Math.abs(Math.sin(f*0.37+i*1.93)*Math.cos(f*0.21+i*0.71));b.style.height=(6+52*lv*env[i]*j).toFixed(1)+'px';});
  const tt=f/30;let si=-1;for(let i=0;i<D.subs.length;i++){const s=D.subs[i];if(tt>=s.s-0.05&&tt<s.e+0.2){si=i;break;}}

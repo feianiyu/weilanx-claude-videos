@@ -121,6 +121,7 @@ const CARD={
  punch:d=>{const n=Math.max(...String(d.text).replace(/\*/g,'').split('|').map(x=>x.length));return `<div class="pc">`+U(0,'“','pc-q')+U(0,hi(d.text),'pc-t',`data-fx="slam" style="font-size:${Math.min(78,Math.floor(900/n))}px"`)+U(sOf(d.line,1),'<div class="pc-ln" data-fx="grow"></div>','pc-lw')+(d.sub?U(sOf(d.subS,1),hi(d.sub),'pc-s'):'')+`</div>`;},
  // 融合层文字卡（深度 v2.3，需要 lines.json 写 fx）：画在 #fxo 上，见 fx_mist.js
  fxtext:d=>'',
+ anim:d=>'',
  // 纯文字卡 {eyebrow,title,body:[...]}
  text:d=>head(d)+(d.body||[]).map((b,i)=>U(sOf(b,i+1),hi(b.t||b),'tx')).join(''),
 };
