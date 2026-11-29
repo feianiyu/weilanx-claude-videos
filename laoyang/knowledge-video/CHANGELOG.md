@@ -2,6 +2,13 @@
 
 规则：外框结构变动 +1.0；同一版式内的尺寸 / 配置调整、新效果 / 新规则 / 新工具 +0.1；修 bug 不升号，只记一行。有意改了画面（`regress.py --update`）必须在这里写明。
 
+## 深度 v12.3 · 2026-11-28 · 只留开场、去转场、去 BGM、自然原声与 6 套差异化卡片动效
+- 来源（老杨 11-28 审片反馈）：只保留开场动画、去掉所有转场动画、删除背景音乐、修复配音机械感、丰富知识卡片与动画组合。
+- `core/build.py`：`chapterTrans` 默认改为 `False`（只留 4.1s 电影开场片头 `intro_v2.mp4`）；支持 `"bgm": null` 纯净无配乐模式。
+- `core/canvas_v12.js`：关闭甩镜/漏光/运动模糊转场，幕间干脆利落直切，保留安全边距与幕内微呼吸。
+- `core/cards.js`：在 v12 模式下新增 6 套差异化入场动效（`scan / split / snap / wipe / slide / focus`）与 3 套单元步进轨迹，相邻卡片自动轮换不重样（不影响 v2–v10 回归基准）。
+- `mac-render/render_job.py`：`kv_pace()` 对 `voicestudio` / `indextts2` 自动跳过 `pace.py` 的 `atempo` 强行变速，完整保留 G 版真人自然原声。
+
 ## 深度 v12.2 · 2026-11-28 · 统一钛金魔方图库（14 张，底图 + 封面共用）
 - 合并 Claude 的 8 张 Flowith 2K 机械魔方原图（`A`–`H`，重出 `1152×2048` 并调色去琥珀偏橙 → 统一黑曜石 × 拉丝钛银 × 香槟金）与 6 张钛金魔方渲染图（`I`–`N`）为统一图库 `core/assets/cube_lib/`（共 14 张 + `manifest.json`），移除拆分目录 `core/assets/cover_cube/` 与 `core/assets/bgs_cube/`。
 - 新增 `core/_cube_lib.py` 共用确定性挑图模块：`cover.py`、`build.py` 与手机端 `produce.py` 共用同一套按期目录名哈希 + 避开前 3 期逻辑，相邻期不重复、同一期重出结果不变；正片自动配 2 张叠化切换并与封面同源。

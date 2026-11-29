@@ -392,7 +392,15 @@ def publish_version(job: Job):
 
 
 def kv_pace(job: Job):
-    """语速统一（深度长视频 v1）：比全片中位语速慢太多的句子、比中位慢的开场句，不变调提速到接近中位（单句最多 1.15 倍）。"""
+    """语速统一（深度长视频 v1）：仅对非 IndexTTS/VoiceStudio 引擎生效；IndexTTS 2.5 G 版自带自然语速，不做 atempo 变速防失真。"""
+    lp = os.path.join(job.ep, "lines.json")
+    L = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
+    veng = (L.get("voice") or {}).get("engine", "") if isinstance(L.get("voice"), dict) else ""
+    force_eng = os.environ.get("FORCE_VOICE_ENGINE", "").strip().lower()
+    if L.get("pace") is False or force_eng in ("voicestudio", "indextts2") or veng in ("voicestudio", "indextts2"):
+        msg = "已跳过（保留 IndexTTS 2.5 自然原声，不做 atempo 变速）"
+        job.facts["语速"] = msg
+        return msg
     out = job.sh([py(), os.path.join(kv_core(), "pace.py"), job.ep, "--fresh"], timeout=600)
     line = [x for x in out.strip().splitlines() if x.startswith("语速统一")]
     msg = line[-1].replace("语速统一：", "") if line else "已跑"

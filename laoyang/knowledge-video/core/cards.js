@@ -163,31 +163,41 @@ const _TR_ZOOM=new Set(['bignum','focus','photo','clip','play','duo']);
 const _TR_SLIDE=new Set(['versus','shift','timeline','chain','routes','link','ladder']);
 const _TR_WIPE=new Set(['bars','chart','waterfall','line','sankey','split','tilemap','flowmap','race','pnbar','diverge']);
 const _FOCUS_DIM=new Set(['list','chain','check','routes','focus','timeline','ladder','index','text']);
-function _trOf(c){if(c.tr)return c.tr;if(_TR_CUT.has(c.type))return 'cut';if(_TR_ZOOM.has(c.type))return 'zoom';if(_TR_SLIDE.has(c.type))return 'slide';if(_TR_WIPE.has(c.type))return 'wipe';return 'rise';}
+const _V12_MODES=['scan','split','snap','wipe','slide','focus'];
+function _trOf(c,idx){
+ if(c.tr)return c.tr;
+ if(window.DATA.infiniteCanvas){
+  if(c.type==='hook'||c.type==='punch')return 'focus';
+  return _V12_MODES[(idx||0)%_V12_MODES.length];
+ }
+ if(_TR_CUT.has(c.type))return 'cut';if(_TR_ZOOM.has(c.type))return 'zoom';if(_TR_SLIDE.has(c.type))return 'slide';if(_TR_WIPE.has(c.type))return 'wipe';return 'rise';
+}
 function renderCards(t){
  if(typeof LY_PRE!=='undefined')LY_PRE(CARDS);stageLayout();if(typeof LY_POST!=='undefined')LY_POST(CARDS);let src='',srcA=0;
  const M2=window.DATA.motion==='v2';
  if(M2&&!document.body.classList.contains('k2'))document.body.classList.add('k2');
- CARDS.forEach(k=>{const c=k.c;
+ CARDS.forEach((k,ci)=>{const c=k.c;
   if(t<c.t0-0.01||t>c.t1+0.01){k.el.style.visibility='hidden';k.el.style.opacity=0;if(M2){k.el.style.clipPath='';delete k.el.dataset.trin;}return;}
   let pin,pout,a,trStr='';
   if(!M2){
    pin=c.first?1:eo(cl((t-c.t0)/0.4));pout=c.last?1:1-cl((t-(c.t1-0.2))/0.2);a=Math.min(pin,pout);
    trStr=`translateY(${(24*(1-pin)).toFixed(1)}px)`;
   }else{
-   const tr=_trOf(c),dur=Math.max(0.5,c.t1-c.t0),age=cl((t-c.t0)/dur);
-   const inDur=tr==='cut'?0.22:(tr==='wipe'?0.46:0.40);
+   const tr=_trOf(c,ci),dur=Math.max(0.5,c.t1-c.t0),age=cl((t-c.t0)/dur);
+   const inDur=tr==='cut'?0.22:(tr==='wipe'||tr==='scan'||tr==='split'?0.44:0.38);
    const rawIn=c.first?1:cl((t-c.t0)/inDur);
-   pout=c.last?1:1-cl((t-(c.t1-0.22))/0.22);
-   pin=tr==='cut'?_eo2(rawIn):(tr==='slide'||tr==='wipe'?_eo2(rawIn):_bo(rawIn));
-   a=Math.min(c.first?1:cl((t-c.t0)/(tr==='cut'?0.12:0.26)),pout);
+   pout=c.last?1:1-cl((t-(c.t1-0.16))/0.16);
+   pin=(tr==='cut'||tr==='slide'||tr==='wipe'||tr==='scan'||tr==='split')?_eo2(rawIn):_bo(rawIn);
+   a=Math.min(c.first?1:cl((t-c.t0)/(tr==='cut'||tr==='focus'?0.14:0.24)),pout);
    if(rawIn<0.98)k.el.dataset.trin='1';else delete k.el.dataset.trin;
    const drift=(!c.data||(!c.data.focus&&c.type!=='play'&&c.type!=='fxtext'))?(0.988+0.018*age):1;
    k.el.style.clipPath='';
-   if(tr==='cut'){const sc=(1+0.045*(1-pin))*drift;trStr=`perspective(1200px) scale(${sc.toFixed(4)})`;}
-   else if(tr==='zoom'){const sc=(0.94+0.06*pin)*drift,rx=(3.2*(1-pin)).toFixed(2);trStr=`perspective(1200px) rotateX(${rx}deg) scale(${sc.toFixed(4)})`;}
-   else if(tr==='slide'){const ry=(-4.0*(1-pin)).toFixed(2);trStr=`perspective(1200px) translateX(${(40*(1-pin)).toFixed(1)}px) rotateY(${ry}deg) scale(${drift.toFixed(4)})`;}
+   if(tr==='cut'||tr==='focus'){const sc=(1+0.055*(1-pin))*drift;trStr=`perspective(1200px) scale(${sc.toFixed(4)})`;}
+   else if(tr==='zoom'||tr==='snap'){const sc=(0.92+0.08*pin)*drift,rx=(5.2*(1-pin)).toFixed(2);trStr=`perspective(1200px) rotateX(${rx}deg) scale(${sc.toFixed(4)})`;}
+   else if(tr==='slide'){const ry=(-5.0*(1-pin)).toFixed(2);trStr=`perspective(1200px) translateX(${(46*(1-pin)).toFixed(1)}px) rotateY(${ry}deg) scale(${drift.toFixed(4)})`;}
    else if(tr==='wipe'){k.el.style.clipPath=rawIn<0.999?`inset(0 ${((1-pin)*100).toFixed(2)}% 0 0)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
+   else if(tr==='scan'){k.el.style.clipPath=rawIn<0.999?`inset(0 0 ${((1-pin)*100).toFixed(2)}% 0)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
+   else if(tr==='split'){const h=((1-pin)*50).toFixed(2);k.el.style.clipPath=rawIn<0.999?`inset(0 ${h}% 0 ${h}%)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
    else{const rx=(3.5*(1-pin)).toFixed(2);trStr=`perspective(1200px) translateY(${(26*(1-pin)).toFixed(1)}px) rotateX(${rx}deg) scale(${drift.toFixed(4)})`;}
   }
   k.el.style.visibility=a>0?'visible':'hidden';k.el.style.opacity=a.toFixed(3);k.el.style.transform=trStr;
@@ -206,9 +216,16 @@ function renderCards(t){
    else if(u.fx==='grow'){u.el.style.opacity=t>=T0?dimMul:0;u.el.style.transform=u.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;}
    else if(u.fx==='pop'){const q=cl((t-T0)/0.25);const sp=M2?_bo(q):eo(q);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1.45-0.45*sp).toFixed(3));}
    else{const opVal=(M2?eo(pRaw):p)*dimMul;u.el.style.opacity=opVal.toFixed(3);
-    const fl=(M2&&pRaw>=1&&(u.s>0||window.DATA.infiniteCanvas))?(Math.sin(t*2.4+ui*1.3)*2.8):0;
+    const fl=(M2&&pRaw>=1&&(u.s>0||window.DATA.infiniteCanvas))?(Math.sin(t*2.4+ui*1.3)*2.6):0;
     const rxu=(M2&&pRaw<1)?(2.5*(1-p)).toFixed(2):'0';
-    u.el.style.transform=(u.s===0&&!u.cnt&&!window.DATA.infiniteCanvas)?'':(M2?`perspective(900px) translateY(${(16*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`:`translateY(${(14*(1-p)).toFixed(1)}px)`);}
+    if(window.DATA.infiniteCanvas){
+     const um=ci%3;
+     if(um===1)u.el.style.transform=`translateX(${((ui%2?-22:22)*(1-p)).toFixed(1)}px) translateY(${fl.toFixed(1)}px) scale(${(0.97+0.03*p).toFixed(4)})`;
+     else if(um===2)u.el.style.transform=`translateY(${fl.toFixed(1)}px) scale(${(0.90+0.10*p).toFixed(4)})`;
+     else u.el.style.transform=`perspective(900px) translateY(${(18*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`;
+    }else{
+     u.el.style.transform=(u.s===0&&!u.cnt)?'':(M2?`perspective(900px) translateY(${(16*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`:`translateY(${(14*(1-p)).toFixed(1)}px)`);
+    }}
    if(u.cnt){const to=+u.cnt.dataset.to,dec=+u.cnt.dataset.dec,q=eo(cl((t-T0)/0.6));u.cnt.textContent=fmtNum(to*q,dec);}
    u.grow.forEach(g=>{g.style.transform=g.dataset.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;});});
   if(typeof CARD_RENDER!=='undefined'&&CARD_RENDER[c.type])CARD_RENDER[c.type](k._pa||k,t);

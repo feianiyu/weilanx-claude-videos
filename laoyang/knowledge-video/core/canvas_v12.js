@@ -86,46 +86,17 @@ function _init(CARDS){
 }
 
 function _camAt(t){
-  if(!_pos.length)return {x:0,y:0,z:1,r:0,idx:0};
+  if(!_pos.length)return {x:0,y:0,z:1,r:0,idx:0,whip:0};
   let i=0;
   for(let k=0;k<_pos.length;k++){
     if(t>=_pos[k].t0-0.01)i=k;
   }
-  const cur=_pos[i], nxt=_pos[i+1];
+  const cur=_pos[i];
   const dur=Math.max(0.5,cur.t1-cur.t0);
-  // 甩镜窗口：当前幕末尾 0.34s 开始起势，到下一幕前 0.38s 精准落位
-  const lead=0.34, tail=0.38, wDur=lead+tail;
-  if(nxt && t>=cur.t1-lead){
-    const raw=_cl((t-(cur.t1-lead))/wDur);
-    const u=_eio(raw);
-    const arc=-0.22*Math.sin(raw*Math.PI); // 甩镜中途微微拉远，放大空间纵深
-    return {
-      x:_lerp(cur.x,nxt.x,u),
-      y:_lerp(cur.y,nxt.y,u),
-      z:1.02+arc,
-      r:((nxt.x>cur.x?-1:1)*1.4*Math.sin(raw*Math.PI)),
-      idx:raw<0.5?i:i+1,
-      whip:Math.sin(raw*Math.PI)
-    };
-  }
-  const prev=_pos[i-1];
-  if(prev && t<cur.t0+tail){
-    const raw=_cl((t-(prev.t1-lead))/wDur);
-    const u=_eio(raw);
-    const arc=-0.22*Math.sin(raw*Math.PI);
-    return {
-      x:_lerp(prev.x,cur.x,u),
-      y:_lerp(prev.y,cur.y,u),
-      z:1.02+arc,
-      r:((cur.x>prev.x?-1:1)*1.4*Math.sin(raw*Math.PI)),
-      idx:raw<0.5?i-1:i,
-      whip:Math.sin(raw*Math.PI)
-    };
-  }
-  // 幕内缓慢电影推进（0.94 -> 0.97，严格满足视频号安全区，左右各留 ~130px 绝对对称边距）
+  // v12.3：去掉幕间甩镜/漏光/运动模糊转场，幕间干脆利落直切；仅保留幕内克制微推进与安全边距（0.94 -> 0.97）
   const age=_cl((t-cur.t0)/dur);
-  const openZ=(i===0 && t<1.1)?_lerp(1.10,0.94,_io(_cl(t/1.1))):_lerp(0.94,0.97,age);
-  const openR=(i===0 && t<1.1)?_lerp(-1.2,0,_io(_cl(t/1.1))):Math.sin(t*0.85+i)*0.26;
+  const openZ=_lerp(0.94,0.97,age);
+  const openR=Math.sin(t*0.75+i)*0.18;
   return {x:cur.x, y:cur.y, z:openZ, r:openR, idx:i, whip:0};
 }
 

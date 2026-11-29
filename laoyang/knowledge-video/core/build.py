@@ -287,10 +287,9 @@ if DEEP and AUTO_SFX and not REGRESS:
             _kept.append(_e)
     sfx = _kept
 sfx.sort(key=lambda x: x["t"])
-# 章节转场（2026-11-28，老杨同意）：深度版在大段落交界叠一段 Flowith 生成的魔方转场镜头（core/assets/trans/，manifest.json 登记），
-# 画面由 render.py 叠，声音在这里混进音效轨；同一时刻附近的自动音效让位。"chapterTrans": false 关。
+# 章节转场（v12.3 起默认关闭，只保留 4.1s 电影开场片头；需要时在 lines.json 显式写 "chapterTrans": true 开启）
 TRANS = []
-if DEEP and D.get("chapterTrans", True):
+if DEEP and D.get("chapterTrans", False):
     _tlib = json.load(open(os.path.join(CORE, "assets", "trans", "manifest.json"), encoding="utf-8"))["items"]
     _h = int(hashlib.sha1(os.path.basename(os.getcwd()).encode()).hexdigest(), 16)
     _bs = []   # 章节交界；两次转场至少隔 25s（短片不至于每段都转），最多 5 处
@@ -363,8 +362,13 @@ def pulse(sec):
     # 能量包络：前 8 秒开场提气，中段略收，后 20% 微推
     env_sec = np.where(tt < 8.0, 1.18 - 0.18 * (tt / 8.0), np.where(tt > sec * 0.78, 1.0 + 0.18 * ((tt - sec * 0.78) / max(1.0, sec * 0.22)), 0.96))
     return ((base * 0.82 + sub) * env_sec).astype(np.float32)
-if isinstance(D.get("bgm"), dict) and D["bgm"].get("synth") in ("pad", "pulse"):
-    b = np.zeros(int(DUR * SR), np.float32) if REGRESS else (pulse(DUR + 5) if D["bgm"].get("synth") == "pulse" else pad(DUR + 5))
+_bgm_cfg = D.get("bgm")
+if _bgm_cfg in (None, False) or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+    b = np.zeros(int(DUR * SR), np.float32)
+elif isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("pad", "pulse"):
+    b = np.zeros(int(DUR * SR), np.float32) if REGRESS else (pulse(DUR + 5) if _bgm_cfg.get("synth") == "pulse" else pad(DUR + 5))
+elif not BGM:
+    b = np.zeros(int(DUR * SR), np.float32)
 elif BGM_OFF >= 0:
     b = load(BGM, DUR + BGM_OFF + 5)[int(BGM_OFF * SR):]
 else:   # 片子比曲子的高潮位置还长：曲子从头起播，前面留空（原来负数切片会只剩曲尾几秒）
