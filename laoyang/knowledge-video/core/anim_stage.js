@@ -315,7 +315,7 @@
         const w2 = sub ? g.measureText(sub).width : 0;
         const bw = Math.max(w1, w2) + 26;
         const bh = sub ? 58 : 38;
-        const bx = align === 'left' ? tx + 6 : tx - bw - 6;
+        const bx = Math.max(12, Math.min(W - bw - 12, align === 'left' ? tx + 6 : tx - bw - 6));
         const by = ty - bh / 2;
         g.fillStyle = rgba(PAL.obsidian, 0.82);
         g.strokeStyle = rgba(dotColor, 0.45);
