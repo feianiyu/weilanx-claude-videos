@@ -93,13 +93,20 @@ def resolve_seedance_model(requested: str) -> str:
         return requested
     rc, out, err = run_cmd([FLOWITH_BIN, "models", "video"], timeout=60)
     if rc == 0 and out:
-        # 优先匹配最新版本号的 seedance 模型 ID（如 seedance-2.0 / seedance-1.5-pro / seedance）
-        ids = re.findall(r"[a-zA-Z0-9._-]*seedance[a-zA-Z0-9._-]*", out, flags=re.IGNORECASE)
-        if ids:
-            # 去重并按名称逆序优先取较高版本
-            uniq = sorted(set(ids), reverse=True)
-            return uniq[0]
-    return os.environ.get("FLOWITH_SEEDANCE_MODEL") or "seedance-1.5-pro"
+        try:
+            jstart = out.find("{")
+            if jstart >= 0:
+                payload = json.loads(out[jstart:])
+                vids = ((payload.get("data") or {}).get("video") or [])
+                ids = [str(v.get("id") or "") for v in vids if "seedance" in str(v.get("id") or "").lower()]
+                for pref in ("seedance-2.5-flash", "seedance-2.5"):
+                    if pref in ids:
+                        return pref
+                if ids:
+                    return sorted(ids, reverse=True)[0]
+        except Exception:
+            pass
+    return os.environ.get("FLOWITH_SEEDANCE_MODEL") or "seedance-2.5-flash"
 
 
 def build_brand_prompt(raw: str) -> str:
