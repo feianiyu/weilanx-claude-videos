@@ -208,7 +208,7 @@ def _master_slice(in_wav, out_mp3, start=None, end=None):
 # ------------------------------------------------------------------ IndexTTS 2.5 MPS 直连批量合成
 
 _WORKER_CODE = r'''
-import json, os, sys, time
+import gc, json, os, sys, time, torch
 from indextts.infer_v2_5 import IndexTTS2
 
 cfg_in = json.loads(sys.argv[1])
@@ -224,37 +224,48 @@ print(f"[IndexTTS 2.5 MPS] 模型加载完成 ({time.time()-t0:.1f}s)", flush=Tr
 
 for item in cfg_in["tasks"]:
     t1 = time.time()
-    tts.infer(
-        spk_audio_prompt=cfg_in["ref_audio"],
-        text=item["text"],
-        output_path=item["out_wav"],
-        lang="zh",
-        use_emo_text=False,
-        emo_vector=cfg_in["emo_vector"],
-        interval_silence=cfg_in["interval_silence"],
-        duration_factor=cfg_in["duration_factor"],
-        max_text_tokens_per_segment=180,
-        verbose=False,
-    )
+    with torch.inference_mode():
+        tts.infer(
+            spk_audio_prompt=cfg_in["ref_audio"],
+            text=item["text"],
+            output_path=item["out_wav"],
+            lang="zh",
+            use_emo_text=False,
+            emo_vector=cfg_in["emo_vector"],
+            interval_silence=cfg_in["interval_silence"],
+            duration_factor=cfg_in["duration_factor"],
+            max_text_tokens_per_segment=180,
+            verbose=False,
+        )
+    gc.collect()
+    if hasattr(torch, "mps") and torch.backends.mps.is_available():
+        torch.mps.synchronize()
+        torch.mps.empty_cache()
     print(f"  [MPS] {item['label']} ({time.time()-t1:.1f}s)", flush=True)
 '''
 
 
-def _run_indextts_worker(tasks, ref_audio, duration_factor=G_DURATION_FACTOR):
-    payload = {
-        "ref_audio": ref_audio,
-        "emo_vector": G_EMO_VECTOR,
-        "interval_silence": G_INTERVAL_SILENCE,
-        "duration_factor": float(duration_factor),
-        "tasks": tasks,
-    }
+def _run_indextts_worker(tasks, ref_audio, duration_factor=G_DURATION_FACTOR, batch_size=24):
     env = dict(os.environ, TOKENIZERS_PARALLELISM="false")
-    subprocess.run(
-        [INDEXTTS_PY, "-u", "-c", _WORKER_CODE, json.dumps(payload, ensure_ascii=False)],
-        cwd=INDEXTTS_DIR,
-        env=env,
-        check=True,
-    )
+    if "PYTORCH_MPS_LOW_WATERMARK_RATIO" not in env:
+        hi = env.get("PYTORCH_MPS_HIGH_WATERMARK_RATIO")
+        if not hi or float(hi) == 0.0 or float(hi) >= 0.3:
+            env["PYTORCH_MPS_LOW_WATERMARK_RATIO"] = "0.3"
+    step = batch_size if batch_size and batch_size > 0 else len(tasks)
+    for i in range(0, len(tasks), step):
+        payload = {
+            "ref_audio": ref_audio,
+            "emo_vector": G_EMO_VECTOR,
+            "interval_silence": G_INTERVAL_SILENCE,
+            "duration_factor": float(duration_factor),
+            "tasks": tasks[i:i + step],
+        }
+        subprocess.run(
+            [INDEXTTS_PY, "-u", "-c", _WORKER_CODE, json.dumps(payload, ensure_ascii=False)],
+            cwd=INDEXTTS_DIR,
+            env=env,
+            check=True,
+        )
 
 
 def _synth_episode_indextts(keys, lines_dict, vo_dir, ref_audio, duration_factor=G_DURATION_FACTOR):
