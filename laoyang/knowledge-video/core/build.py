@@ -109,12 +109,14 @@ if DEEP:
     def svg_cube(px): return f'<svg width="{px}" height="{px}" viewBox="-56 -56 112 112">{CUBE}</svg>'
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
     FXLIB = ""
-    if D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1") and D.get("fx") is not False):   # 深度 v2.3 融合层；v10/v12/anim_v1 默认开克制香槟金光尘，消除背景死寂
+    _IS_ANIM = D.get("layout") in ("anim_v1", "anim_v2")
+    _THREE_JS = (open(f"{CORE}/vendor/three.min.js", encoding="utf-8").read() + "\n") if (_IS_ANIM and os.path.exists(f"{CORE}/vendor/three.min.js")) else ""
+    if D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") and D.get("fx") is not False):   # 深度 v2.3 融合层；v10/v12/anim 默认开克制香槟金光尘，消除背景死寂
         FXLIB = ("const X=$('fxo').getContext('2d'),O='#DFB668',AU='#F5DFAA',G='#D8E0EB',IV='#F4F1EA',GR='#9B978E',RD='#C08253',lerp=(a,b,p)=>a+(b-a)*p,"
                  "rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${Math.max(0,a)})`;};\n"
                  + "\n".join(open(f"{CORE}/{f}", encoding="utf-8").read() for f in ("fx.js", "fx_particles.js", "fx_text.js", "fx_mist.js"))
                  + "\n$('mist').style.display='block';$('fxo').style.display='block';\n")
-    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("//@CARDS", FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
+    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
            .replace("/*@EP_CSS*/", ep_css).replace("__CUBE64__", svg_cube(64)).replace("__CUBE58__", svg_cube(58))
            .replace("__T1__", D["series"]["title"]).replace("__SERIES__", FR.get("seriesLine", D["series"]["title"]))
            .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE")).replace("__EPNO__", FR.get("ep", "")))
@@ -221,7 +223,7 @@ for k in keys:
         else: ln = [txt[:txt.index(br) + len(br)], txt[txt.index(br) + len(br):]] if br and br in txt else split2(txt, wb2)
         w = max(cw(x) for x in ln)
         item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(840 / w))}
-        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1"):
+        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2"):
             wl = []; cur_p = off
             for line_s in ln:
                 row = []
@@ -235,7 +237,7 @@ for k in keys:
 for s in subs: print("SUB", s["fs"], " / ".join(s["lines"]))
 
 # ---------- sfx（v2.2：采样音效库 + 自合成；v9：autoSfx 按卡片和动效锚点自动排点） ----------
-V9 = D.get("layout") in ("v9", "v10", "v12", "anim_v1")
+V9 = D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2")
 AUTO_SFX = bool(D.get("autoSfx", V9))
 SFXLIB = D.get("sfxlib", {})
 # 真实金属音效（2026-11-28）：深度版自动音效默认用 Flowith 镜头原声里剪的金属声，替换程序合成的那几种；lines.json 的 sfxlib 同名项优先
@@ -586,7 +588,7 @@ if DEEP and (V9 or D.get("motion")):
     data["motion"] = D.get("motion", "v2")
 if DEEP and (D.get("layout") == "v12" or D.get("infiniteCanvas")):
     data["infiniteCanvas"] = True
-if DEEP and D.get("layout") == "anim_v1":
+if DEEP and D.get("layout") in ("anim_v1", "anim_v2"):
     data["animStage"] = True
 if DEEP and (V9 or D.get("karaoke")):
     data["karaoke"] = True
@@ -604,8 +606,8 @@ if DEEP and (V9 or D.get("progressBar")):
     data["progressBar"] = {"chapters": _chaps}
 if DEEP and int(D.get("v", 1)) >= 3:
     data["look"] = D.get("look", "muted")   # 底图观感：muted = 彩色照片降饱和、轻压暗（老杨 11-11 定）；mono = 纯黑白；dark = v2 的重压暗
-if DEEP and (D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1") and D.get("fx") is not False)):
-    _def_mist = 0.42 if D.get("layout") in ("v10", "v12", "anim_v1") else (0 if int(D.get("v", 1)) >= 3 else 0.8)
+if DEEP and (D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") and D.get("fx") is not False)):
+    _def_mist = 0.42 if D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") else (0 if int(D.get("v", 1)) >= 3 else 0.8)
     data["fx"] = dict({"mist": _def_mist}, **(D["fx"] if isinstance(D.get("fx"), dict) else {}))
     data["fx"]["hits"] = [round(A[x], 3) for x in data["fx"].get("hits", [])]
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("retain") is None:
@@ -639,7 +641,7 @@ if DEEP:
     # 统一钛金魔方图库（core/assets/cube_lib/，14 张，与封面共用 _cube_lib 挑图逻辑）：
     # 深度版默认按期目录名确定性挑选 2 张不重复魔方底图（避开前 3 期），同一期重出结果不变；
     # lines.json 若显式写 "cubeBg": false 或指定了本地自有底图且 cubeBg 未强制开启，则尊重显式配置。
-    _use_cube_bg = D.get("cubeBg", D.get("layout") in ("v10", "v12", "anim_v1") or not D.get("bgs"))
+    _use_cube_bg = D.get("cubeBg", D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") or not D.get("bgs"))
     if not REGRESS and _use_cube_bg:
         sys.path.insert(0, CORE); import _cube_lib
         _explicit_bgs = [b for b in _bg_list if b.get("file") and os.path.exists(b["file"]) and "cube_lib" in os.path.abspath(b["file"])]
@@ -672,7 +674,7 @@ if DEEP:
         for _x in _ve: print("画面提示：", _x)
     if RETAIN:   # §2.7 体检：第 1 张是钩子大字卡（anim_v1 除外）；前 20% 画面每 ≤maxGap 秒变一次
         R_err = []
-        if D.get("layout") != "anim_v1" and (not cdat or cdat[0]["type"] != "hook"): R_err.append("第 1 张卡必须是 hook（钩子大字卡），0 秒就把开口那句冲突砸在屏上。")
+        if D.get("layout") not in ("anim_v1", "anim_v2") and (not cdat or cdat[0]["type"] != "hook"): R_err.append("第 1 张卡必须是 hook（钩子大字卡），0 秒就把开口那句冲突砸在屏上。")
         W = round(0.2 * DUR, 2)
         ev = sorted({0.0, W, *[c["t0"] for c in cdat], *[x for c in cdat for x in c["st"]], *[b["t0"] for b in BGL]})
         ev = [x for x in ev if x <= W]; gaps = [(round(b - a, 1), round(a, 1)) for a, b in zip(ev, ev[1:])]

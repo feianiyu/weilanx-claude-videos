@@ -2,6 +2,11 @@
 
 规则：外框结构变动 +1.0；同一版式内的尺寸 / 配置调整、新效果 / 新规则 / 新工具 +0.1；修 bug 不升号，只记一行。有意改了画面（`regress.py --update`）必须在这里写明。
 
+## 知识动画版 anim_v2 · 2026-11-28 · 离线 Three.js WebGL 真 3D PBR + 3D→2D 追踪 HUD
+- 来源（老杨 11-28 审片反馈）：`anim_v1` 手搓方块精度不足、每幕停太久，升级为真 3D 工业解剖 × 4–6 秒精密镜头导演体系。
+- 新增 `core/vendor/three.min.js`（离线 r147 UMD，零外网依赖）；重构 `core/anim_stage.js` 为双层舞台（`#anim-gl` Three.js PBR 金属/玻璃/自发光 + 三点影视布光 + 精密工业构件工厂 `gear / dbCylinder / lockRing / terminal / edgedBox`；`#anim-stage` 2× Retina HUD 实时 `pin3D` 3D 坐标追踪引线）。
+- `core/build.py` & `core/shell_deep.html`：支持 `layout: "anim_v2"` 自动内联 `three.min.js`。
+
 ## 知识动画版 anim_v1 · 2026-11-28 · Vibe-Coding 混合 2.5D/3D 动画引擎底座
 - 来源（老杨 11-28）：将 v12.3 定稿为「知识卡片版」，同时在其基础上新增并行的「知识动画版（`layout: "anim_v1"`）」，100% 沿用品牌外框、钛金魔方底图、4.1s 开场片头、0 转场、0 BGM 与火山引擎老杨原声，中段舞台改为每期 Vibe-Coding 定制编写的 2.5D/3D 具象物理与立体动画（85% 纯动画 + 15% 极简标尺标注）。
 - 新增 `core/anim_stage.js`（2× Retina `900×1000` 舞台 + 内置 2.5D 光流/标尺工具 `hud` + 内置零依赖 3D 金属透视渲染器 `g3d`）与 `STANDARD_ANIM_V1.md`。
