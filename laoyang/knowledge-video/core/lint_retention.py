@@ -7,6 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lint_opening import FEEL_SUB, WHO
 
 CPS = 5.0          # 实测：EP.14 4.9、EP.15 5.4、EP.18 4.8 字/秒（去标点，含句间停顿）
+MIN_DUR_SEC = 65.0 # 标准成片目标时长下限（秒，RFC-20261130-01：黄金区间 65–85 秒）
+MAX_DUR_SEC = 85.0 # 标准成片目标时长上限（秒，超过显著拉低完播率）
 PULL_GAP = 30.0    # 两次「拉一把」之间最多隔多少秒
 LONG_SEC = 300.0   # 超过这个秒数按深度长视频再查一遍（STANDARD_DEEP_LONG.md）
 PAYOFF_SEC = 60.0  # 干货最晚从第几秒开始（EP.26 平均播放 53 秒，v1.2）
@@ -97,7 +99,11 @@ def lint(L, keys, D):
     if long_: W.append("单句超过 45 字：第 " + "、".join(map(str, long_)) + " 句。拆开，或把清单交给画面。")
     avg = tot / len(n)
     if avg > 30: W.append(f"全片平均句长 {avg:.0f} 字，超过 30 字。")
-    # 13 时长
+    # 13 时长（RFC-20261130-01：目标区间 65–85 秒，提升完播率）
+    if dur < MIN_DUR_SEC:
+        W.append(f"估算时长约 {dur:.0f} 秒，低于目标区间 {MIN_DUR_SEC:.0f}–{MAX_DUR_SEC:.0f} 秒：信息密度或论证偏薄，检查是否缺关键证据/结论。")
+    elif dur > MAX_DUR_SEC:
+        W.append(f"估算时长约 {dur:.0f} 秒，超过目标区间 {MIN_DUR_SEC:.0f}–{MAX_DUR_SEC:.0f} 秒：时长偏长会显著拉低完播率，建议精简口播或拆片。")
     if dur > 180:
         midp = [i for i in range(len(subs)) if 0.35 <= pos[i] <= 0.65]
         if not any(re.search(r"后面|接下来|最后|等一下|先说|再说|一会儿", subs[i]) for i in midp): W.append(f"估算时长约 {dur:.0f} 秒：中段（35%–65%）要再预告一次答案，别让观众自己拖进度条。")
@@ -122,6 +128,17 @@ def lint(L, keys, D):
     return W
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        # 无参数时执行时长阈值自测（65–85 秒）
+        _mk = lambda chars: ({"v01": {"sub": "你" + "账" * (chars - 1)}}, ["v01"], {})
+        _w_short = lint(*_mk(int(50 * CPS)))
+        _w_ok = lint(*_mk(int(75 * CPS)))
+        _w_long = lint(*_mk(int(100 * CPS)))
+        assert any("低于目标区间 65–85 秒" in x for x in _w_short), _w_short
+        assert not any("目标区间 65–85 秒" in x for x in _w_ok), _w_ok
+        assert any("超过目标区间 65–85 秒" in x for x in _w_long), _w_long
+        print(f"留存时长阈值自测通过（目标区间 {MIN_DUR_SEC:.0f}–{MAX_DUR_SEC:.0f} 秒）")
+        sys.exit(0)
     EP = os.path.abspath(sys.argv[1]); D = json.load(open(os.path.join(EP, "lines.json"), encoding="utf-8"))
     cut = set(D.get("cut", [])); keys = [k for k in D["lines"] if k not in cut]
     W = lint(D["lines"], keys, D)

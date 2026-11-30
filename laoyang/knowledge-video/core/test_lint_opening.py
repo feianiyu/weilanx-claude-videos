@@ -26,6 +26,13 @@ e, _ = run(GOOD[0], publish={"title": "很多老板不是被查出来的", "desc
 if not any("主标签" in x for x in e) or not any("跑题" in x for x in e): print("缺主标签/跑题标签应报错"); fail += 1
 e, _ = run(GOOD[0], publish={"title": "审批快了，生意为什么更难做", "desc": "x", "tags": ["#民营企业", "#老板思维", "#税务"]})
 if not any("不允许的符号" in x for x in e): print("标题带逗号应报错"); fail += 1
+for bad_title in ("民企老板必看｜多交的税是你签的", "老板必看｜你的钱在哪一档？", "民企老板必看：账上钱别乱动", "老板必看 这份合同坑了谁？"):
+    e, _ = run(GOOD[0], publish={"title": bad_title, "desc": "x", "tags": ["#民营企业", "#老板思维", "#税务"]})
+    if not any("禁用前缀" in x for x in e): print("禁用前缀标题应报错：", bad_title); fail += 1
+e, _ = run(GOOD[0], publish={"title": "这份合同 多交的税是你签的", "dy_title": "民企老板必看｜为什么越干越亏？", "desc": "x", "tags": ["#民营企业", "#老板思维", "#税务"]})
+if not any("dy_title" in x and "禁用前缀" in x for x in e): print("dy_title 禁用前缀应报错"); fail += 1
+e, _ = run(GOOD[0], publish={"title": "老板越来越累 是结构问题", "desc": "x", "tags": ["#民营企业", "#老板思维", "#税务"]})
+if e: print("正常含「老板」标题不应报错：", e); fail += 1
 _, w = run(GOOD[0], publish=None)
 if not any("publish" in x for x in w): print("缺 publish 应提示"); fail += 1
 _, w = run("麦肯锡今年8月发布了一项全球调查。", "调查覆盖97个国家。")

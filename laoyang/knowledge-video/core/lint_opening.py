@@ -27,6 +27,8 @@ TAG_MAIN = "#民营企业"
 TAG_BAN = r"#(vibe知识大赏|Vibe知识大赏|Deepseek故障|朱婷|上热门|热搜)"
 # 视频号短标题规则（与发布台 ~/publish-hub/hub.py 的 SPH_TITLE_OK / 6–16 字检查一致；不合格发布台会拒收）
 SPH_TITLE_OK = set(" 《》“”‘’\"'：:+＋？?%％℃")
+# 禁用低效营销前缀（RFC-20261130-01：拦截「民企老板必看｜」「老板必看｜」等前缀）
+TITLE_PREFIX_BAN = r"^(?:(?:民营企业|民企|中小企业|工程企业|实体|企业)?(?:老板|企业家|创业者|老总)(?:必看|必读|必听|必懂|速看|警惕|注意)|(?:民企|企业)?(?:必看|必读|速看))\s*[｜|:：\-—]?"
 
 def lint_publish(D, first):
     """lines.json → publish：{"title": 短标题, "desc": 描述, "tags": [...]}。build 用它生成 发布文案.md。"""
@@ -43,8 +45,12 @@ def lint_publish(D, first):
         if n < 6: errs.append(f"publish.title {n} 字，少于 6 字（发布台会拒收）。")
         badc = "".join(dict.fromkeys(ch for ch in t if not (ch.isalnum() or ch in SPH_TITLE_OK)))
         if badc: errs.append(f"publish.title 含视频号不允许的符号「{badc}」：逗号、顿号、句号都用空格代替（只允许《》“”：+？%）。")
+        if re.search(TITLE_PREFIX_BAN, t): errs.append(f"publish.title「{t}」含禁用前缀（如「民企老板必看｜」「老板必看｜」）：直接抛冲突或代价，不要加营销号前缀。")
         if re.search(FRAME_STRICT, t): errs.append(f"publish.title「{t}」用了知识框架词（解读/新规/赛道……）：标题写老板的处境或代价，不写知识点。")
         if not re.search(FEEL, t) and not re.search(r"[？?]", t): warns.append(f"publish.title「{t}」看不出感觉词，也不是问句；再检查一遍。")
+    dy_t = (P.get("dy_title") or "").strip()
+    if dy_t and re.search(TITLE_PREFIX_BAN, dy_t):
+        errs.append(f"publish.dy_title「{dy_t}」含禁用前缀（如「民企老板必看｜」「老板必看｜」）：直接抛冲突或代价，不要加营销号前缀。")
     d = (P.get("desc") or "").strip()
     if not d: errs.append("publish.desc 为空：描述第一行就写开口句。")
     elif first and d.split("\n")[0][:8] != first[:8]: warns.append("publish.desc 第一行不是开口句：信息流只露这一行，直接用第 1 句。")
@@ -73,6 +79,9 @@ def lint(L, keys, D):
     if not OUTSIDE and not re.search(WHO, two): warns.append("前两句没有「你/老板/我们」：观众代入不进去。")
     pe, pw = lint_publish(D, first[0] if first else "")
     errs += pe; warns += pw
+    st = ((D.get("series") or {}).get("title") or "").strip()
+    if st and re.search(TITLE_PREFIX_BAN, st):
+        errs.append(f"series.title「{st}」含禁用前缀（如「民企老板必看｜」「老板必看｜」）：直接抛冲突或代价，不要加营销号前缀。")
     if not (D.get("decision") or "").strip(): errs.append("缺 lines.json → decision（这期看完，企业家要重新想一想的那个具体决策，一句话；见选题测试）。")
     if D.get("decision") and not any(c.get("type") in ("check", "close") for c in D.get("cards", [])): warns.append("没有 check / close 卡：v2 要求结尾有一张「回去重新想的决策」桥接卡。")
     return errs, warns
