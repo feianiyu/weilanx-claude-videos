@@ -14,7 +14,7 @@ SR = 48000
 LEAD, TAIL = 0.4, 2.6          # v2.2：结尾停 2.6s（logo 描线收尾）
 D = json.load(open("lines.json"))
 L = D["lines"]; CUT = set(D.get("cut", []))
-GAP = D.get("gapSec", 0.3); SECGAP = D.get("secGap", 0.6)
+GAP = D.get("gapSec", 0.22); SECGAP = D.get("secGap", 0.45)
 keys = [k for k in L if k not in CUT]
 BGM = D["bgm"].get("file") if isinstance(D.get("bgm"), dict) else D.get("bgm")
 V2 = int(D.get("v", 1)) >= 2   # 深度 v2（STANDARD_DEEP_V2.md）：开场钩子体检 + 决策桥接 + 默认语速 +5%
@@ -134,7 +134,7 @@ specs = set(re.findall(r"""['"](v\d{2,3}\|[^'"|]+\|[se](?:\|[+-][\d.]+)?)['"]"""
 CARDS = D.get("cards", []) if DEEP else []
 # 电影片头（brand_intro/，render.py final 接到每期开头，3.6s 起 0.5s 溶进第 1 张卡）：深度版每期默认开（不论 layout），"intro": false 关。
 # 片头开着时，第 1 张卡的 2.8s 程序化魔方（bleed.brand）和它那组拧动音效就不要了，免得魔方出两遍。
-INTRO = bool(DEEP and D.get("intro", True))
+INTRO = bool(DEEP and D.get("intro", False))
 if INTRO and CARDS and ((CARDS[0].get("data") or {}).get("bleed") or {}).get("brand"):
     del CARDS[0]["data"]["bleed"]; print("电影片头已开：去掉第 1 张卡的程序化魔方开场")
 for c in CARDS:
