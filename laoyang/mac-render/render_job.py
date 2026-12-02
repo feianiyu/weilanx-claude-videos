@@ -524,6 +524,19 @@ def write_report(job: Job, failed=None):
     return v, text
 
 
+def sync_to_gdrive_ready(job: Job):
+    """脱离 publish-hub：成片就绪后自动通过 rclone 同步 3 件套（MP4 + 封面 + 发布文案）到 Google Drive 03_待发布/。"""
+    sync_py = "/Users/yangfan/laoyang-render/console/sync_ready_to_publish.py"
+    if not job.out or not os.path.exists(sync_py):
+        return "未找到 sync_ready_to_publish.py，跳过"
+    out = job.sh([py(), sync_py, job.out], timeout=360)
+    for ln in out.splitlines():
+        if ln.startswith("SYNC_RESULT_JSON:"):
+            info = json.loads(ln.split("SYNC_RESULT_JSON:", 1)[1])
+            return f"已同步至 03_待发布/{info.get('bundle_name', '')}（{len(info.get('files') or [])} 个文件）"
+    return "已同步至 03_待发布/"
+
+
 def push_report(job: Job):
     """把报告、缩小的联系表、封面、真实配音的时间戳推到 render-report/<名字>，Claude 用 git 就能读到，不用你转述。"""
     if not CFG["PUSH_REPORTS"] or not job.branch:
@@ -585,6 +598,7 @@ def main():
         else:
             raise StepFail(f"暂不支持的管线：{job.job['pipeline']}")
         job.step("放进待审文件夹", lambda: deliver(job))
+        job.step("同步至 Google Drive 03_待发布", lambda: sync_to_gdrive_ready(job), fatal=False)
     except StepFail as e:
         failed = str(e)
         try:
