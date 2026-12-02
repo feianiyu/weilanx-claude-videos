@@ -17,8 +17,9 @@ const _lgFit=(s,size,maxW)=>{const L=Math.max(...String(s).split('|').map(_lgLen
 const _lgSpan=s=>{let r=esc(s).replace(/\*([^*]+)\*/g,'<tspan class="lgem">$1</tspan>');
  if(window.DATA&&window.DATA.motion){r=r.replace(/!([^!\s][^!]*)!/g,'<tspan class="lgem-r">$1</tspan>').replace(/\+([^+\s][^+]*)\+/g,'<tspan class="lgem-g">$1</tspan>').replace(/~([^~\s][^~]*)~/g,'<tspan class="lgem-c">$1</tspan>');}
  return r;};
-// 多行文字：| 换行；*词* 橙色；自动缩字号到 maxW
-function LT(x,y,s,o={}){if(s==null||s==='')return '';const size=o.fit===false?(o.size||36):_lgFit(s,o.size||36,o.w||800),ls=String(s).split('|'),lh=size*1.22,y0=y-(ls.length-1)*lh/2+size*0.36;
+// 多行文字：| 换行；*词* 橙色；自动缩字号到 maxW，防对象源码渲染
+const _lgTxt=s=>typeof txt==='function'?txt(s):(s==null?'':(typeof s==='object'?String(s.t??s.text??s.label??s.title??s.name??''):String(s)));
+function LT(x,y,s,o={}){const raw=_lgTxt(s);if(!raw)return '';const maxW=o.w||800;const size=o.fit===false?(o.size||36):_lgFit(raw,o.size||36,maxW),ls=raw.split('|'),lh=size*1.22,y0=y-(ls.length-1)*lh/2+size*0.36;
  return `<text class="${o.cls||'lgt'}" x="${x}" y="${y0.toFixed(1)}" font-size="${size}" text-anchor="${o.a||'middle'}"${o.fill?` fill="${o.fill}"`:''}>`+ls.map((l,i)=>`<tspan x="${x}" ${i?`dy="${lh.toFixed(1)}"`:''}>${_lgSpan(l)}</tspan>`).join('')+`</text>`;}
 // 动画单元
 function LU(inner,o={}){const a=[`class="lu${o.cls?' '+o.cls:''}"`,`data-ls="${o.s==null?0:o.s}"`,`data-fx="${o.fx||'fade'}"`];
@@ -99,15 +100,16 @@ Object.assign(CARD_EXT,{
   return head(d)+_lgSvg(W,H,g);},
 
  // ⑦ 冰山（表象 vs 本质）{title,above:[{t,s}],below:[{t,s,hot}],wl:"看得见的",bl:"看不见的"}
- iceberg:d=>{const W=920,H=800,wy=230;
+ iceberg:d=>{const W=920,H=800,wy=240;
   let g=`<rect x="0" y="${wy}" width="${W}" height="${H-wy}" fill="rgba(60,110,150,.16)"/>`+
    `<path class="lgwave" d="M0,${wy} ${[...Array(23)].map((_,i)=>`Q${i*40+20},${wy+(i%2?7:-7)} ${i*40+40},${wy}`).join(' ')}" fill="none" stroke="rgba(160,210,240,.7)" stroke-width="3"/>`+
-   LT(24,wy-22,d.wl||'水面上：人人看得见',{size:26,w:420,a:'start',cls:'lgn',fit:false})+LT(24,wy+42,d.bl||'水面下：真正起作用的',{size:26,w:420,a:'start',cls:'lgn',fit:false});
-  g+=`<path d="M380,${wy} L440,70 L500,110 L560,${wy} z" class="lgice"/>`;
-  g+=LU(`<path d="M150,${wy} L790,${wy} L860,520 L700,${H-20} L260,${H-30} L70,500 z" class="lgice lgdeep"/>`,{s:d.deepS??1,fx:'fade'});
-  (d.above||[]).forEach((a,i)=>{g+=LU(LT(650+0,80+i*62,a.t,{size:34,w:260,a:'start',cls:'lgt lgbt'}),{s:_S(a,0),fx:'fade',dim:a.dim});});
-  const B=d.below||[],gap=Math.min(110,(H-wy-120)/Math.max(1,B.length));
-  B.forEach((b,i)=>{g+=LU(LT(460,wy+110+i*gap,b.t,{size:38,w:560,cls:'lgt lgbt'}),{s:_S(b,i+1),fx:'pop',hot:b.hot});});
+   LT(28,wy-26,d.wl||'水面上：人人看得见',{size:26,w:360,a:'start',cls:'lgn',fit:true})+LT(28,wy+44,d.bl||'水面下：真正起作用的',{size:26,w:360,a:'start',cls:'lgn',fit:true});
+  g+=`<path d="M360,${wy} L430,72 L500,114 L560,${wy} z" class="lgice"/>`;
+  g+=LU(`<path d="M150,${wy} L770,${wy} L840,520 L690,${H-24} L230,${H-28} L80,500 z" class="lgice lgdeep"/>`,{s:d.deepS??1,fx:'fade'});
+  const A=d.above||[],agap=Math.min(60,140/Math.max(1,A.length));
+  A.forEach((a,i)=>{const label=_lgTxt(a);g+=LU(LT(585,78+i*agap,label,{size:32,w:305,a:'start',cls:'lgt lgbt'}),{s:_S(a,0),fx:'fade',dim:a&&a.dim});});
+  const B=d.below||[],gap=Math.min(112,(H-wy-140)/Math.max(1,B.length));
+  B.forEach((b,i)=>{const label=_lgTxt(b);g+=LU(LT(460,wy+118+i*gap,label,{size:36,w:520,a:'middle',cls:'lgt lgbt'}),{s:_S(b,i+1),fx:'pop',hot:b&&b.hot});});
   return head(d)+_lgSvg(W,H,g);},
 
  // ⑧ 分流（桑基）{title,unit,from:{t,val},outs:[{t,val,v,s,hot,dim}]}  一个总量往下分成几股，带子宽度按 v

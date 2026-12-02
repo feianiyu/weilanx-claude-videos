@@ -4,7 +4,19 @@
 // 动效只有这几种（STANDARD_DEEP.md §5.3）：淡入上移 / grow 长出 / count 数字滚动 / strike 删除线 /
 // pop 贴纸弹入 / zoom 图表推近。纯函数：每帧由 renderCards(t) 根据时间算样子，不用真实时间和 Math.random。
 // =====================================================================
-const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const txt=x=>{
+ if(x==null)return '';
+ if(typeof x==='string'||typeof x==='number'||typeof x==='boolean')return String(x);
+ if(Array.isArray(x))return x.map(txt).filter(Boolean).join(' ');
+ if(typeof x==='object'){
+  const main=x.t??x.text??x.label??x.title??x.name??x.k??'';
+  const sub=x.desc??x.n??x.sub??'';
+  if(main&&sub&&String(sub)!==String(main))return `${main}：${sub}`;
+  return main?String(main):(sub?String(sub):'');
+ }
+ return '';
+};
+const esc=s=>txt(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const hi=s=>{let r=esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\|/g,'<br>');
  if(window.DATA&&window.DATA.motion){r=r.replace(/!([^!\s][^!]*)!/g,'<em class="em-r">$1</em>').replace(/\+([^+\s][^+]*)\+/g,'<em class="em-g">$1</em>').replace(/~([^~\s][^~]*)~/g,'<em class="em-c">$1</em>');}
  return r;};   // *词* 橙色强调，| 换行；v9 motion 开启时支持 !红! / +绿+ / ~青~ 语义色
@@ -153,6 +165,7 @@ function stageLayout(){if(_STAGED||!window.DATA.stage)return;_STAGED=true;docume
   const lim=k.c.data&&k.c.data.src?1300:1380;   // 有出处行的卡，底边让开出处（y≈1318）
   if(m.bottom>lim){z=Math.max(0.8,Math.min(SAFE_Z,z*(lim-400)/(m.bottom-400)));m=place(z);}   // 内容本来就高的卡：少放大一点，保证不压到出处和署名
   if(['hook','punch'].includes(k.c.type)){const w=el.firstElementChild;if(w){const h=w.getBoundingClientRect().height;w.style.top=(Math.max(0,(910-h)*0.36)/z).toFixed(1)+'px';}}
+  else if(el.querySelector('.ti,.ey,.ch-head')){el.style.top=(400/z).toFixed(1)+'px';}
   else{const off=Math.max(0,(lim-10-m.bottom)*0.5);el.style.top=((400+off)/z).toFixed(1)+'px';}
   el.style.visibility=vis;});}
 function tau(c,s){if(s<=0)return c.t0;const st=c.st||[];return st[s-1]!=null?st[s-1]:c.t0+0.5*s;}
@@ -217,15 +230,21 @@ function renderCards(t){
    else if(u.fx==='grow'){u.el.style.opacity=t>=T0?dimMul:0;u.el.style.transform=u.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;}
    else if(u.fx==='pop'){const q=cl((t-T0)/0.25);const sp=M2?_bo(q):eo(q);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1.45-0.45*sp).toFixed(3));}
    else{const opVal=(M2?eo(pRaw):p)*dimMul;u.el.style.opacity=opVal.toFixed(3);
-    const fl=(M2&&pRaw>=1&&(u.s>0||window.DATA.infiniteCanvas))?(Math.sin(t*2.4+ui*1.3)*2.6):0;
-    const rxu=(M2&&pRaw<1)?(2.5*(1-p)).toFixed(2):'0';
-    if(window.DATA.infiniteCanvas){
-     const um=ci%3;
-     if(um===1)u.el.style.transform=`translateX(${((ui%2?-22:22)*(1-p)).toFixed(1)}px) translateY(${fl.toFixed(1)}px) scale(${(0.97+0.03*p).toFixed(4)})`;
-     else if(um===2)u.el.style.transform=`translateY(${fl.toFixed(1)}px) scale(${(0.90+0.10*p).toFixed(4)})`;
-     else u.el.style.transform=`perspective(900px) translateY(${(18*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`;
+    const isHdr=u.el.classList.contains('ti')||u.el.classList.contains('ey')||u.el.classList.contains('ch-head');
+    if(isHdr){
+     // 锁定主标题与眉标在顶部安全锚点，严禁随步进或无限画布呼吸上下浮动/倾斜
+     u.el.style.transform='';
     }else{
-     u.el.style.transform=(u.s===0&&!u.cnt)?'':(M2?`perspective(900px) translateY(${(16*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`:`translateY(${(14*(1-p)).toFixed(1)}px)`);
+     const fl=(M2&&pRaw>=1&&u.s>0)?(Math.sin(t*2.4+ui*1.3)*2.2):0;
+     const rxu=(M2&&pRaw<1)?(2.5*(1-p)).toFixed(2):'0';
+     if(window.DATA.infiniteCanvas){
+      const um=ci%3;
+      if(um===1)u.el.style.transform=`translateX(${((ui%2?-22:22)*(1-p)).toFixed(1)}px) translateY(${fl.toFixed(1)}px) scale(${(0.97+0.03*p).toFixed(4)})`;
+      else if(um===2)u.el.style.transform=`translateY(${fl.toFixed(1)}px) scale(${(0.90+0.10*p).toFixed(4)})`;
+      else u.el.style.transform=`perspective(900px) translateY(${(18*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`;
+     }else{
+      u.el.style.transform=(u.s===0&&!u.cnt)?'':(M2?`perspective(900px) translateY(${(16*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`:`translateY(${(14*(1-p)).toFixed(1)}px)`);
+     }
     }}
    if(u.cnt){const to=+u.cnt.dataset.to,dec=+u.cnt.dataset.dec,q=eo(cl((t-T0)/0.6));u.cnt.textContent=fmtNum(to*q,dec);}
    u.grow.forEach(g=>{g.style.transform=g.dataset.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;});});

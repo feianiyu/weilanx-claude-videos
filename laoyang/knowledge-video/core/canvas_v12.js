@@ -60,10 +60,13 @@ function _init(CARDS){
   _leakEl.id='v12-leak';
   vEl.insertBefore(_leakEl,document.getElementById('fxo'));
 
-  // 5. 右上角克制空间坐标 HUD
-  _coordsEl=document.createElement('div');
-  _coordsEl.id='v12-coords';
-  vEl.appendChild(_coordsEl);
+  // 5. 右上角空间坐标 HUD（仅 debugHud===true 时显示，正式成片一律隐藏）
+  if(window.DATA&&window.DATA.debugHud===true){
+    _coordsEl=document.createElement('div');
+    _coordsEl.id='v12-coords';
+    document.body.classList.add('debug-hud');
+    vEl.appendChild(_coordsEl);
+  }
 
   // 6. 把每张卡片锚定在无限空间的独立坐标 (wx, wy)
   // 关键：清除 stageLayout() 写入的 CSS zoom，防止 left/top 被 zoom 缩放导致远端卡片左右偏移！
@@ -93,10 +96,9 @@ function _camAt(t){
   }
   const cur=_pos[i];
   const dur=Math.max(0.5,cur.t1-cur.t0);
-  // v12.3：去掉幕间甩镜/漏光/运动模糊转场，幕间干脆利落直切；仅保留幕内克制微推进与安全边距（0.94 -> 0.97）
-  const age=_cl((t-cur.t0)/dur);
-  const openZ=_lerp(0.94,0.97,age);
-  const openR=Math.sin(t*0.75+i)*0.18;
+  // v12.3：锁定安全边距缩放与水平基准，消除主标题随缩放/旋转产生的上下漂浮
+  const openZ=0.95;
+  const openR=0;
   return {x:cur.x, y:cur.y, z:openZ, r:openR, idx:i, whip:0};
 }
 

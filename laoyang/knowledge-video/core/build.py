@@ -132,6 +132,33 @@ SFXLIST = D.get("sfx", [])
 # 锚点：scenes.js 里任何写成 'v07|词|s' 的字符串都算（包括写在数组里的），加上 scenes.html 的 data-at 和音效表
 specs = set(re.findall(r"""['"](v\d{2,3}\|[^'"|]+\|[se](?:\|[+-][\d.]+)?)['"]""", ep_js)) | set(re.findall(r'data-(?:at|kf)="(v[^"]+)"', ep_html)) | {x[0] for x in SFXLIST} | {h[0] for h in D.get("heads", []) if h[0].startswith("v")}
 CARDS = D.get("cards", []) if DEEP else []
+_DICT_LEAK_RE = re.compile(r"""\{\s*['"](?:label|desc|color|text|title|name|t|k|v)['"]\s*:|\[object Object\]""")
+_STRICT_STR_KEYS = {"title", "eyebrow", "kicker", "t", "text", "label", "desc", "wl", "bl", "name", "val", "k", "n", "tag", "src"}
+def _validate_card_texts(cards):
+    errs = []
+    def _walk(obj, path):
+        if isinstance(obj, str):
+            if _DICT_LEAK_RE.search(obj):
+                errs.append(f"{path}: 检测到疑似对象/字典源码泄露 -> {obj[:60]!r}")
+        elif isinstance(obj, dict):
+            for kk, vv in obj.items():
+                p2 = f"{path}.{kk}"
+                if kk in _STRICT_STR_KEYS and isinstance(vv, (dict, list)):
+                    errs.append(f"{p2}: 文本字段必须为字符串，实际为 {type(vv).__name__} -> {str(vv)[:60]}")
+                else:
+                    _walk(vv, p2)
+        elif isinstance(obj, list):
+            for idx, item in enumerate(obj):
+                _walk(item, f"{path}[{idx}]")
+    for c in cards:
+        cid = c.get("id", "?")
+        _walk(c.get("data") or {}, f"cards[{cid}].data")
+    if errs:
+        print("卡片文本校验未通过（禁止渲染对象/字典源码）：")
+        for e in errs: print("  " + e)
+        sys.exit(1)
+if CARDS:
+    _validate_card_texts(CARDS)
 # 电影片头（brand_intro/，render.py final 接到每期开头，3.6s 起 0.5s 溶进第 1 张卡）：深度版每期默认开（不论 layout），"intro": false 关。
 # 片头开着时，第 1 张卡的 2.8s 程序化魔方（bleed.brand）和它那组拧动音效就不要了，免得魔方出两遍。
 INTRO = bool(DEEP and D.get("intro", False))
