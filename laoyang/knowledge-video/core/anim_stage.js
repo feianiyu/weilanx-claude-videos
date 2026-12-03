@@ -13,6 +13,7 @@
     goldBright: '#F5DFAA',
     goldDeep: '#9E7432',
     titanium: '#D8E0EB',
+    silver: '#D8E0EB',
     slate: '#8C97A8',
     steel: '#3A4250',
     bronze: '#C08253',
@@ -514,11 +515,395 @@
       // 右上角极简机位编号（增加精密纪录片感）
       shotTag(idx, total, name) {
         g.save();
-        g.font = '700 18px "NSC", sans-serif';
-        g.fillStyle = rgba(PAL.gold, 0.72);
+        g.font = '700 24px "NSC", sans-serif';
+        g.fillStyle = rgba(PAL.gold, 0.78);
         g.textAlign = 'right'; g.textBaseline = 'middle';
         const num = String(idx + 1).padStart(2, '0') + '/' + String(total).padStart(2, '0');
         g.fillText(`SHOT ${num}` + (name ? ` · ${name}` : ''), W - 24, 34);
+        g.restore();
+      },
+    };
+  }
+
+  // ---------- anim_v2.2 富动效与物理图形共享库（移植自 fx.js & cards_vivid.js，三轨复用） ----------
+  const _imgCache = {};
+  function getImg(src) {
+    if (!src) return null;
+    if (!_imgCache[src]) {
+      const im = new Image();
+      im.src = src;
+      _imgCache[src] = im;
+    }
+    const im = _imgCache[src];
+    return (im && im.complete && im.naturalWidth > 0) ? im : null;
+  }
+
+  function makeFx(g) {
+    return {
+      gline(pts, col = PAL.goldBright, w = 3.2, a = 1, close = false) {
+        if (a <= 0.005 || !pts || pts.length < 2) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        for (const [lw, al] of [[w * 4.2, 0.09], [w * 2.1, 0.22], [w, 0.92]]) {
+          g.beginPath();
+          g.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+          if (close) g.closePath();
+          g.strokeStyle = rgba(col, al * a);
+          g.lineWidth = lw;
+          g.stroke();
+        }
+        g.restore();
+      },
+      impactRing(t, t0, x, y, rx = 180, ry = 180, a = 0.85, col = PAL.goldBright) {
+        const p = cl((t - t0) / 0.65);
+        if (p <= 0 || p >= 1) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 2; k++) {
+          const pk = cl((p - k * 0.14) / 0.86);
+          if (pk <= 0) continue;
+          const e = eo(pk);
+          g.strokeStyle = rgba(col, a * (1 - pk) * (k ? 0.5 : 0.95));
+          g.lineWidth = (1 - pk) * 5 + 1.5;
+          g.beginPath();
+          g.ellipse(x, y, 22 + rx * e, 22 + ry * e, 0, 0, Math.PI * 2);
+          g.stroke();
+        }
+        g.restore();
+      },
+      disperse(cx, cy, bw, bh, t, t0, n = 44, col = PAL.bronze, seed = 7) {
+        const p = cl((t - t0) / 1.05);
+        if (p <= 0 || p >= 1) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const e = eo(p);
+        for (let i = 0; i < n; i++) {
+          const ox = (rnd(i * 3.1 + seed) - 0.5) * bw;
+          const oy = (rnd(i * 5.7 + seed) - 0.5) * bh;
+          const ang = Math.atan2(oy, ox) + (rnd(i * 7.3 + seed) - 0.5) * 0.8;
+          const spd = 60 + rnd(i * 9.1 + seed) * 180;
+          const px = cx + ox + Math.cos(ang) * spd * e;
+          const py = cy + oy + Math.sin(ang) * spd * e - 38 * e;
+          const rad = (2.5 + rnd(i * 2.3 + seed) * 4.5) * (1 - p * 0.7);
+          g.fillStyle = rgba(col, (1 - p) * 0.85);
+          g.beginPath();
+          g.arc(px, py, Math.max(0.8, rad), 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      },
+      sweep(t, t0, dur = 0.55, a = 0.28, col = PAL.goldBright) {
+        const p = cl((t - t0) / Math.max(0.1, dur));
+        if (p <= 0 || p >= 1) return;
+        const x = lerp(-260, W + 260, io(p));
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const gr = g.createLinearGradient(x - 150, 0, x + 150, H * 0.45);
+        gr.addColorStop(0, rgba(col, 0));
+        gr.addColorStop(0.5, rgba(col, a * Math.sin(p * Math.PI)));
+        gr.addColorStop(1, rgba(col, 0));
+        g.fillStyle = gr;
+        g.fillRect(0, 0, W, H);
+        g.restore();
+      },
+      sparks(x1, y1, x2, y2, t, count = 4, col = PAL.goldBright) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < count; i++) {
+          const f = (t * 0.75 + i / count) % 1;
+          const px = lerp(x1, x2, f), py = lerp(y1, y2, f);
+          g.fillStyle = rgba(col, 0.9);
+          g.beginPath(); g.arc(px, py, 5.2, 0, Math.PI * 2); g.fill();
+          g.fillStyle = rgba(col, 0.28);
+          g.beginPath(); g.arc(px, py, 12, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      },
+      shake(t, t0, amp = 7, dur = 0.24) {
+        const p = cl((t - t0) / Math.max(0.05, dur));
+        if (p <= 0 || p >= 1) return [0, 0];
+        const decay = (1 - p) * (1 - p);
+        return [Math.sin(t * 78) * amp * decay, Math.cos(t * 94) * amp * 0.7 * decay];
+      },
+    };
+  }
+
+  function makeTypo(g, fx) {
+    // 手机竖屏大字号规范：最小辅助字 >= 28px，正文 34-44px，爆点关键词 64-112px
+    return {
+      slam(text, cx, cy, p, opts = {}) {
+        p = cl(p);
+        if (p <= 0.01) return;
+        const { size = 84, color = PAL.goldBright, weight = 900, glow = true } = opts;
+        const s = lerp(1.48, 1.0, expo(p));
+        g.save();
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy); g.scale(s, s);
+        g.font = `${weight} ${Math.max(28, size)}px "NSC", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (glow) { g.shadowColor = rgba(color, 0.55); g.shadowBlur = 24; }
+        g.fillStyle = color;
+        g.fillText(text, 0, 0);
+        g.restore();
+      },
+      bounce(text, cx, cy, t, t0, opts = {}) {
+        const p = cl((t - t0) / 0.30);
+        if (p <= 0.01) return;
+        const { size = 54, color = PAL.goldBright, amp = 8, freq = 5.2 } = opts;
+        const enterS = lerp(0.55, 1.0, spring(p));
+        const idleDy = p >= 1 ? -Math.abs(Math.sin((t - t0) * freq)) * amp : 0;
+        const idleS = p >= 1 ? 1 + Math.sin((t - t0) * freq * 2) * 0.035 : 1;
+        g.save();
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy + idleDy); g.scale(enterS * idleS, enterS * idleS);
+        g.font = `900 ${Math.max(28, size)}px "NSC", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.shadowColor = rgba(color, 0.42); g.shadowBlur = 16;
+        g.fillStyle = color;
+        g.fillText(text, 0, 0);
+        g.restore();
+      },
+      pulseScale(text, cx, cy, t, t0, opts = {}) {
+        const p = cl((t - t0) / 0.26);
+        if (p <= 0.01) return;
+        const { size = 48, color = PAL.goldBright, amp = 0.09, freq = 3.8 } = opts;
+        const sc = lerp(0.8, 1.0, spring(p)) * (1 + Math.sin((t - t0) * freq) * amp);
+        g.save();
+        g.globalAlpha *= snap(p);
+        g.translate(cx, cy); g.scale(sc, sc);
+        g.font = `900 ${Math.max(28, size)}px "NSC", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = color;
+        g.fillText(text, 0, 0);
+        g.restore();
+      },
+      highlightSweep(text, cx, cy, p, opts = {}) {
+        p = cl(p);
+        if (p <= 0.01) return;
+        const { size = 42, color = PAL.obsidian, bg = PAL.goldBright, padX = 24, padY = 12 } = opts;
+        const fs = Math.max(28, size);
+        g.save();
+        g.font = `900 ${fs}px "NSC", sans-serif`;
+        const tw = g.measureText(text).width;
+        const bw = tw + padX * 2, bh = fs + padY * 2;
+        const k = expo(p);
+        g.fillStyle = bg;
+        g.beginPath();
+        g.roundRect(cx - bw / 2, cy - bh / 2, bw * k, bh, 10);
+        g.fill();
+        g.globalAlpha *= snap(p);
+        g.fillStyle = color;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(text, cx, cy + 2);
+        g.restore();
+      },
+      strikeFlip(oldText, newText, cx, cy, p, opts = {}) {
+        const { size = 44 } = opts;
+        const fs = Math.max(28, size);
+        g.save();
+        g.font = `900 ${fs}px "NSC", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (p < 0.5) {
+          const pS = cl(p / 0.45);
+          const tw = g.measureText(oldText).width;
+          g.fillStyle = rgba(PAL.titanium, 0.72);
+          g.fillText(oldText, cx, cy);
+          g.strokeStyle = PAL.bronze;
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(cx - tw / 2 - 14, cy + 6);
+          g.lineTo(cx - tw / 2 - 14 + (tw + 28) * expo(pS), cy - 6);
+          g.stroke();
+        } else {
+          const pN = cl((p - 0.5) / 0.45);
+          const sc = lerp(1.25, 1.0, spring(pN));
+          g.translate(cx, cy); g.scale(sc, sc);
+          g.fillStyle = PAL.goldBright;
+          g.shadowColor = rgba(PAL.gold, 0.5); g.shadowBlur = 18;
+          g.fillText(newText, 0, 0);
+        }
+        g.restore();
+      },
+    };
+  }
+
+  function makeViz(g) {
+    return {
+      drawPhotoCard(src, x, y, w, h, t, opts = {}) {
+        const { r = 18, dim = 0.62, border = rgba(PAL.gold, 0.42), zoomAmp = 0.06 } = opts;
+        g.save();
+        g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
+        const im = getImg(src);
+        if (im) {
+          const sc = 1 + Math.sin(t * 0.4) * zoomAmp * 0.5 + zoomAmp * 0.5;
+          const ratio = Math.max(w / im.naturalWidth, h / im.naturalHeight) * sc;
+          const dw = im.naturalWidth * ratio, dh = im.naturalHeight * ratio;
+          g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        } else {
+          const bg = g.createLinearGradient(x, y, x, y + h);
+          bg.addColorStop(0, '#161B26'); bg.addColorStop(1, '#0A0D13');
+          g.fillStyle = bg; g.fillRect(x, y, w, h);
+        }
+        const ov = g.createLinearGradient(x, y, x, y + h);
+        ov.addColorStop(0, `rgba(10,12,16,${Math.min(0.92, dim + 0.14)})`);
+        ov.addColorStop(0.5, `rgba(10,12,16,${dim})`);
+        ov.addColorStop(1, `rgba(10,12,16,${Math.min(0.95, dim + 0.22)})`);
+        g.fillStyle = ov; g.fillRect(x, y, w, h);
+        g.restore();
+        g.save();
+        g.strokeStyle = border; g.lineWidth = 2;
+        g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke();
+        g.restore();
+      },
+      drawGauge(cx, cy, r, val01, opts = {}) {
+        const { label = '', valText = '', warn = false } = opts;
+        val01 = cl(val01);
+        g.save();
+        const a0 = Math.PI * 0.85, a1 = Math.PI * 2.15;
+        // 背景弧
+        g.strokeStyle = 'rgba(216,224,235,0.16)'; g.lineWidth = 20; g.lineCap = 'round';
+        g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+        // 警示低位区
+        g.strokeStyle = rgba(PAL.bronze, 0.55); g.lineWidth = 20;
+        g.beginPath(); g.arc(cx, cy, r, a0, a0 + (a1 - a0) * 0.30); g.stroke();
+        // 当前值弧
+        const curA = lerp(a0, a1, val01);
+        g.strokeStyle = warn ? PAL.bronze : PAL.goldBright; g.lineWidth = 20;
+        g.beginPath(); g.arc(cx, cy, r, a0, curA); g.stroke();
+        // 指针
+        g.strokeStyle = PAL.ivory; g.lineWidth = 6;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(curA) * (r - 22), cy + Math.sin(curA) * (r - 22));
+        g.stroke();
+        g.fillStyle = warn ? PAL.bronze : PAL.goldBright;
+        g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
+        if (valText) {
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '900 44px "NSC", sans-serif';
+          g.fillStyle = warn ? PAL.bronze : PAL.goldBright;
+          g.fillText(valText, cx, cy + r * 0.48);
+        }
+        if (label) {
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '800 28px "NSC", sans-serif';
+          g.fillStyle = PAL.ivory;
+          g.fillText(label, cx, cy + r * 0.80);
+        }
+        g.restore();
+      },
+      drawReservoir(x, y, w, h, level01, t, opts = {}) {
+        const { title = '', sub = '', warn = false } = opts;
+        level01 = cl(level01);
+        g.save();
+        g.fillStyle = 'rgba(14,18,26,0.92)';
+        g.strokeStyle = warn ? rgba(PAL.bronze, 0.78) : rgba(PAL.gold, 0.55);
+        g.lineWidth = 2.5;
+        g.beginPath(); g.roundRect(x, y, w, h, 16); g.fill(); g.stroke();
+        // 液面裁切
+        g.save();
+        g.beginPath(); g.roundRect(x + 4, y + 4, w - 8, h - 8, 12); g.clip();
+        const wy = y + h - h * level01;
+        const gr = g.createLinearGradient(x, wy, x, y + h);
+        gr.addColorStop(0, warn ? rgba(PAL.bronze, 0.62) : rgba(PAL.gold, 0.55));
+        gr.addColorStop(1, warn ? rgba(PAL.bronze, 0.16) : rgba(PAL.goldDeep, 0.22));
+        g.fillStyle = gr;
+        g.beginPath();
+        g.moveTo(x, y + h);
+        for (let px = 0; px <= w; px += 12) {
+          const wave = Math.sin(px * 0.035 + t * 4.2) * 7;
+          g.lineTo(x + px, wy + wave);
+        }
+        g.lineTo(x + w, y + h);
+        g.closePath();
+        g.fill();
+        g.restore();
+        if (title) {
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '900 34px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(title, x + w / 2, y + 44);
+        }
+        if (sub) {
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '800 30px "NSC", sans-serif'; g.fillStyle = warn ? PAL.bronze : PAL.goldBright;
+          g.fillText(sub, x + w / 2, y + h - 38);
+        }
+        g.restore();
+      },
+      drawScale(cx, cy, w, tiltRad, leftLabel, rightLabel, opts = {}) {
+        g.save();
+        // 底座与支柱
+        g.strokeStyle = PAL.titanium; g.lineWidth = 6;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy + 128); g.stroke();
+        g.fillStyle = PAL.gold;
+        g.beginPath(); g.roundRect(cx - 70, cy + 124, 140, 14, 7); g.fill();
+        // 旋转横梁
+        const hw = w / 2;
+        const lx = cx - Math.cos(tiltRad) * hw, ly = cy - Math.sin(tiltRad) * hw;
+        const rx = cx + Math.cos(tiltRad) * hw, ry = cy + Math.sin(tiltRad) * hw;
+        g.strokeStyle = PAL.goldBright; g.lineWidth = 8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(rx, ry); g.stroke();
+        g.fillStyle = PAL.goldBright;
+        g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
+        // 左右托盘
+        for (const [px, py, lb, col] of [[lx, ly, leftLabel, PAL.goldBright], [rx, ry, rightLabel, PAL.titanium]]) {
+          g.strokeStyle = rgba(col, 0.7); g.lineWidth = 3;
+          g.beginPath(); g.moveTo(px, py); g.lineTo(px, py + 54); g.stroke();
+          g.fillStyle = 'rgba(18,22,31,0.92)'; g.strokeStyle = col; g.lineWidth = 2.4;
+          g.beginPath(); g.roundRect(px - 132, py + 54, 264, 72, 12); g.fill(); g.stroke();
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '900 30px "NSC", sans-serif'; g.fillStyle = col;
+          g.fillText(lb, px, py + 90);
+        }
+        g.restore();
+      },
+      drawFunnel(x, y, w, h, t, opts = {}) {
+        const { passLabel = '真现金流', rejectLabel = '账面空转' } = opts;
+        g.save();
+        const cx = x + w / 2, midY = y + h * 0.45;
+        // 漏斗滤网外形
+        g.fillStyle = 'rgba(223,182,104,0.09)';
+        g.strokeStyle = PAL.goldBright; g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(x + 40, y); g.lineTo(x + w - 40, y);
+        g.lineTo(cx + 80, midY); g.lineTo(cx - 80, midY);
+        g.closePath(); g.fill(); g.stroke();
+        // 滤网栅格线
+        g.strokeStyle = rgba(PAL.goldBright, 0.75); g.lineWidth = 4;
+        g.setLineDash([12, 10]);
+        g.beginPath(); g.moveTo(cx - 80, midY); g.lineTo(cx + 80, midY); g.stroke();
+        g.setLineDash([]);
+        // 动态落粒：金色真现金流过筛直落底部，暗铜空转泡沫弹向右侧
+        for (let i = 0; i < 14; i++) {
+          const f = (t * 0.55 + i / 14) % 1;
+          const isGood = i % 2 === 0;
+          if (f < 0.48) {
+            const p = f / 0.48;
+            const px = cx + (rnd(i * 4.3) - 0.5) * (w - 140) * (1 - p * 0.65);
+            const py = lerp(y + 10, midY - 6, p);
+            g.fillStyle = isGood ? PAL.goldBright : PAL.bronze;
+            g.beginPath(); g.arc(px, py, isGood ? 8 : 7, 0, Math.PI * 2); g.fill();
+          } else {
+            const p = (f - 0.48) / 0.52;
+            if (isGood) {
+              const px = cx + (rnd(i * 2.1) - 0.5) * 60;
+              const py = lerp(midY + 6, y + h - 42, p);
+              g.fillStyle = rgba(PAL.goldBright, 1 - p * 0.35);
+              g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.fill();
+            } else {
+              const px = lerp(cx + 60, x + w - 24, p);
+              const py = midY - Math.sin(p * Math.PI) * 70 + p * 35;
+              g.fillStyle = rgba(PAL.bronze, 1 - p);
+              g.beginPath(); g.arc(px, py, 7, 0, Math.PI * 2); g.fill();
+            }
+          }
+        }
+        // 标注（>= 28px 手机大字）
+        g.textAlign = 'center'; g.font = '900 30px "NSC", sans-serif';
+        g.fillStyle = PAL.goldBright; g.fillText(`↓ ${passLabel}`, cx, y + h - 10);
+        g.textAlign = 'right'; g.fillStyle = PAL.bronze; g.fillText(`${rejectLabel} ↗`, x + w - 12, midY - 26);
         g.restore();
       },
     };
@@ -558,10 +943,14 @@
 
     const reg = window.ANIM_SCENES || {};
     const fn = reg[sc.id] || reg[sc.type] || (Array.isArray(reg) ? reg[idx] : null);
+    const fx = makeFx(_g);
+    const typo = makeTypo(_g, fx);
+    const viz = makeViz(_g);
     const ctx = {
       W, H, t, localT, dur, age, idx, total: scenes.length, scene: sc, data: sc.data || {},
       step, stepAge, lv,
       pal: PAL, g: _g, hud: makeHud(_g),
+      fx, typo, viz, getImg,
       ease: { cl, eo, io, bo, snap, expo, spring, exitEase, lerp, smoothstep, rnd, rgba },
       motion,
       // Three.js WebGL 3D 工具箱
