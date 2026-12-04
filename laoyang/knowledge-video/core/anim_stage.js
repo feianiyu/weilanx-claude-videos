@@ -1392,6 +1392,206 @@
           g.restore();
         }
       },
+
+      // ==================== Editorial v3.1 扩展多样化视觉原语（图标/曲线/柱图/环形/瀑布/实景切片） ====================
+
+      // 极简高阶矢量图标（线条风格，零廉价感）：bank / house / wallet / chart_down / chart_up / shield / gear / coin / person / arrow_loop
+      drawIcon(name, cx, cy, size = 44, col = PAL.orange) {
+        const s = size * 0.5;
+        g.save();
+        g.translate(cx, cy);
+        g.strokeStyle = col; g.fillStyle = col;
+        g.lineWidth = Math.max(2.6, size * 0.07);
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        if (name === 'bank') {
+          g.beginPath(); g.moveTo(-s, -s * 0.35); g.lineTo(0, -s); g.lineTo(s, -s * 0.35); g.closePath(); g.stroke();
+          [-0.6, 0, 0.6].forEach(k => { g.beginPath(); g.moveTo(s * k, -s * 0.35); g.lineTo(s * k, s * 0.65); g.stroke(); });
+          g.beginPath(); g.moveTo(-s, s * 0.65); g.lineTo(s, s * 0.65); g.stroke();
+        } else if (name === 'house') {
+          g.beginPath(); g.moveTo(-s, -s * 0.1); g.lineTo(0, -s); g.lineTo(s, -s * 0.1); g.stroke();
+          g.beginPath(); g.moveTo(-s * 0.72, -s * 0.2); g.lineTo(-s * 0.72, s * 0.85); g.lineTo(s * 0.72, s * 0.85); g.lineTo(s * 0.72, -s * 0.2); g.stroke();
+          g.beginPath(); g.rect(-s * 0.22, s * 0.2, s * 0.44, s * 0.65); g.stroke();
+        } else if (name === 'wallet') {
+          g.beginPath(); g.roundRect(-s, -s * 0.68, s * 2, s * 1.4, 8); g.stroke();
+          g.beginPath(); g.roundRect(s * 0.2, -s * 0.16, s * 0.8, s * 0.42, 6); g.stroke();
+          g.beginPath(); g.arc(s * 0.52, s * 0.05, 3.2, 0, Math.PI * 2); g.fill();
+        } else if (name === 'shield') {
+          g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.85, -s * 0.6); g.lineTo(s * 0.72, s * 0.25); g.quadraticCurveTo(0, s, 0, s); g.quadraticCurveTo(0, s, -s * 0.72, s * 0.25); g.lineTo(-s * 0.85, -s * 0.6); g.closePath(); g.stroke();
+        } else if (name === 'chart_down') {
+          g.beginPath(); g.moveTo(-s, -s * 0.6); g.lineTo(-s * 0.2, -s * 0.1); g.lineTo(s * 0.2, -s * 0.35); g.lineTo(s, s * 0.65); g.stroke();
+          g.beginPath(); g.moveTo(s * 0.45, s * 0.65); g.lineTo(s, s * 0.65); g.lineTo(s, s * 0.1); g.stroke();
+        } else if (name === 'chart_up') {
+          g.beginPath(); g.moveTo(-s, s * 0.6); g.lineTo(-s * 0.2, s * 0.1); g.lineTo(s * 0.2, s * 0.35); g.lineTo(s, -s * 0.65); g.stroke();
+          g.beginPath(); g.moveTo(s * 0.45, -s * 0.65); g.lineTo(s, -s * 0.65); g.lineTo(s, -s * 0.1); g.stroke();
+        } else if (name === 'coin') {
+          g.beginPath(); g.arc(0, 0, s * 0.85, 0, Math.PI * 2); g.stroke();
+          g.font = `900 ${Math.round(size * 0.55)}px "DIN Alternate","NSC",sans-serif`;
+          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥', 0, 2);
+        } else if (name === 'person') {
+          g.beginPath(); g.arc(0, -s * 0.45, s * 0.36, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.arc(0, s * 0.95, s * 0.78, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+        } else {
+          g.beginPath(); g.arc(0, 0, s * 0.72, 0, Math.PI * 2); g.stroke();
+        }
+        g.restore();
+      },
+
+      // 极简坐标趋势折线图（单轨/双轨，对齐 f03/f04，全无多余外框）
+      drawTrendChart(seriesList, xLabels, p = 1, localT = 0, opts = {}) {
+        const { y0 = 210, h = 360, unit = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        const n = Math.max(2, xLabels.length);
+        g.save();
+        if (unit) {
+          g.textAlign = 'left'; g.font = '700 30px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(unit, 0, y0 - 20);
+        }
+        // 极简竖向参考线与横轴
+        g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.5;
+        for (let i = 0; i < n; i++) {
+          const x = (i / (n - 1)) * W;
+          g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + h); g.stroke();
+          g.textAlign = i === 0 ? 'left' : (i === n - 1 ? 'right' : 'center');
+          g.font = '800 30px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(xLabels[i], x, y0 + h + 40);
+        }
+        g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(0, y0 + h); g.lineTo(W, y0 + h); g.stroke();
+
+        // 绘制每条折线
+        seriesList.forEach(sr => {
+          const pts = sr.pts || [];
+          const col = sr.color || PAL.orange;
+          const maxI = eo(p) * (pts.length - 1);
+          g.save();
+          g.strokeStyle = col; g.lineWidth = sr.lw || 5.5; g.lineCap = 'round'; g.lineJoin = 'round';
+          g.beginPath();
+          let lx = 0, ly = y0 + (1 - pts[0]) * h;
+          g.moveTo(lx, ly);
+          for (let i = 1; i < pts.length; i++) {
+            if (i <= maxI) {
+              lx = (i / (pts.length - 1)) * W;
+              ly = y0 + (1 - pts[i]) * h;
+              g.lineTo(lx, ly);
+            } else if (i - 1 < maxI) {
+              const f = maxI - (i - 1);
+              lx = ((i - 1 + f) / (pts.length - 1)) * W;
+              ly = y0 + (1 - (pts[i - 1] + (pts[i] - pts[i - 1]) * f)) * h;
+              g.lineTo(lx, ly);
+              break;
+            }
+          }
+          g.stroke();
+          const pr = 8 + 2.8 * Math.sin(localT * 6);
+          g.fillStyle = col; g.beginPath(); g.arc(lx, ly, pr, 0, Math.PI * 2); g.fill();
+          if (sr.endLabel && p > 0.55) {
+            g.textAlign = lx > W * 0.5 ? 'right' : 'left';
+            g.font = '900 34px "NSC", sans-serif'; g.fillStyle = col;
+            g.fillText(sr.endLabel, lx + (lx > W * 0.5 ? -18 : 18), ly - 18);
+          }
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 横向极简对比条形图（对齐 f02，无冗余边框）
+      drawBarAxis(rows, p = 1, opts = {}) {
+        const { startY = 225, rowGap = 132 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        rows.forEach((r, i) => {
+          const rp = eo(cl((p - i * 0.16) / 0.42));
+          if (rp <= 0.01) return;
+          const y = startY + i * rowGap;
+          g.save();
+          g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+          g.font = '800 34px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(r.label, 0, y);
+          g.textAlign = 'right'; g.font = '900 38px "DIN Alternate","NSC",sans-serif';
+          g.fillStyle = r.highlight ? PAL.orange : PAL.accentBright;
+          g.fillText(r.valText || '', W, y);
+          g.fillStyle = 'rgba(255,255,255,0.12)';
+          g.beginPath(); g.roundRect(0, y + 16, W, 28, 8); g.fill();
+          g.fillStyle = r.highlight ? PAL.orange : `rgba(${PAL.accentRgb},0.82)`;
+          g.beginPath(); g.roundRect(0, y + 16, W * (r.ratio || 0.5) * rp, 28, 8); g.fill();
+          g.restore();
+        });
+      },
+
+      // 极简环形占比图（无外框，大读数居中 + 右侧极简图例）
+      drawDonut(slices, centerNum, centerSub, p = 1, opts = {}) {
+        const { cx = 240, cy = 440, r = 165, lw = 34 } = opts;
+        p = eo(cl(p));
+        if (p <= 0.01) return;
+        g.save();
+        let ang = -Math.PI / 2;
+        slices.forEach((sl, i) => {
+          const sweep = Math.PI * 2 * (sl.ratio || 0) * p;
+          g.strokeStyle = sl.highlight ? PAL.orange : (i === 1 ? PAL.accent : 'rgba(255,255,255,0.22)');
+          g.lineWidth = lw; g.lineCap = 'butt';
+          g.beginPath(); g.arc(cx, cy, r, ang, ang + Math.max(0.01, sweep - 0.04)); g.stroke();
+          ang += sweep;
+        });
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 62px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+        g.fillText(centerNum, cx, cy - 14);
+        g.font = '800 30px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+        g.fillText(centerSub, cx, cy + 44);
+        // 右侧图例（严格统一 34px）
+        slices.forEach((sl, i) => {
+          const ly = cy - (slices.length - 1) * 44 + i * 88;
+          g.fillStyle = sl.highlight ? PAL.orange : (i === 1 ? PAL.accent : 'rgba(255,255,255,0.32)');
+          g.fillRect(480, ly - 12, 24, 24);
+          g.textAlign = 'left'; g.font = '800 34px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(sl.label, 522, ly);
+        });
+        g.restore();
+      },
+
+      // 局部暗调实景视窗 + 极简数据叠加（带细边框、不遮文字）
+      drawPhotoSlice(src, caption, bigStat, p = 1, localT = 0, opts = {}) {
+        const { y = 185, h = 420 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        g.globalAlpha = snap(p);
+        this.drawPhotoCard(src, 0, y, W, h, localT, {
+          dim: 0.48, border: `rgba(${PAL.accentRgb},0.48)`, zoomAmp: 0.07,
+        });
+        if (bigStat) {
+          g.textAlign = 'left'; g.textBaseline = 'bottom';
+          g.font = '900 68px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+          g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = 18;
+          g.fillText(bigStat, 36, y + h - 78);
+        }
+        if (caption) {
+          g.textAlign = 'left'; g.textBaseline = 'bottom';
+          g.font = '800 34px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(caption, 36, y + h - 28);
+        }
+        g.restore();
+      },
+
+      // 大数字 + 矢量图标焦点卡（无重框，极简高冲击）
+      drawIconStat(iconName, bigNum, title, sub, p = 1, opts = {}) {
+        const { y = 320 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        g.globalAlpha = snap(p);
+        this.drawIcon(iconName, 44, y - 16, 76, PAL.orange);
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.font = '900 96px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+        g.fillText(bigNum, 120, y - 10);
+        g.font = '900 44px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+        g.fillText(title, 0, y + 106);
+        if (sub) {
+          g.font = '700 32px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(sub, 0, y + 168);
+        }
+        g.restore();
+      },
     };
   }
 

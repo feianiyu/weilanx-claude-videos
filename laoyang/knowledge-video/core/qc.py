@@ -9,14 +9,21 @@ from playwright.async_api import async_playwright
 EP = os.path.abspath(sys.argv[1]); os.chdir(EP)
 from _checks import CHECK
 
-async def check_opening_liveness(pg, dur):
-    """黄金前十秒真实像素防静止门禁：校验 t=0.2s 非空屏 + 0–10s 无连续 4s 冻结。"""
-    if dur < 10.0:
+async def check_full_liveness(pg, dur):
+    """全片 0%–100% 真实像素防静止硬门禁：
+    1) t=0.2s 主舞台墨水占比必须 >= 1.2%（杜绝开场空屏）；
+    2) 每 2.0s 采样主舞台像素，全片任意连续 4.0s（连续两个 2s 窗口）像素变化率 < 0.35% 视为冻结并报错拦截。
+    """
+    if dur < 6.0:
         return []
     has_stage = await pg.evaluate("() => { const c = document.getElementById('anim-stage'); return !!(c && getComputedStyle(c).display !== 'none'); }")
     if not has_stage:
         return []
-    sample_ts = [0.2, 2.2, 4.2, 6.2, 8.2, 10.0]
+    sample_ts = [0.2]
+    t = 2.2
+    while t < dur - 0.8:
+        sample_ts.append(round(t, 2))
+        t += 2.0
     snaps = []
     for st in sample_ts:
         await pg.evaluate(f"render({st})")
@@ -26,10 +33,9 @@ async def check_opening_liveness(pg, dur):
             const d = ctx.getImageData(0, 0, c.width, c.height).data;
             const out = [];
             let ink = 0, total = 0;
-            // 隔步采样主视觉 Hero 区（y: 15%..85%）提升速度且聚焦真实主体
             const y0 = Math.floor(c.height * 0.14), y1 = Math.floor(c.height * 0.86);
-            for (let y = y0; y < y1; y += 12) {
-                for (let x = 0; x < c.width; x += 12) {
+            for (let y = y0; y < y1; y += 16) {
+                for (let x = 0; x < c.width; x += 16) {
                     const idx = (y * c.width + x) * 4;
                     const a = d[idx + 3];
                     total++;
@@ -42,7 +48,7 @@ async def check_opening_liveness(pg, dur):
         snaps.append((st, vec["inkRatio"], vec["vec"]))
     warns = []
     if snaps[0][1] < 0.012:
-        warns.append(f"前十秒空屏：t=0.2s 主舞台墨水占比仅 {snaps[0][1]*100:.2f}%（应 ≥1.2%，第0帧必须有视觉主体）")
+        warns.append(f"开场空屏：t=0.2s 主舞台墨水占比仅 {snaps[0][1]*100:.2f}%（应 ≥1.2%）")
     deltas = []
     for i in range(len(snaps) - 1):
         t0, _, v0 = snaps[i]
@@ -51,14 +57,24 @@ async def check_opening_liveness(pg, dur):
         changed = sum(1 for k in range(n) if abs(v0[k] - v1[k]) > 8)
         ratio = changed / n if n else 0.0
         deltas.append((t0, t1, ratio))
-    # 若连续 2 个 2.0s 窗口（即 >=4.0s）像素变化均 < 0.35%，判定为前十秒冻结
-    for i in range(len(deltas) - 1):
-        if deltas[i][2] < 0.0035 and deltas[i + 1][2] < 0.0035:
-            warns.append(f"前十秒冻结：{deltas[i][0]:.1f}s–{deltas[i+1][1]:.1f}s 连续 4 秒像素变化率 <0.35%（{deltas[i][2]*100:.2f}% / {deltas[i+1][2]*100:.2f}%）")
-    summary = "  ".join(f"{a:.1f}→{b:.1f}s:{r*100:.1f}%" for a, b, r in deltas)
-    print(f"前十秒像素活度：t0.2墨水 {snaps[0][1]*100:.1f}% | {summary}")
+    freeze_runs = []
+    run_start = None
+    for a, b, r in deltas:
+        if r < 0.0035:
+            if run_start is None:
+                run_start = a
+        else:
+            if run_start is not None and (a - run_start) >= 3.9:
+                freeze_runs.append((run_start, a))
+            run_start = None
+    if run_start is not None and (deltas[-1][1] - run_start) >= 3.9:
+        freeze_runs.append((run_start, deltas[-1][1]))
+    for fs, fe in freeze_runs:
+        warns.append(f"全片冻结：{fs:.1f}s–{fe:.1f}s（时长 {fe-fs:.1f}s）像素变化率 <0.35%")
+    open_str = "  ".join(f"{a:.1f}→{b:.1f}s:{r*100:.1f}%" for a, b, r in deltas[:5])
+    print(f"全片像素活度（采样 {len(snaps)} 帧）：t0.2墨水 {snaps[0][1]*100:.1f}% | 前10s: {open_str} | 冻结段: {len(freeze_runs)}")
     for w in warns:
-        print("!! 前十秒留存告警：", w)
+        print("!! 全片防静止拦截：", w)
     return warns
 
 
@@ -73,9 +89,12 @@ async def frames(times, dur=0.0):
             await pg.evaluate(f"render({ts})"); iss = sorted(set(await pg.evaluate(CHECK)))
             await pg.screenshot(path=f"build/qc/q_{ts:06.2f}.png")
             if iss: bad += 1; print(f"{ts:6.2f}s", iss[:6])
-        if len(sys.argv) <= 2 or "--opening" in sys.argv:
-            await check_opening_liveness(pg, dur)
-        print("帧问题：", bad, "  控制台：", errs or "无"); await br.close()
+        freeze_warns = []
+        if len(sys.argv) <= 2 or "--opening" in sys.argv or "--liveness" in sys.argv:
+            freeze_warns = await check_full_liveness(pg, dur)
+        print("帧问题：", bad, "  冻结段：", len(freeze_warns), "  控制台：", errs or "无"); await br.close()
+        if "--strict-liveness" in sys.argv and freeze_warns:
+            sys.exit(2)
 
 def video():
     meta = json.load(open("build/meta.json")); D = json.load(open("lines.json"))
