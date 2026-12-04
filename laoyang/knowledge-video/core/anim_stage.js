@@ -1229,6 +1229,169 @@
           g.restore();
         });
       },
+
+      // ==================== 黄金前十秒三拍留存组件（Golden 10s 3-Beat） ====================
+      // 铁律：t=0.0s 即有主视觉（绝不空屏）· 严密绑定口播词级 stepWin · 4 种开场变阵不重样
+      drawOpeningBeat(mode, cfg, c) {
+        const { localT, stepWin, stepT } = c;
+        const t1 = Math.max(2.4, Math.min(4.2, stepT(1, 3.0)));
+        const t2 = Math.max(t1 + 2.2, Math.min(8.6, stepT(3, 6.8)));
+
+        // Beat 1 (0.0s 即刻在屏，0.22s 内定焦)
+        const b1 = cl(0.72 + 0.28 * cl(localT / 0.22));
+        // Beat 2 (约 2.8s–6.5s 具象证据展开)
+        const b2 = motion.win(localT, t1, 0.55);
+        // Beat 3 (约 6.5s–10.0s 反差锁死 + 悬念与收益预告)
+        const b3 = motion.win(localT, t2, 0.50);
+
+        if (mode === 'meter_surge') {
+          // 第 0 帧即呈现强焦点主命题 + 动态基准横线
+          this.drawEditorialHeader(cfg.title || '', cfg.sub || '', b1);
+          const items = cfg.items || [];
+          const baseY = 518, maxH = 260, gap = 34;
+          const bw = (W - gap * (items.length - 1)) / Math.max(1, items.length);
+
+          // 极简底轴线（t=0.0s 即刻在屏并带微脉冲）
+          g.save();
+          g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2.5;
+          g.beginPath(); g.moveTo(0, baseY); g.lineTo(W, baseY); g.stroke();
+          items.forEach((it, i) => {
+            // 第 0 根在 0.0s 立刻起跳 45%，其余随口播节拍依次飙升
+            const startT = i === 0 ? 0.0 : (t1 - 0.6 + i * 1.15);
+            const rawP = i === 0 ? cl(0.45 + 0.55 * cl(localT / 0.85)) : motion.win(localT, startT, 0.75);
+            const pBar = eo(rawP);
+            if (pBar <= 0.01) return;
+            const x = i * (bw + gap);
+            const breathe = 1 + 0.018 * Math.sin(localT * 3.8 + i * 1.3);
+            const h = maxH * (it.ratio || 0.7) * pBar * breathe;
+            const y = baseY - h;
+            const isHi = it.highlight !== false;
+            g.fillStyle = isHi ? PAL.orange : `rgba(${PAL.accentRgb},0.78)`;
+            g.beginPath(); g.roundRect(x, y, bw, h, [10, 10, 0, 0]); g.fill();
+            g.textAlign = 'center'; g.textBaseline = 'bottom';
+            g.font = '900 32px "NSC", sans-serif';
+            g.fillStyle = isHi ? PAL.orange : PAL.ivory;
+            g.fillText(it.val || '↑', x + bw / 2, y - 14);
+            g.textBaseline = 'top';
+            g.font = '800 32px "NSC", sans-serif';
+            g.fillStyle = PAL.ivory;
+            g.fillText(it.label || '', x + bw / 2, baseY + 18);
+          });
+          g.restore();
+
+          // Beat 2→3：对比压降条（如整体物价低位）
+          if (cfg.contrast && b2 > 0) {
+            const cy = 626;
+            g.save();
+            g.globalAlpha = snap(b2);
+            g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+            g.font = '800 34px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+            g.fillText(cfg.contrast.label, 0, cy);
+            g.textAlign = 'right'; g.fillStyle = PAL.accentBright;
+            g.fillText(cfg.contrast.val, W, cy);
+            const barW = W * (cfg.contrast.ratio || 0.28) * eo(b2);
+            g.fillStyle = 'rgba(255,255,255,0.12)';
+            g.beginPath(); g.roundRect(0, cy + 16, W, 16, 8); g.fill();
+            g.fillStyle = PAL.accent;
+            g.beginPath(); g.roundRect(0, cy + 16, barW, 16, 8); g.fill();
+            g.restore();
+          }
+
+          // Beat 3（6.5–10s）：悬念锁定 + 收益预告
+          if (cfg.hookLine && b3 > 0) {
+            g.save();
+            g.globalAlpha = snap(b3);
+            g.strokeStyle = `rgba(${PAL.accentRgb},0.42)`; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(0, 742); g.lineTo(W * eo(b3), 742); g.stroke();
+            g.textAlign = 'left'; g.textBaseline = 'top';
+            g.font = '900 40px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+            g.fillText(cfg.hookLine, 0, 764);
+            if (cfg.payoff) {
+              g.font = '800 30px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+              g.fillText(cfg.payoff, 0, 820);
+            }
+            g.restore();
+          }
+        } else if (mode === 'number_shock') {
+          this.drawEditorialHeader(cfg.title || '', cfg.sub || '', b1);
+          // Beat 1: 巨型数字第 0 帧即出现并滚动到位，Beat 2 上移让位给拆解线
+          const shiftY = lerp(360, 250, eo(b2));
+          const scale = lerp(1.0, 0.76, eo(b2));
+          g.save();
+          g.translate(0, shiftY);
+          g.scale(scale, scale);
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.font = '900 108px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+          g.fillText(cfg.bigNum || '', 0, 0);
+          g.font = '800 36px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(cfg.bigLabel || '', 0, 72);
+          g.restore();
+          if (b2 > 0 && cfg.branches) {
+            this.drawOpenVersus(cfg.branches[0], cfg.branches[1], b2, { y: 470, arrow: '⇄', centerLabel: cfg.gapLabel || '' });
+          }
+          if (cfg.hookLine && b3 > 0) {
+            g.save();
+            g.globalAlpha = snap(b3);
+            g.textAlign = 'left'; g.font = '900 40px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+            g.fillText(cfg.hookLine, 0, 780);
+            g.restore();
+          }
+        } else if (mode === 'scissor_split') {
+          this.drawEditorialHeader(cfg.title || '', cfg.sub || '', b1);
+          const x0 = 0, x1 = W, midY = 440;
+          const prog = cl(0.28 + 0.72 * cl(localT / 7.5));
+          g.save();
+          // 上扬橘黄线
+          g.strokeStyle = PAL.orange; g.lineWidth = 6; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x0, midY);
+          g.quadraticCurveTo(x1 * 0.45 * prog, midY - 40 * prog, x1 * prog, midY - 190 * prog);
+          g.stroke();
+          // 下行主题辅色线
+          g.strokeStyle = PAL.accent; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(x0, midY);
+          g.quadraticCurveTo(x1 * 0.45 * prog, midY + 35 * prog, x1 * prog, midY + 170 * prog);
+          g.stroke();
+          // 末端呼吸点与标签
+          const ex = x1 * prog, eyUp = midY - 190 * prog, eyDn = midY + 170 * prog;
+          const pr = 9 + 3 * Math.sin(localT * 6);
+          g.fillStyle = PAL.orange; g.beginPath(); g.arc(ex, eyUp, pr, 0, Math.PI * 2); g.fill();
+          g.fillStyle = PAL.accent; g.beginPath(); g.arc(ex, eyDn, pr - 1, 0, Math.PI * 2); g.fill();
+          g.textAlign = 'right'; g.font = '900 36px "NSC", sans-serif';
+          g.fillStyle = PAL.orange; g.fillText(cfg.upLabel || '', Math.max(260, ex - 18), eyUp - 22);
+          g.fillStyle = PAL.accentBright; g.fillText(cfg.downLabel || '', Math.max(260, ex - 18), eyDn + 44);
+          if (cfg.hookLine && b3 > 0) {
+            g.globalAlpha = snap(b3);
+            g.textAlign = 'left'; g.font = '900 40px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+            g.fillText(cfg.hookLine, 0, 780);
+          }
+          g.restore();
+        } else if (mode === 'myth_flip') {
+          this.drawEditorialHeader(cfg.title || '', cfg.sub || '', b1);
+          const strikeP = motion.win(localT, t1, 0.45);
+          g.save();
+          // 旧认知（t=0.0s 即刻在屏）
+          g.globalAlpha = lerp(1, 0.38, strikeP);
+          g.textAlign = 'left'; g.font = '900 46px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(cfg.myth || '', 0, 290);
+          if (strikeP > 0) {
+            g.globalAlpha = 1;
+            g.strokeStyle = PAL.orange; g.lineWidth = 5;
+            g.beginPath(); g.moveTo(0, 276); g.lineTo(W * 0.85 * eo(strikeP), 276); g.stroke();
+          }
+          // 真相翻转
+          if (b2 > 0) {
+            g.globalAlpha = snap(b2);
+            g.font = '900 50px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+            g.fillText(cfg.truth || '', 0, 420);
+          }
+          if (cfg.hookLine && b3 > 0) {
+            g.globalAlpha = snap(b3);
+            g.font = '800 36px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+            g.fillText(cfg.hookLine, 0, 560);
+          }
+          g.restore();
+        }
+      },
     };
   }
 
@@ -1270,9 +1433,11 @@
     const fx = makeFx(_g);
     const typo = makeTypo(_g, fx);
     const viz = makeViz(_g);
+    const stepT = (i, fallback = 0) => (sts[i] != null ? Math.max(0, sts[i] - sc.t0) : fallback);
+    const stepWin = (i, durSec = 0.35, fallback = 0) => motion.win(localT, stepT(i, fallback), durSec);
     const ctx = {
       W, H, t, localT, dur, age, idx, total: scenes.length, scene: sc, data: sc.data || {},
-      step, stepAge, lv, slots: SLOTS,
+      step, stepAge, stepT, stepWin, lv, slots: SLOTS,
       pal: PAL, g: _g, hud: makeHud(_g),
       fx, typo, viz, getImg,
       ease: { cl, eo, io, bo, snap, expo, spring, exitEase, lerp, smoothstep, rnd, rgba },
