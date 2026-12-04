@@ -10,12 +10,15 @@ EP = os.path.abspath(sys.argv[1]); os.chdir(EP)
 from _checks import CHECK
 
 async def check_full_liveness(pg, dur):
-    """全片 0%–100% 真实像素防静止硬门禁：
-    1) t=0.2s 主舞台墨水占比必须 >= 1.2%（杜绝开场空屏）；
-    2) 每 2.0s 采样主舞台像素，全片任意连续 4.0s（连续两个 2s 窗口）像素变化率 < 0.35% 视为冻结并报错拦截。
+    """全片 0%–100% 真实像素防静止硬门禁（基于 Playwright 区域截屏，兼容实景照片与 WebGL 零跨域报错）：
+    1) t=0.2s 校验主视觉区有明确前景内容；
+    2) 每 2.0s 采样主视觉区（x:90..990, y:460..1240）像素，全片任意连续 4.0s 像素变化率 < 0.35% 视为冻结。
     """
     if dur < 6.0:
         return []
+    import io
+    import numpy as np
+    from PIL import Image
     has_stage = await pg.evaluate("() => { const c = document.getElementById('anim-stage'); return !!(c && getComputedStyle(c).display !== 'none'); }")
     if not has_stage:
         return []
@@ -25,37 +28,23 @@ async def check_full_liveness(pg, dur):
         sample_ts.append(round(t, 2))
         t += 2.0
     snaps = []
+    clip = {"x": 90, "y": 480, "width": 900, "height": 760}
     for st in sample_ts:
         await pg.evaluate(f"render({st})")
-        vec = await pg.evaluate("""() => {
-            const c = document.getElementById('anim-stage');
-            const ctx = c.getContext('2d');
-            const d = ctx.getImageData(0, 0, c.width, c.height).data;
-            const out = [];
-            let ink = 0, total = 0;
-            const y0 = Math.floor(c.height * 0.14), y1 = Math.floor(c.height * 0.86);
-            for (let y = y0; y < y1; y += 16) {
-                for (let x = 0; x < c.width; x += 16) {
-                    const idx = (y * c.width + x) * 4;
-                    const a = d[idx + 3];
-                    total++;
-                    if (a > 24) ink++;
-                    out.push((d[idx] + d[idx + 1] + d[idx + 2] + a) >> 2);
-                }
-            }
-            return { inkRatio: total ? ink / total : 0, vec: out };
-        }""")
-        snaps.append((st, vec["inkRatio"], vec["vec"]))
+        raw = await pg.screenshot(clip=clip, type="jpeg", quality=70)
+        im = Image.open(io.BytesIO(raw)).convert("L").resize((90, 76))
+        arr = np.asarray(im, dtype=np.int16)
+        snaps.append((st, arr))
     warns = []
-    if snaps[0][1] < 0.012:
-        warns.append(f"开场空屏：t=0.2s 主舞台墨水占比仅 {snaps[0][1]*100:.2f}%（应 ≥1.2%）")
+    # 检查 t=0.2s 是否有明亮前景内容（像素亮度 > 70 占比 >= 0.8%）
+    ink0 = float((snaps[0][1] > 70).mean())
+    if ink0 < 0.008:
+        warns.append(f"开场空屏：t=0.2s 主视觉前景占比仅 {ink0*100:.2f}%（应 ≥0.8%）")
     deltas = []
     for i in range(len(snaps) - 1):
-        t0, _, v0 = snaps[i]
-        t1, _, v1 = snaps[i + 1]
-        n = min(len(v0), len(v1))
-        changed = sum(1 for k in range(n) if abs(v0[k] - v1[k]) > 8)
-        ratio = changed / n if n else 0.0
+        t0, a0 = snaps[i]
+        t1, a1 = snaps[i + 1]
+        ratio = float((np.abs(a1 - a0) > 10).mean())
         deltas.append((t0, t1, ratio))
     freeze_runs = []
     run_start = None
@@ -72,7 +61,7 @@ async def check_full_liveness(pg, dur):
     for fs, fe in freeze_runs:
         warns.append(f"全片冻结：{fs:.1f}s–{fe:.1f}s（时长 {fe-fs:.1f}s）像素变化率 <0.35%")
     open_str = "  ".join(f"{a:.1f}→{b:.1f}s:{r*100:.1f}%" for a, b, r in deltas[:5])
-    print(f"全片像素活度（采样 {len(snaps)} 帧）：t0.2墨水 {snaps[0][1]*100:.1f}% | 前10s: {open_str} | 冻结段: {len(freeze_runs)}")
+    print(f"全片像素活度（采样 {len(snaps)} 帧）：t0.2前景 {ink0*100:.1f}% | 前10s: {open_str} | 冻结段: {len(freeze_runs)}")
     for w in warns:
         print("!! 全片防静止拦截：", w)
     return warns
