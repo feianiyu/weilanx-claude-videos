@@ -397,8 +397,12 @@ def kv_pace(job: Job):
     L = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
     veng = (L.get("voice") or {}).get("engine", "") if isinstance(L.get("voice"), dict) else ""
     force_eng = os.environ.get("FORCE_VOICE_ENGINE", "").strip().lower()
-    if L.get("pace") is False or force_eng in ("voicestudio", "indextts2") or veng in ("voicestudio", "indextts2"):
+    if force_eng in ("voicestudio", "indextts2") or veng in ("voicestudio", "indextts2"):
         msg = "已跳过（保留 IndexTTS 2.5 自然原声，不做 atempo 变速）"
+        job.facts["语速"] = msg
+        return msg
+    if L.get("pace") is False:
+        msg = "已跳过（lines.json 显式关闭 pace=false）"
         job.facts["语速"] = msg
         return msg
     out = job.sh([py(), os.path.join(kv_core(), "pace.py"), job.ep, "--fresh"], timeout=600)

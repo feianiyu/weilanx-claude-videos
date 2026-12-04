@@ -26,7 +26,7 @@ EMO = {
     "hook": "开场，突然问到对方的痛处，带点追问，像看着对方的眼睛说，不要铺垫腔",
     "ask": "真的在问对方，带好奇和一点追问，说完像在等回答",
     "num": "说到数字时放慢、咬实，带一点意外，数字说完停半拍",
-    "turn": "转折：前半句平着带过，转折词之后压低声音、放慢，像揭一个不太好听的事实",
+    "turn": "转折：保持自然紧凑语速，转折词处轻微重读、语气沉稳利落，不要刻意拖慢",
     "fact": "平实地摆事实，语速稍快，像随口告诉朋友一个来源",
     "story": "讲故事的口气，娓娓道来，带一点画面感",
     "aha": "恍然大悟的口气，像把窗户纸捅破，干脆",
@@ -36,7 +36,7 @@ EMO = {
     "close": "收尾，放慢，沉下来，真诚，带一点感慨，说完留白",
     "invite": "轻松真诚地发出邀请，带笑意，像聊完天顺口问一句",
 }
-PICK_BAND = (3.6, 9.0)   # 合理语速（字/秒，含停顿），超出视为这一遍坏了
+PICK_BAND = (4.3, 8.5)   # 合理语速（字/秒，含停顿），过慢(<4.3)或过快(>8.5)视为这一遍语速异常
 
 
 def groups_of(L, keys):
@@ -148,14 +148,17 @@ def assign(words, texts):
 
 
 def liveliness(x, words):
-    """起伏分：音高标准差（半音）+ 字长变化。数越大越不平。"""
+    """起伏分：音高标准差（半音）+ 适度字长变化（封顶防挑中忽快忽慢的拖沓遍）。"""
     import numpy as np, voice_score as VS
     f0, _ = VS.f0_track(np.interp(np.arange(0, len(x), SR / VS.SR), np.arange(len(x)), x)) if SR != VS.SR else VS.f0_track(x)
     v = f0[f0 > 0]
     sd = float(np.std(12 * np.log2(v / 100.0))) if len(v) > 10 else 0.0
     d = np.array([w["endTime"] - w["startTime"] for w in words if PUNCT.sub("", w["word"]) and not w["word"].isascii()])
     cv = float(d.std() / d.mean()) if len(d) > 4 else 0.0
-    return sd + 6 * cv, sd, cv
+    # 2026-12-04 修复：原先 sd + 6*cv 会把「前半句拖慢、后半句赶字」的高离散遍误判为高起伏；
+    # 将 cv 收益封顶在 0.32，超过 0.40 的剧烈变速反扣分，保证选到语速平稳且抑扬顿挫的一遍
+    cv_term = 3.0 * min(cv, 0.32) - max(0.0, cv - 0.40) * 6.0
+    return sd + cv_term, sd, cv
 
 
 def judge(x, words, text):
