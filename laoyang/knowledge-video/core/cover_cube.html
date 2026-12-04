@@ -1,6 +1,6 @@
 <!-- 老杨魔方 · 视觉升级版魔方封面（2026-12-03）：高吸睛橘黄大标题 + 每期差异化主题底色与氛围光晕 -->
 <html><head><meta charset="utf-8"><style>@font-face{font-family:NSC;src:url(__FONT__) format("truetype");font-weight:100 900}
-:root{--o:#FF8C1A;--g:#FFD26A;--bg:__BG_COLOR__;--accent:__ACCENT__;--accent-rgb:__ACCENT_RGB__;--aura:__AURA__;--cover-shade:__COVER_SHADE__;--bg-filter:__COVER_FILTER__;--tfs:176px;--efs:40px;--sfs:36px;--dy:__DY__px;--sc:__SC__}
+:root{--o:#F59B23;--g:#F59B23;--bg:__BG_COLOR__;--accent:__ACCENT__;--accent-rgb:__ACCENT_RGB__;--aura:__AURA__;--cover-shade:__COVER_SHADE__;--bg-filter:__COVER_FILTER__;--tfs:176px;--efs:40px;--sfs:36px;--dy:__DY__px;--sc:__SC__}
 *{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;position:relative;background:var(--bg);font-family:NSC,sans-serif;color:#fff}
 /* 底图随每期主题自动调色，叠加专属氛围光晕；上方 45% 留深邃暗部托住高饱和橘黄大标题 */
 .bg{position:absolute;inset:0;background:url(__BG__) center/cover;filter:var(--bg-filter);transform:translateY(var(--dy)) scale(var(--sc));-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 86%,transparent 100%),radial-gradient(ellipse 76% 64% at 50% 56%,#000 62%,transparent 100%);-webkit-mask-composite:source-in;mask-composite:intersect}
@@ -16,12 +16,12 @@ body.full .bg{-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0
 .chip{display:flex;align-items:center;gap:16px;color:rgba(255,255,255,.94)}.chip i{width:5px;height:28px;background:var(--o);box-shadow:0 0 12px rgba(255,140,26,.65)}
 .ep{display:flex;align-items:center;gap:14px;color:var(--accent)}.ep i{width:90px;height:2px;background:linear-gradient(90deg,transparent,var(--accent))}
 .col{position:absolute;left:60px;right:60px;top:380px;display:flex;flex-direction:column;align-items:flex-start;gap:26px}
-/* 吸睛橘黄主标题：信息流高对比强抓眼 */
-.t{font-size:var(--tfs);font-weight:900;line-height:1.06;white-space:nowrap;background:linear-gradient(180deg,#FFE28A 0%,#FFA62B 38%,#FF7A00 76%,#E65C00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 24px rgba(0,0,0,.74)) drop-shadow(0 0 32px rgba(255,140,26,.44))}
+/* 吸睛纯正橘黄主标题：全行统一单一纯色，信息流高对比强抓眼 */
+.t{font-size:var(--tfs);font-weight:900;line-height:1.08;white-space:nowrap;color:#F59B23;text-shadow:0 8px 26px rgba(0,0,0,.78),0 0 28px rgba(245,155,35,.28)}
 .en{font-size:var(--efs);font-weight:800;color:rgba(232,238,248,.94);letter-spacing:2px;white-space:nowrap;text-shadow:0 3px 12px rgba(0,0,0,.88)}
 .low{position:absolute;left:60px;right:60px;top:1372px;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:18px}
 .s{font-size:var(--sfs);font-weight:900;color:#fff;line-height:1.55;letter-spacing:1px;white-space:nowrap;text-shadow:0 3px 16px rgba(0,0,0,.95),0 0 30px rgba(0,0,0,.8)}
-.pill{display:inline-flex;align-items:baseline;gap:16px;white-space:nowrap;flex-shrink:0;background:linear-gradient(90deg,#FFB338,#FF7B00);color:#140B03;border-radius:60px;padding:16px 40px 16px 38px;box-shadow:0 0 34px rgba(255,140,26,.45)}
+.pill{display:inline-flex;align-items:baseline;gap:16px;white-space:nowrap;flex-shrink:0;background:#F59B23;color:#140B03;border-radius:60px;padding:16px 40px 16px 38px;box-shadow:0 0 28px rgba(245,155,35,.38)}
 .pill b{font-size:44px;font-weight:900}.pill span{font-size:30px;font-weight:900;letter-spacing:2px}
 .lock{position:absolute;left:0;right:0;top:1566px;display:flex;justify-content:center;align-items:center;gap:20px}
 .lock .bar{width:4px;height:48px;background:var(--o)}.lock .nm{font-size:40px;font-weight:900;letter-spacing:6px}

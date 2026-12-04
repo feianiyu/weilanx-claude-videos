@@ -8,36 +8,42 @@
 // =====================================================================
 (function () {
   const W = 900, H = 1000, DPR = 2;
+  const SLOTS = {
+    HEADER: { x: 0, y0: 14, y1: 128, w: W },
+    HERO:   { x: 0, y0: 152, y1: 736, w: W, cy: 444, h: 584 },
+    FOOTER: { x: 0, y0: 764, y1: 868, w: W, cy: 816, h: 104 },
+  };
+
   const PAL = {
-    gold: '#FF8C1A',
-    goldBright: '#FFD26A',
-    goldDeep: '#B85600',
-    orange: '#FF8C1A',
-    orangeBright: '#FFD26A',
-    accent: '#FFB347',
-    accentBright: '#FFE08A',
-    accentRgb: '255,179,71',
+    gold: '#F59B23',
+    goldBright: '#F59B23',
+    goldDeep: '#C9760C',
+    orange: '#F59B23',
+    orangeBright: '#F59B23',
+    accent: '#6CCAD8',
+    accentBright: '#B6EBF2',
+    accentRgb: '108,202,216',
     titanium: '#D8E0EB',
     silver: '#D8E0EB',
-    slate: '#8C97A8',
+    slate: '#9EA7B3',
     steel: '#3A4250',
     bronze: '#C08253',
     obsidian: '#0A0C10',
     obsidianMid: '#151922',
-    ivory: '#F4F1EA',
-    muted: '#9B978E',
+    ivory: '#F7F8FA',
+    muted: '#9EA7B3',
   };
 
   function _syncThemePal() {
     const th = window.DATA && window.DATA.theme;
     if (!th) return;
-    PAL.orange = th.titleOrange || '#FF8C1A';
-    PAL.orangeBright = th.titleOrangeBright || '#FFD26A';
-    PAL.gold = th.titleOrange || '#FF8C1A';
-    PAL.goldBright = th.titleOrangeBright || '#FFD26A';
-    PAL.accent = th.accent || '#FFB347';
-    PAL.accentBright = th.accentBright || '#FFE08A';
-    PAL.accentRgb = th.accentRgb || '255,179,71';
+    PAL.orange = th.titleOrange || '#F59B23';
+    PAL.orangeBright = th.titleOrange || '#F59B23';
+    PAL.gold = th.titleOrange || '#F59B23';
+    PAL.goldBright = th.titleOrange || '#F59B23';
+    PAL.accent = th.accent || '#6CCAD8';
+    PAL.accentBright = th.accentBright || '#B6EBF2';
+    PAL.accentRgb = th.accentRgb || '108,202,216';
     PAL.obsidian = th.bg || '#0A0C10';
   }
 
@@ -924,6 +930,305 @@
         g.textAlign = 'right'; g.fillStyle = PAL.bronze; g.fillText(`${rejectLabel} ↗`, x + w - 12, midY - 26);
         g.restore();
       },
+
+      // ==================== Editorial v3.0 去框化国际视觉组件库 ====================
+
+      // 1. 左对齐编辑级幕主标题（Zone 2: y 14..128，纯白单行大字，零冗余方框）
+      drawEditorialHeader(title, sub = '', p = 1) {
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        g.globalAlpha = snap(p);
+        const dx = lerp(-18, 0, snap(p));
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.font = '900 58px "NSC", sans-serif';
+        g.fillStyle = PAL.ivory;
+        g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 14;
+        g.fillText(title, dx, 18);
+        if (sub) {
+          g.shadowBlur = 0;
+          g.font = '700 30px "NSC", sans-serif';
+          g.fillStyle = PAL.slate;
+          g.fillText(sub, dx, 90);
+        }
+        g.restore();
+      },
+
+      // 2. 极简水平时间轴（对齐 f01：橘黄生长线 + 均匀节点 + 右上橘黄大读数）
+      drawTimeline(milestones, p = 1, opts = {}) {
+        const { y = 390, leftTag = '', rightBig = '', sub = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        g.textBaseline = 'alphabetic';
+        if (leftTag) {
+          g.textAlign = 'left'; g.font = '800 38px "NSC", sans-serif';
+          g.fillStyle = PAL.ivory; g.fillText(leftTag, 0, y - 34);
+        }
+        if (rightBig) {
+          g.textAlign = 'right'; g.font = '900 68px "DIN Alternate","NSC",sans-serif';
+          g.fillStyle = PAL.orange; g.fillText(rightBig, W, y - 28);
+        }
+        // 基线与橘黄生长线
+        g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+        g.strokeStyle = PAL.orange; g.lineWidth = 5;
+        g.beginPath(); g.moveTo(0, y); g.lineTo(W * eo(p), y); g.stroke();
+        const n = milestones.length;
+        milestones.forEach((m, i) => {
+          const frac = n <= 1 ? 0.5 : i / (n - 1);
+          const x = frac * W;
+          const mp = cl((p - frac * 0.65) / 0.28);
+          if (mp <= 0) return;
+          g.save();
+          g.globalAlpha = snap(mp);
+          g.fillStyle = PAL.orange;
+          g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill();
+          g.font = '800 34px "NSC", sans-serif';
+          g.fillStyle = PAL.ivory;
+          g.textAlign = i === 0 ? 'left' : (i === n - 1 ? 'right' : 'center');
+          g.fillText(m, x, y + 54);
+          g.restore();
+        });
+        if (sub) {
+          g.globalAlpha = cl((p - 0.5) / 0.3);
+          g.textAlign = 'left'; g.font = '700 32px "NSC", sans-serif';
+          g.fillStyle = PAL.slate; g.fillText(sub, 0, y + 122);
+        }
+        g.restore();
+      },
+
+      // 3. 开放式左右对峙（对齐 f05：无外框大字 + 居中动态橘黄双向/单向箭头）
+      drawOpenVersus(leftItems, rightItems, p = 1, opts = {}) {
+        const { y = 330, arrow = '⇄', centerLabel = '', leftColor = PAL.slate, rightColor = PAL.orange } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        const lArr = Array.isArray(leftItems) ? leftItems : [leftItems];
+        const rArr = Array.isArray(rightItems) ? rightItems : [rightItems];
+        // 左列
+        g.globalAlpha = snap(cl(p / 0.45));
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        lArr.forEach((txt, i) => {
+          g.font = i === 0 ? '900 44px "NSC", sans-serif' : '800 36px "NSC", sans-serif';
+          g.fillStyle = i === 0 ? PAL.ivory : leftColor;
+          g.fillText(txt, 0, y + i * 64);
+        });
+        // 右列
+        const rp = cl((p - 0.25) / 0.45);
+        if (rp > 0) {
+          g.globalAlpha = snap(rp);
+          g.textAlign = 'right';
+          rArr.forEach((txt, i) => {
+            g.font = i === 0 ? '900 44px "NSC", sans-serif' : '800 36px "NSC", sans-serif';
+            g.fillStyle = i === 0 ? rightColor : PAL.ivory;
+            g.fillText(txt, W, y + i * 64);
+          });
+        }
+        // 中央动态能量线与箭头
+        const ap = cl((p - 0.35) / 0.40);
+        if (ap > 0) {
+          g.globalAlpha = snap(ap);
+          const cy = y + Math.max(lArr.length, rArr.length) * 32 - 32;
+          g.strokeStyle = PAL.orange; g.lineWidth = 3.5;
+          const half = 90 * eo(ap);
+          g.beginPath(); g.moveTo(W / 2 - half, cy); g.lineTo(W / 2 + half, cy); g.stroke();
+          g.textAlign = 'center'; g.font = '900 46px "NSC", sans-serif';
+          g.fillStyle = PAL.orange; g.fillText(arrow, W / 2, cy - 36);
+          if (centerLabel) {
+            g.font = '800 30px "NSC", sans-serif';
+            g.fillStyle = PAL.accentBright; g.fillText(centerLabel, W / 2, cy + 44);
+          }
+        }
+        g.restore();
+      },
+
+      // 4. 极简括弧约束聚焦（对齐 f08：上下细线 + 左右对称橘黄括弧锁定核心词）
+      drawBracketFocus(coreText, subItems = [], p = 1, opts = {}) {
+        const { y = 390, topNote = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        if (topNote) {
+          g.globalAlpha = snap(cl(p / 0.3));
+          g.textAlign = 'center'; g.font = '800 32px "NSC", sans-serif';
+          g.fillStyle = PAL.accentBright; g.fillText(topNote, W / 2, y - 108);
+        }
+        // 括弧线（左右各一段 [ ] 极简高阶几何）
+        const bp = eo(cl(p / 0.45));
+        const hw = 430 * bp, hh = 56;
+        g.strokeStyle = PAL.orange; g.lineWidth = 3.5;
+        // 左括弧 + 底线
+        g.beginPath();
+        g.moveTo(W / 2 - hw + 28, y - hh); g.lineTo(W / 2 - hw, y - hh);
+        g.lineTo(W / 2 - hw, y + hh); g.lineTo(W / 2 + hw, y + hh);
+        g.lineTo(W / 2 + hw, y - hh); g.lineTo(W / 2 + hw - 28, y - hh);
+        g.stroke();
+        // 居中核心大字
+        g.globalAlpha = snap(cl((p - 0.12) / 0.35));
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 54px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+        g.fillText(coreText, W / 2, y);
+        // 下方并列或逐行极简要点（同级严格统一 34px！）
+        subItems.forEach((it, i) => {
+          const sp = cl((p - 0.35 - i * 0.16) / 0.25);
+          if (sp <= 0) return;
+          g.save();
+          g.globalAlpha = snap(sp);
+          const sy = y + 128 + i * 68;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.font = '900 34px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+          g.fillText(`0${i + 1}`, 24, sy);
+          g.font = '800 36px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(it, 96, sy);
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 5. 双列无框职责 + 垂直橘黄穿透因果箭头（对齐 f07）
+      drawSplitCausal(leftLines, rightLines, midText, botText, p = 1, opts = {}) {
+        const { y = 215 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        g.textBaseline = 'top';
+        // 顶部左右两列无框粗体白字（字号严格统一 42px）
+        g.globalAlpha = snap(cl(p / 0.32));
+        g.font = '900 42px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+        g.textAlign = 'left';
+        leftLines.forEach((ln, i) => g.fillText(ln, 0, y + i * 56));
+        g.textAlign = 'right';
+        rightLines.forEach((ln, i) => g.fillText(ln, W, y + i * 56));
+
+        // 水平细分隔线
+        const sepY = y + Math.max(leftLines.length, rightLines.length) * 56 + 34;
+        const lp = eo(cl((p - 0.20) / 0.30));
+        g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(0, sepY); g.lineTo(W * lp, sepY); g.stroke();
+
+        // 中段因果词 + 垂直穿透橘黄箭头
+        const mp = cl((p - 0.38) / 0.30);
+        if (mp > 0) {
+          g.globalAlpha = snap(mp);
+          g.textAlign = 'left'; g.font = '800 38px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(midText, 0, sepY + 46);
+
+          const arrowLen = 185 * eo(mp);
+          const ax = W * 0.56, ay0 = sepY + 12, ay1 = ay0 + arrowLen;
+          g.strokeStyle = PAL.orange; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(ax, ay0); g.lineTo(ax, ay1); g.stroke();
+          if (mp > 0.6) {
+            g.fillStyle = PAL.orange;
+            g.beginPath(); g.moveTo(ax, ay1 + 10); g.lineTo(ax - 12, ay1 - 10); g.lineTo(ax + 12, ay1 - 10); g.closePath(); g.fill();
+          }
+        }
+        // 底部穿透结论（纯正橘黄 44px）
+        const bp = cl((p - 0.62) / 0.30);
+        if (bp > 0) {
+          g.globalAlpha = snap(bp);
+          g.textAlign = 'left'; g.font = '900 44px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+          g.fillText(botText, 0, sepY + 225);
+        }
+        g.restore();
+      },
+
+      // 6. 极简三档阶梯柱状图（无多余外框，严格统一标签字号）
+      drawStepLadder(tiers, p = 1, opts = {}) {
+        const { baseY = 580, maxH = 320 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        // 极简底轴线
+        g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(0, baseY); g.lineTo(W, baseY); g.stroke();
+        const gap = 42, bw = (W - gap * (tiers.length - 1)) / tiers.length;
+        tiers.forEach((tr, i) => {
+          const tp = eo(cl((p - i * 0.16) / 0.38));
+          if (tp <= 0) return;
+          const x = i * (bw + gap);
+          const h = maxH * (tr.ratio || 0.5) * tp;
+          const y = baseY - h;
+          g.save();
+          g.fillStyle = tr.highlight ? PAL.orange : `rgba(${PAL.accentRgb},0.82)`;
+          g.beginPath(); g.roundRect(x, y, bw, h, [10, 10, 0, 0]); g.fill();
+          // 柱顶统一 34px 标题
+          g.textAlign = 'center'; g.textBaseline = 'bottom';
+          g.font = '900 34px "NSC", sans-serif';
+          g.fillStyle = tr.highlight ? PAL.orange : PAL.ivory;
+          g.fillText(tr.top || '', x + bw / 2, y - 16);
+          // 柱底统一 32px 标签
+          g.textBaseline = 'top';
+          g.font = '800 32px "NSC", sans-serif';
+          g.fillStyle = PAL.slate;
+          g.fillText(tr.label || '', x + bw / 2, baseY + 18);
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 7. 极简三节点横向传导链路（无厚重实底盒，细线 + 流光粒子）
+      drawFlowChain(nodes, p = 1, localT = 0, opts = {}) {
+        const { y = 690 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        const n = nodes.length;
+        const gap = 58, nw = (W - gap * (n - 1)) / n;
+        nodes.forEach((txt, i) => {
+          const np = cl((p - i * 0.18) / 0.32);
+          if (np <= 0) return;
+          const x = i * (nw + gap);
+          const isLast = i === n - 1;
+          g.save();
+          g.globalAlpha = snap(np);
+          g.strokeStyle = isLast ? PAL.orange : `rgba(${PAL.accentRgb},0.75)`;
+          g.lineWidth = 2.5;
+          g.beginPath(); g.roundRect(x, y - 40, nw, 80, 12); g.stroke();
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '800 32px "NSC", sans-serif';
+          g.fillStyle = isLast ? PAL.orange : PAL.ivory;
+          g.fillText(txt, x + nw / 2, y);
+          // 连接箭头与流光粒子
+          if (i < n - 1) {
+            const ax0 = x + nw + 8, ax1 = x + nw + gap - 8;
+            g.strokeStyle = PAL.orange; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(ax0, y); g.lineTo(ax1, y); g.stroke();
+            const dotX = lerp(ax0, ax1, (localT * 1.1 + i * 0.4) % 1);
+            g.fillStyle = PAL.orange;
+            g.beginPath(); g.arc(dotX, y, 5, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 8. 极简无框 3 锚点收口（01/02/03 橘黄序号 + 纯白大字 + 极细底线）
+      drawAnchorList(items, p = 1, opts = {}) {
+        const { startY = 210, rowGap = 154 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        items.forEach((it, i) => {
+          const ap = cl((p - i * 0.20) / 0.30);
+          if (ap <= 0) return;
+          const y = startY + i * rowGap;
+          g.save();
+          g.globalAlpha = snap(ap);
+          const dx = lerp(-24, 0, snap(ap));
+          g.textAlign = 'left'; g.textBaseline = 'top';
+          g.font = '900 46px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
+          g.fillText(`0${i + 1}`, dx, y);
+          g.font = '900 44px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(it.title, 86 + dx, y);
+          if (it.sub) {
+            g.font = '700 30px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+            g.fillText(it.sub, 86 + dx, y + 60);
+          }
+          g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(0, y + 114); g.lineTo(W, y + 114); g.stroke();
+          g.restore();
+        });
+      },
     };
   }
 
@@ -967,7 +1272,7 @@
     const viz = makeViz(_g);
     const ctx = {
       W, H, t, localT, dur, age, idx, total: scenes.length, scene: sc, data: sc.data || {},
-      step, stepAge, lv,
+      step, stepAge, lv, slots: SLOTS,
       pal: PAL, g: _g, hud: makeHud(_g),
       fx, typo, viz, getImg,
       ease: { cl, eo, io, bo, snap, expo, spring, exitEase, lerp, smoothstep, rnd, rgba },

@@ -122,10 +122,10 @@ THEMES = [
     },
 ]
 
-# 全局统一高吸睛橘黄色标题色系（信息流辨识锚点）
-TITLE_ORANGE = "#FF8C1A"
-TITLE_ORANGE_BRIGHT = "#FFD26A"
-TITLE_ORANGE_DEEP = "#FF5E00"
+# 全局统一高吸睛纯正橘黄色标题色系（信息流辨识锚点，严禁浅黄/深橘双色分裂）
+TITLE_ORANGE = "#F59B23"
+TITLE_ORANGE_BRIGHT = "#F59B23"
+TITLE_ORANGE_DEEP = "#E0820D"
 
 
 def by_id(theme_id: str):
