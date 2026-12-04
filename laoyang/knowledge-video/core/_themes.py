@@ -4,7 +4,7 @@
 被 core/cover.py、core/build.py 与 core/gen_vid_flowith.py 共用：
 - 固定品牌锚点：主标题/封面标题/情绪词锁定高吸睛「橘黄色」（#FF8C1A / #FFD26A → #FF5E00），
   品牌魔方 Logo 保持标志性霓虹绿 #3EF09A。
-- 6 套编辑级暗调氛围主题，按期目录名确定性挑选并自动避开前 n_avoid 期（默认 3 期），
+- 5 套编辑级暗调氛围主题（已永久移除玄绯暗红 crimson_bronze），按期目录名确定性挑选并自动避开前 n_avoid 期（默认 3 期），
   保证相邻 4 期背景色、环境光晕、光尘与辅色绝不撞样，同一期重出完全一致。
 - 支持在 lines.json 中写 `"theme": "<id>"` 显式指定主题。
 """
@@ -65,24 +65,6 @@ THEMES = [
         "mist_color": "#3FD4B2",
         "seedance_cue": "deep emerald slate and dark jade atmosphere with brushed teal metal reflections and warm orange focal highlights",
         "ffmpeg_tint": "colorbalance=gs=0.08:bs=0.05:rs=-0.04,eq=contrast=1.06:brightness=-0.04:saturation=0.92",
-    },
-    {
-        "id": "crimson_bronze",
-        "name": "玄绯暗红",
-        "bg": "#1E0D12",
-        "bg_deep": "#120609",
-        "accent": "#F07A62",
-        "accent_bright": "#FFB4A2",
-        "accent_rgb": "240,122,98",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(212,68,58,0.20) 0%, rgba(120,34,40,0.09) 48%, rgba(30,13,18,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(20,8,12,0.84) 0px, rgba(30,13,18,0.56) 360px, rgba(38,16,22,0.44) 900px, rgba(32,14,19,0.48) 1280px, rgba(22,9,13,0.74) 1560px, rgba(14,6,8,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #100609 0%, rgba(24,9,13,0.82) 20%, rgba(36,13,18,0.52) 38%, rgba(24,9,13,0.12) 54%, rgba(24,9,13,0) 64%, rgba(24,9,13,0.34) 74%, rgba(16,6,9,0.84) 84%, #0E0407 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(50,22,28,0.84), rgba(22,9,13,0.90))",
-        "bg_filter": "hue-rotate(-28deg) saturate(0.36) contrast(1.06) brightness(1.08)",
-        "cover_filter": "hue-rotate(-28deg) saturate(0.95) contrast(1.08) brightness(1.02)",
-        "mist_color": "#F07A62",
-        "seedance_cue": "deep obsidian crimson and dark burgundy architectural mood with antique bronze and warm tangerine highlights",
-        "ffmpeg_tint": "colorbalance=rs=0.08:rm=0.04:bs=-0.03,eq=contrast=1.07:brightness=-0.04:saturation=0.92",
     },
     {
         "id": "indigo_velvet",
