@@ -933,21 +933,32 @@
 
       // ==================== Editorial v3.0 去框化国际视觉组件库 ====================
 
-      // 1. 左对齐编辑级幕主标题（Zone 2: y 14..128，纯白单行大字，零冗余方框）
+      // 1. 左对齐编辑级幕主标题（Zone 2: y 14..128，纯白单行大字，内置 measureText 自动防裁切兜底）
       drawEditorialHeader(title, sub = '', p = 1) {
         p = cl(p);
         if (p <= 0.01) return;
+        const maxW = 872; // 严守视频号 104px 右安全边距，绝不被边界吃字
         g.save();
         g.globalAlpha = snap(p);
         const dx = lerp(-18, 0, snap(p));
         g.textAlign = 'left'; g.textBaseline = 'top';
-        g.font = '900 58px "NSC", sans-serif';
+        let fs = 56;
+        g.font = `900 ${fs}px "NSC", sans-serif`;
+        while (fs > 40 && g.measureText(title).width > maxW) {
+          fs -= 2;
+          g.font = `900 ${fs}px "NSC", sans-serif`;
+        }
         g.fillStyle = PAL.ivory;
-        g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 14;
+        g.shadowColor = 'rgba(0,0,0,0.78)'; g.shadowBlur = 16;
         g.fillText(title, dx, 18);
         if (sub) {
-          g.shadowBlur = 0;
-          g.font = '700 30px "NSC", sans-serif';
+          g.shadowBlur = 10;
+          let sfs = 30;
+          g.font = `700 ${sfs}px "NSC", sans-serif`;
+          while (sfs > 26 && g.measureText(sub).width > maxW) {
+            sfs -= 1;
+            g.font = `700 ${sfs}px "NSC", sans-serif`;
+          }
           g.fillStyle = PAL.slate;
           g.fillText(sub, dx, 90);
         }
@@ -1677,7 +1688,54 @@
     };
 
     if (typeof fn === 'function') {
+      // 4 种克制高级快速微过场自动轮换（0.26s 入场 + 0.16s 轻退场），第 0 镜开场 0.0s 直接满屏定焦不延迟
+      const transModes = ['slideFade', 'zoomCut', 'wipeUp', 'beamCut'];
+      const mode = transModes[idx % transModes.length];
+      const inP = idx === 0 ? 1 : cl(localT / 0.26);
+      const remain = Math.max(0, sc.t1 - t);
+      const outP = (idx < scenes.length - 1 && remain < 0.16) ? cl(remain / 0.16) : 1;
+
+      _g.save();
+      if (idx > 0 && inP < 1) {
+        const ep = expo(inP);
+        if (mode === 'slideFade') {
+          _g.globalAlpha *= ep;
+          _g.translate(lerp(56, 0, ep), 0);
+        } else if (mode === 'zoomCut') {
+          const s = lerp(0.93, 1.0, ep);
+          _g.globalAlpha *= ep;
+          _g.translate(W / 2, H * 0.45); _g.scale(s, s); _g.translate(-W / 2, -H * 0.45);
+        } else if (mode === 'wipeUp') {
+          _g.beginPath();
+          _g.rect(0, lerp(H, 0, ep), W, H);
+          _g.clip();
+        } else if (mode === 'beamCut') {
+          _g.globalAlpha *= ep;
+          _g.beginPath();
+          _g.rect(0, 0, W * ep, H);
+          _g.clip();
+        }
+      }
+      if (outP < 1) {
+        const op = eo(outP);
+        _g.globalAlpha *= op;
+        _g.translate(lerp(-24, 0, op), 0);
+      }
       fn(ctx);
+      _g.restore();
+
+      // beamCut 极细主题/橘黄光刃轻扫（0.26s 干脆划过）
+      if (idx > 0 && inP < 1 && mode === 'beamCut') {
+        const bx = W * expo(inP);
+        _g.save();
+        const gr = _g.createLinearGradient(bx - 36, 0, bx + 6, 0);
+        gr.addColorStop(0, 'rgba(245,155,35,0)');
+        gr.addColorStop(0.8, `rgba(${PAL.accentRgb || '108,202,216'},0.55)`);
+        gr.addColorStop(1, PAL.orange);
+        _g.fillStyle = gr;
+        _g.fillRect(bx - 36, 12, 42, 860);
+        _g.restore();
+      }
       if (_renderer && _scene && _camera) _renderer.render(_scene, _camera);
     } else if (_renderer && _scene && _camera) {
       const gr = ctx.getGroup('_fallback', (g3, T, P, M) => {
