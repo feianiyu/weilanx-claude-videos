@@ -9,9 +9,14 @@
 (function () {
   const W = 900, H = 1000, DPR = 2;
   const PAL = {
-    gold: '#DFB668',
-    goldBright: '#F5DFAA',
-    goldDeep: '#9E7432',
+    gold: '#FF8C1A',
+    goldBright: '#FFD26A',
+    goldDeep: '#B85600',
+    orange: '#FF8C1A',
+    orangeBright: '#FFD26A',
+    accent: '#FFB347',
+    accentBright: '#FFE08A',
+    accentRgb: '255,179,71',
     titanium: '#D8E0EB',
     silver: '#D8E0EB',
     slate: '#8C97A8',
@@ -22,6 +27,19 @@
     ivory: '#F4F1EA',
     muted: '#9B978E',
   };
+
+  function _syncThemePal() {
+    const th = window.DATA && window.DATA.theme;
+    if (!th) return;
+    PAL.orange = th.titleOrange || '#FF8C1A';
+    PAL.orangeBright = th.titleOrangeBright || '#FFD26A';
+    PAL.gold = th.titleOrange || '#FF8C1A';
+    PAL.goldBright = th.titleOrangeBright || '#FFD26A';
+    PAL.accent = th.accent || '#FFB347';
+    PAL.accentBright = th.accentBright || '#FFE08A';
+    PAL.accentRgb = th.accentRgb || '255,179,71';
+    PAL.obsidian = th.bg || '#0A0C10';
+  }
 
   const cl = x => (x < 0 ? 0 : x > 1 ? 1 : x);
   const eo = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
@@ -911,6 +929,7 @@
 
   window.ANIM_PAL = PAL;
   window.ANIM_FRAME = function (t) {
+    _syncThemePal();
     _init();
     if (!_g) return;
     const D = window.DATA || {};

@@ -110,13 +110,37 @@ if DEEP:
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
     FXLIB = ""
     _IS_ANIM = D.get("layout") in ("anim_v1", "anim_v2")
+    _USE_THEME = (D.get("layout") in ("v12", "anim_v1", "anim_v2") or bool(D.get("theme"))) and D.get("theme") is not False
+    TH = None
+    THEME_CSS = ""
+    if _USE_THEME:
+        sys.path.insert(0, CORE); from _themes import pick_theme
+        TH = pick_theme(EP, n_avoid=3, override_id=D.get("theme") if isinstance(D.get("theme"), str) else None)
+        print(f"正片视觉主题：{TH['id']}（{TH['name']} · 背景 {TH['bg']} · 辅色 {TH['accent']} · 橘黄标题 {TH['title_orange']}）")
+        THEME_CSS = (
+            f":root{{--o:{TH['title_orange']};--o2:{TH['title_orange_bright']};--bg:{TH['bg']};--accent:{TH['accent']};--accent2:{TH['accent_bright']};--accent-rgb:{TH['accent_rgb']};--cy:{TH['accent']}}}\n"
+            f"#v{{background:{TH['bg']}!important}}\n"
+            f".bgl{{filter:{TH['bg_filter']}!important}}\n"
+            f"#aura{{opacity:1!important;background:{TH['aura']};mix-blend-mode:screen}}\n"
+            f"#shade,.look-muted #shade,.look-mono #shade{{background:{TH['shade']}!important}}\n"
+            f"#series{{background:linear-gradient(180deg,#FFE28A 0%,#FFA62B 42%,#FF7A00 84%,#E65C00 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 5px 18px rgba(0,0,0,.72)) drop-shadow(0 0 24px rgba(255,140,26,.36))}}\n"
+            f"#wave i{{background:linear-gradient(180deg,{TH['title_orange_bright']},{TH['accent']})}}\n"
+            f"#pgf{{background:linear-gradient(90deg,{TH['accent']},{TH['title_orange']})!important}}\n"
+            f"#foot{{border-top-color:rgba({TH['accent_rgb']},.45)!important}}\n"
+            f".v12 .big,.v12 .dn{{background:linear-gradient(180deg,#FFE28A,#FF8C1A)!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}}\n"
+            f".v12 .ac-p.ac-r,.v12 .node.on,.v12 .sm.hot{{border-top-color:{TH['accent']}!important;background:linear-gradient(180deg,rgba({TH['accent_rgb']},.18),rgba(12,14,20,.30))!important}}\n"
+            f".fc-box,.q-box,.sh-box{{background:{TH['card_bg']}!important;border-color:rgba({TH['accent_rgb']},.48)!important}}\n"
+            f".sw.fw,em.fw{{color:{TH['title_orange']}!important;text-shadow:0 0 18px rgba(255,140,26,.45)}}\n"
+        )
     _THREE_JS = (open(f"{CORE}/vendor/three.min.js", encoding="utf-8").read() + "\n") if (_IS_ANIM and os.path.exists(f"{CORE}/vendor/three.min.js")) else ""
-    if D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") and D.get("fx") is not False):   # 深度 v2.3 融合层；v10/v12/anim 默认开克制香槟金光尘，消除背景死寂
-        FXLIB = ("const X=$('fxo').getContext('2d'),O='#DFB668',AU='#F5DFAA',G='#D8E0EB',IV='#F4F1EA',GR='#9B978E',RD='#C08253',lerp=(a,b,p)=>a+(b-a)*p,"
+    if D.get("fx") or (D.get("layout") in ("v10", "v12", "anim_v1", "anim_v2") and D.get("fx") is not False):   # 深度 v2.3 融合层；v10/v12/anim 默认开主题色永动光尘，消除背景死寂
+        _fx_o = TH["mist_color"] if TH else "#DFB668"
+        _fx_au = TH["accent_bright"] if TH else "#F5DFAA"
+        FXLIB = (f"const X=$('fxo').getContext('2d'),O='{_fx_o}',AU='{_fx_au}',G='#D8E0EB',IV='#F4F1EA',GR='#9B978E',RD='#C08253',lerp=(a,b,p)=>a+(b-a)*p,"
                  "rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${Math.max(0,a)})`;};\n"
                  + "\n".join(open(f"{CORE}/{f}", encoding="utf-8").read() for f in ("fx.js", "fx_particles.js", "fx_text.js", "fx_mist.js"))
                  + "\n$('mist').style.display='block';$('fxo').style.display='block';\n")
-    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
+    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("/*@THEME_CSS*/", THEME_CSS).replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
            .replace("/*@EP_CSS*/", ep_css).replace("__CUBE64__", svg_cube(64)).replace("__CUBE58__", svg_cube(58))
            .replace("__T1__", D["series"]["title"]).replace("__SERIES__", FR.get("seriesLine", D["series"]["title"]))
            .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE")).replace("__EPNO__", FR.get("ep", "")))
@@ -617,6 +641,17 @@ if DEEP and (D.get("layout") == "v12" or D.get("infiniteCanvas")):
     data["infiniteCanvas"] = True
 if DEEP and D.get("layout") in ("anim_v1", "anim_v2"):
     data["animStage"] = True
+if DEEP and TH:
+    data["theme"] = {
+        "id": TH["id"],
+        "name": TH["name"],
+        "bg": TH["bg"],
+        "accent": TH["accent"],
+        "accentBright": TH["accent_bright"],
+        "accentRgb": TH["accent_rgb"],
+        "titleOrange": TH["title_orange"],
+        "titleOrangeBright": TH["title_orange_bright"],
+    }
 if DEEP and (V9 or D.get("karaoke")):
     data["karaoke"] = True
 if DEEP and (V9 or D.get("progressBar")):

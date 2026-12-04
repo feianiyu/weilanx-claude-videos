@@ -109,10 +109,15 @@ def resolve_seedance_model(requested: str) -> str:
     return os.environ.get("FLOWITH_SEEDANCE_MODEL") or "seedance-2.5-flash"
 
 
-def build_brand_prompt(raw: str) -> str:
+def build_brand_prompt(raw: str, theme: dict | None = None) -> str:
     if "no watermark" in raw.lower() or "obsidian" in raw.lower():
         return raw
-    return raw.rstrip(" ,.，。") + BRAND_STYLE_SUFFIX
+    cue = (theme or {}).get("seedance_cue") or "obsidian dark aesthetic, brushed titanium cool shadows, subtle champagne gold rim highlights"
+    return (
+        raw.rstrip(" ,.，。")
+        + f", vertical 9:16 aspect ratio, {cue}, cinematic slow camera push-in, documentary film grade, "
+        + "strictly no text, no subtitles, no logos, no watermark"
+    )
 
 
 def extract_video_url(text: str) -> str:
@@ -123,13 +128,14 @@ def extract_video_url(text: str) -> str:
     return urls[-1].rstrip("),.;") if urls else ""
 
 
-def grade_video_for_laoyang(raw_mp4: Path, final_mp4: Path):
-    """统一裁切为 1080×1920 竖屏、去音轨、加黑曜石电影暗角与轻微香槟金微调色。"""
+def grade_video_for_laoyang(raw_mp4: Path, final_mp4: Path, theme: dict | None = None):
+    """统一裁切为 1080×1920 竖屏、去音轨、叠加本期主题色调与电影暗角。"""
     final_mp4.parent.mkdir(parents=True, exist_ok=True)
+    tint = (theme or {}).get("ffmpeg_tint") or "eq=contrast=1.06:brightness=-0.04:saturation=0.82"
     vf = (
         "scale=1080:1920:force_original_aspect_ratio=increase,"
         "crop=1080:1920,"
-        "eq=contrast=1.06:brightness=-0.04:saturation=0.82,"
+        f"{tint},"
         "vignette=PI/5"
     )
     cmd = [
@@ -175,13 +181,19 @@ def main():
         sys.exit(0)
 
     # 创建专属画布并逐条/并发提交 Seedance 镜头
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from _themes import pick_theme
+    D_meta = json.loads((ep_dir / "lines.json").read_text(encoding="utf-8"))
+    TH = pick_theme(str(ep_dir), n_avoid=3, override_id=D_meta.get("theme") if isinstance(D_meta.get("theme"), str) else None)
+    print(f"[Flowith Seedance] 轨道 C 视觉主题：{TH['id']}（{TH['name']}）", flush=True)
+
     canvas_title = f"老杨魔方_{ep_dir.name}"
     run_cmd([FLOWITH_BIN, "new", canvas_title], timeout=60)
 
     done_cnt = 0
     for j in todo:
         model_id = resolve_seedance_model(j["model"])
-        prompt = build_brand_prompt(j["prompt"])
+        prompt = build_brand_prompt(j["prompt"], theme=TH)
         print(f"[Flowith Seedance] 生成 {j['id']} (model={model_id}, {j['duration']}s, {j['ratio']})...", flush=True)
         cmd = [
             FLOWITH_BIN, "vid", prompt,
@@ -209,7 +221,7 @@ def main():
         raw_tmp = ep_dir / "build" / f"_flowith_raw_{j['id']}.mp4"
         raw_tmp.parent.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(url, str(raw_tmp))
-        grade_video_for_laoyang(raw_tmp, j["out_path"])
+        grade_video_for_laoyang(raw_tmp, j["out_path"], theme=TH)
         try:
             raw_tmp.unlink()
         except Exception:

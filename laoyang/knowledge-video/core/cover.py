@@ -26,6 +26,10 @@ ep = (D.get("frame") or {}).get("ep", "")
 tag, tag2 = C.get("tag", ep), C.get("tag2", "深度拆解" if D.get("style") == "deep" else "")
 CUBE = D.get("style") == "deep" and C.get("look", "cube") == "cube"
 from _cube_lib import pick_cover as cube_pick, item_path as cube_path
+from _themes import pick_theme
+
+TH = pick_theme(EP, n_avoid=3, override_id=C.get("theme") or D.get("theme"))
+print(f"封面主题：{TH['id']}（{TH['name']}，背景 {TH['bg']} · 辅色 {TH['accent']} · 标题橘黄 {TH['title_orange']}）")
 
 if CUBE:
     it = cube_pick(EP, n_avoid=3, override_id=C.get("bg"))
@@ -35,6 +39,8 @@ if CUBE:
 else:
     bgf = D.get("bg") or (D["bgs"][0]["file"] if D.get("bgs") else "assets/bg.jpg")
     h = open(f"{CORE}/cover.html", encoding="utf-8").read().replace("__BG__", "file://" + os.path.abspath(bgf))
+h = (h.replace("__BG_COLOR__", TH["bg"]).replace("__ACCENT__", TH["accent"]).replace("__ACCENT_RGB__", TH["accent_rgb"])
+      .replace("__AURA__", TH["aura"]).replace("__COVER_SHADE__", TH["cover_shade"]).replace("__COVER_FILTER__", TH["cover_filter"]))
 h = h.replace("__FONT__", f"file://{CORE}/assets/NotoSansSC.ttf")
 h = (h.replace("__CHIP__", C.get("chip", "老杨魔方 · 企业经营观察")).replace("__TT__", C["title"]).replace("__EN__", C.get("en", ""))
      .replace("__SS__", C.get("sub", "")).replace("__TAG__", tag).replace("__TAG2__", tag2))
