@@ -1683,8 +1683,13 @@
           if (lp <= 0) return;
           g.save();
           g.globalAlpha = cardP * lp;
-          g.font = i === highlightIdx ? '900 38px "NSC", sans-serif' : '700 34px "NSC", sans-serif';
-          const tw = Math.min(W - 88, g.measureText(ln).width);
+          let rfs = i === highlightIdx ? 38 : 34;
+          const wt = i === highlightIdx ? 900 : 700;
+          g.font = `${wt} ${rfs}px "NSC", sans-serif`;
+          while (rfs > 24 && g.measureText(ln).width > W - 96) {
+            rfs -= 2; g.font = `${wt} ${rfs}px "NSC", sans-serif`;
+          }
+          const tw = Math.min(W - 96, g.measureText(ln).width);
           if (i === highlightIdx && hiP > 0.01) {
             g.fillStyle = 'rgba(245,155,35,0.28)';
             g.beginPath(); g.roundRect(36, ly - 30, (tw + 24) * hiP, 60, 6); g.fill();
