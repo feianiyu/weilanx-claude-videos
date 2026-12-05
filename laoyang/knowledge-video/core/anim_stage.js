@@ -1229,11 +1229,9 @@
           g.textAlign = 'left'; g.textBaseline = 'top';
           g.font = '900 46px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
           g.fillText(`0${i + 1}`, dx, y);
-          g.font = '900 44px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
-          g.fillText(it.title, 86 + dx, y);
+          this.fitText(it.title, 86 + dx, y, W - 96, 900, 44, PAL.ivory, { baseline: 'top' });
           if (it.sub) {
-            g.font = '700 30px "NSC", sans-serif'; g.fillStyle = PAL.slate;
-            g.fillText(it.sub, 86 + dx, y + 60);
+            this.fitText(it.sub, 86 + dx, y + 60, W - 96, 700, 30, PAL.slate, { baseline: 'top', minFs: 22 });
           }
           g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5;
           g.beginPath(); g.moveTo(0, y + 114); g.lineTo(W, y + 114); g.stroke();
@@ -1578,8 +1576,7 @@
         }
         if (caption) {
           g.textAlign = 'left'; g.textBaseline = 'bottom';
-          g.font = '800 34px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
-          g.fillText(caption, 36, y + h - 28);
+          this.fitText(caption, 36, y + h - 28, W - 72, 800, 34, PAL.ivory, { baseline: 'bottom' });
         }
         g.restore();
       },
@@ -1595,12 +1592,26 @@
         g.textAlign = 'left'; g.textBaseline = 'middle';
         g.font = '900 96px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.orange;
         g.fillText(bigNum, 120, y - 10);
-        g.font = '900 44px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
-        g.fillText(title, 0, y + 106);
+        this.fitText(title, 0, y + 106, W - 12, 900, 44, PAL.ivory);
         if (sub) {
-          g.font = '700 32px "NSC", sans-serif'; g.fillStyle = PAL.slate;
-          g.fillText(sub, 0, y + 168);
+          this.fitText(sub, 0, y + 168, W - 12, 700, 32, PAL.slate, { minFs: 22 });
         }
+        g.restore();
+      },
+
+
+      // 全局零切字自适应绘制助手（Editorial v4.1：超出 maxW 自动等比缩字，数学上杜绝越界切字）
+      fitText(text, x, y, maxW, weight, startFs, fillStyle, opts = {}) {
+        const { minFs = 24, align = 'left', baseline = 'middle', family = '"NSC", sans-serif' } = opts;
+        if (!text) return;
+        g.save();
+        g.textAlign = align; g.textBaseline = baseline; g.fillStyle = fillStyle;
+        let fs = startFs;
+        g.font = `${weight} ${fs}px ${family}`;
+        while (fs > minFs && g.measureText(String(text)).width > maxW) {
+          fs -= 2; g.font = `${weight} ${fs}px ${family}`;
+        }
+        g.fillText(String(text), x, y);
         g.restore();
       },
 
@@ -1644,8 +1655,7 @@
         if (subText) {
           g.globalAlpha = subP;
           g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.font = '800 38px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
-          g.fillText(subText, W / 2, 555);
+          this.fitText(subText, W / 2, 555, W - 24, 800, 38, PAL.ivory, { align: 'center' });
         }
         g.restore();
       },
@@ -1735,14 +1745,12 @@
         g.fillRect(0, by, W * barP, 4);
         if (headline) {
           g.textAlign = 'left'; g.textBaseline = 'middle';
-          g.font = '900 36px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
-          g.fillText(headline, 28, by + 42);
+          this.fitText(headline, 28, by + 42, W - 56, 900, 36, PAL.ivory);
         }
         if (highlightNote) {
           g.globalAlpha = cardP * barP;
           g.textAlign = 'left'; g.textBaseline = 'middle';
-          g.font = '800 30px "NSC", sans-serif'; g.fillStyle = PAL.orange;
-          g.fillText(highlightNote, 28, by + 88);
+          this.fitText(highlightNote, 28, by + 88, W - 56, 800, 30, PAL.orange, { minFs: 22 });
         }
         g.restore();
       },
