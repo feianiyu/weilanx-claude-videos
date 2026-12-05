@@ -540,7 +540,7 @@ def upload_hybrid(out_dir: Path, slug: str, mp4_name: str, env: dict, log_f) -> 
     ], log_f, env, "RCLONE UPLOAD MP4")
 
     ls_out = run_step(["rclone", "lsjson", f"{DRIVE_RCLONE_READY}/{slug}"], log_f, env, "VERIFY DRIVE FILES")
-    files = {x["Name"]: x["ID"] for x in json.loads(ls_out)}
+    files = {x["Name"]: x["ID"] for x in json.loads(ls_out[ls_out.find("["):])}
     return {"folder_id": fid, "files": files}
 
 
