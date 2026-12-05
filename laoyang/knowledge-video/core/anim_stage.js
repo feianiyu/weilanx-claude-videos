@@ -1603,6 +1603,144 @@
         }
         g.restore();
       },
+
+      // ==================== Editorial v4.0 破局版式组件 ====================
+      // 1. 全屏巨字/巨数暴击（彻底打破“顶标题+中图表+底线”三段式，极简高冲击）
+      drawHeroSlam(bigText, subText, tagText, p = 1, localT = 0, opts = {}) {
+        p = cl(p);
+        if (p <= 0.01) return;
+        const slam = bo(cl(p / 0.35));
+        const subP = snap(cl((p - 0.25) / 0.45));
+        const lineP = eo(cl((p - 0.12) / 0.42));
+        g.save();
+        // 上下极细建筑标尺线
+        g.strokeStyle = `rgba(${PAL.accentRgb},0.42)`; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(0, 240); g.lineTo(W * lineP, 240); g.stroke();
+        g.beginPath(); g.moveTo(W * (1 - lineP), 640); g.lineTo(W, 640); g.stroke();
+        // 顶部极简徽标
+        if (tagText) {
+          g.globalAlpha = subP;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.font = '800 30px "NSC", sans-serif'; g.fillStyle = PAL.accentBright;
+          g.fillText(tagText.toUpperCase(), 0, 200);
+        }
+        // 中央巨型橘黄暴击字（自动缩放防越界）
+        g.save();
+        const scale = lerp(1.18, 1.0, cl(slam)) * (1 + 0.008 * Math.sin(localT * 2.4));
+        let fs = 148;
+        g.font = `900 ${fs}px "DIN Alternate","NSC",sans-serif`;
+        while (fs > 72 && g.measureText(bigText).width > W - 20) {
+          fs -= 6; g.font = `900 ${fs}px "DIN Alternate","NSC",sans-serif`;
+        }
+        g.globalAlpha = cl(p / 0.22);
+        g.translate(W / 2, 415);
+        g.scale(scale, scale);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = PAL.orange;
+        g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 24;
+        g.fillText(bigText, 0, 0);
+        g.restore();
+        // 下方留白金句副标题
+        if (subText) {
+          g.globalAlpha = subP;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = '800 38px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(subText, W / 2, 555);
+        }
+        g.restore();
+      },
+
+      // 2. 国际智库/官方报告原文荧光笔划重点卡（Vox / 经济学人风）
+      drawReportQuote(source, dateTag, lines, highlightIdx = 1, p = 1, localT = 0, opts = {}) {
+        const { y = 165 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        const cardP = eo(cl(p / 0.25));
+        const hiP = eo(cl((p - 0.30) / 0.48));
+        const h = 490;
+        g.save();
+        g.globalAlpha = cardP;
+        // 半透明浅烟雾文档纸底（透出底层质感）
+        g.fillStyle = 'rgba(34,37,42,0.78)';
+        g.strokeStyle = `rgba(${PAL.accentRgb},0.42)`; g.lineWidth = 2;
+        g.beginPath(); g.roundRect(0, y, W, h, 14); g.fill(); g.stroke();
+        // 顶部机构栏 + 橘黄左侧竖条
+        g.fillStyle = PAL.orange;
+        g.fillRect(36, y + 36, 8, 42);
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.font = '900 32px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+        g.fillText(source || 'INTERNATIONAL REPORT', 60, y + 57);
+        if (dateTag) {
+          g.textAlign = 'right'; g.font = '700 28px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.accentBright;
+          g.fillText(dateTag, W - 36, y + 57);
+        }
+        g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(36, y + 104); g.lineTo(W - 36, y + 104); g.stroke();
+        // 正文行 + 橘黄荧光笔随口播划过 highlightIdx 行
+        (lines || []).forEach((ln, i) => {
+          const ly = y + 168 + i * 92;
+          const lp = snap(cl((p - 0.10 - i * 0.12) / 0.28));
+          if (lp <= 0) return;
+          g.save();
+          g.globalAlpha = cardP * lp;
+          g.font = i === highlightIdx ? '900 38px "NSC", sans-serif' : '700 34px "NSC", sans-serif';
+          const tw = Math.min(W - 88, g.measureText(ln).width);
+          if (i === highlightIdx && hiP > 0.01) {
+            g.fillStyle = 'rgba(245,155,35,0.28)';
+            g.beginPath(); g.roundRect(36, ly - 30, (tw + 24) * hiP, 60, 6); g.fill();
+            g.fillStyle = PAL.orange;
+            g.fillRect(36, ly + 26, (tw + 24) * hiP, 4);
+          }
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillStyle = i === highlightIdx ? PAL.orange : PAL.ivory;
+          g.fillText(ln, 48, ly);
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 3. 前景新闻/政策/事件实景证据卡（悬浮于浅烟雾灰底图之上，绝不替代底图）
+      drawNewsPhoto(src, sourceTag, headline, highlightNote, p = 1, localT = 0, opts = {}) {
+        const { y = 175, h = 450 } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        const cardP = snap(cl(p / 0.30));
+        const barP = eo(cl((p - 0.35) / 0.45));
+        g.save();
+        g.globalAlpha = cardP;
+        // 清晰前景照片（仅轻微压暗底部以保字清，保留真实新闻纪实感）
+        this.drawPhotoCard(src, 0, y, W, h, localT, {
+          dim: 0.24, border: `rgba(${PAL.accentRgb},0.55)`, zoomAmp: 0.06,
+        });
+        // 左上角来源/政策角标胶囊
+        if (sourceTag) {
+          g.font = '800 28px "NSC", sans-serif';
+          const sw = g.measureText(sourceTag).width + 38;
+          g.fillStyle = 'rgba(20,22,26,0.84)';
+          g.strokeStyle = PAL.orange; g.lineWidth = 2;
+          g.beginPath(); g.roundRect(24, y + 24, sw, 48, 8); g.fill(); g.stroke();
+          g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = PAL.orange;
+          g.fillText(sourceTag, 43, y + 48);
+        }
+        // 底部半透明信息条 + 橘黄标注
+        const by = y + h - 118;
+        g.fillStyle = 'rgba(18,20,24,0.84)';
+        g.fillRect(0, by, W, 118);
+        g.fillStyle = PAL.orange;
+        g.fillRect(0, by, W * barP, 4);
+        if (headline) {
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.font = '900 36px "NSC", sans-serif'; g.fillStyle = PAL.ivory;
+          g.fillText(headline, 28, by + 42);
+        }
+        if (highlightNote) {
+          g.globalAlpha = cardP * barP;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.font = '800 30px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+          g.fillText(highlightNote, 28, by + 88);
+        }
+        g.restore();
+      },
     };
   }
 

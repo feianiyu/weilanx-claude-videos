@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""老杨魔方 · 0-Token 极简分镜编译器 + 一键静默出片入库器（Editorial Track v3.3）。
+"""老杨魔方 · Editorial Track v4.0 0-Token 融合编译器 + 一键静默出片入库器。
+
+支持 50+ 统一浅烟雾灰咨询级组件（单期内自由混排 Track B Canvas + Track A SVG/地图/物理隐喻/棋盘博弈）
+与 6 套国际咨询题材轨道预设，并支持前景新闻/政策实景证据卡（news_photo，不替代底图）。
 
 用法：
   python3 produce_ep.py brief.json                  # 编译 + 预检 + 全流程出片 + 压发布版 + 上传 Google Drive
-  python3 produce_ep.py brief.json --compile-only   # 只编译 lines.json / scenes.js / publish_meta.json 并预检（0 渲染）
+  python3 produce_ep.py brief.json --compile-only   # 只编译并预检（0 渲染）
   python3 produce_ep.py brief.json --no-upload      # 出片到本地 待审/，不上传云盘
-
-核心省 Token 设计：
-  1. 大模型只输出 ~60 行极简 brief.json（不手写 250 行 scenes.js 和重复字段）。
-  2. 本机 0-Token 自动编译、校验 7 条硬红线、自动提取纯中文 steps 锚点、自动复用 photo_lib/ 实景图。
-  3. 渲染过程日志静默写入 <EP>/build/run.log，终端仅输出 8 行核心指标与云盘直达链接。
 """
 import argparse
 import json
@@ -18,6 +16,8 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ROOT = Path("/Users/yangfan/laoyang-render")
@@ -39,20 +39,39 @@ PROXY_ENV = {
     "NO_PROXY": "127.0.0.1,localhost",
 }
 
-VALID_KINDS = {
+# Track B Canvas 组件（编译进 scenes.js）
+CANVAS_KINDS = {
     "open_number", "open_scissor", "open_meter", "open_myth",
+    "hero_slam", "report_quote", "news_photo",
     "versus", "flow", "bar", "scale", "trend", "photo",
     "icon_stat", "ladder", "timeline", "gauge", "anchor",
 }
 
+# Track A 麦肯锡/BCG SVG 逻辑图、中国/世界地图、2.5D 物理隐喻与棋盘博弈（直通 CARD_RENDER）
+CARD_RENDER_KINDS = {
+    "sankey", "iceberg", "cycle", "tree", "funnel", "pyramid", "venn", "dots", "forces",
+    "tilemap", "flowmap", "bubble", "race", "diverge", "pnbar",
+    "metaphor", "actors", "social", "ticker",
+}
+
+VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
+
+# 6 套咨询级题材轨道预设（供参考与多样性引导）
+TRACK_PRESETS = {
+    "thinktank_brief": ["open_number", "report_quote", "sankey", "iceberg", "dots", "hero_slam", "news_photo", "anchor"],
+    "fiscal_map":      ["open_number", "tilemap", "metaphor", "sankey", "iceberg", "news_photo", "actors", "anchor"],
+    "macro_game":      ["open_scissor", "actors", "forces", "cycle", "hero_slam", "report_quote", "ladder", "anchor"],
+    "global_flow":     ["open_number", "flowmap", "bubble", "race", "diverge", "news_photo", "timeline", "anchor"],
+    "industry_chain":  ["open_meter", "metaphor", "tree", "pnbar", "photo", "flow", "trend", "anchor"],
+    "boss_ledger":     ["open_myth", "pnbar", "iceberg", "scale", "gauge", "news_photo", "hero_slam", "anchor"],
+}
+
 
 def cjk_len(s: str) -> float:
-    """估算汉字等效宽度（汉字=1，ASCII 字母/数字=0.55）。"""
     return sum(1.0 if ord(c) > 127 else 0.55 for c in s)
 
 
 def extract_zh_anchors(sub: str, max_n: int = 4) -> list[str]:
-    """从口播句自动抽取纯中文 2–4 字锚点，避开数字/% 确保 words.json 100% 命中。"""
     chunks = [c for c in re.findall(r"[\u4e00-\u9fff]{2,}", sub) if len(c) >= 2]
     if not chunks:
         return []
@@ -61,10 +80,37 @@ def extract_zh_anchors(sub: str, max_n: int = 4) -> list[str]:
     else:
         idxs = [round(i * (len(chunks) - 1) / (max_n - 1)) for i in range(max_n)]
         picked = [chunks[i] for i in dict.fromkeys(idxs)]
-    out = []
-    for c in picked:
-        out.append(c[:4] if len(c) > 4 else c)
-    return out
+    return [c[:4] if len(c) > 4 else c for c in picked]
+
+
+def read_pixabay_key() -> str:
+    cfg = ROOT / "config.env"
+    if cfg.exists():
+        for line in cfg.read_text(encoding="utf-8").splitlines():
+            if line.startswith("PIXABAY_API_KEY="):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    return os.environ.get("PIXABAY_API_KEY", "")
+
+
+def fetch_pixabay_photo(query: str, dest: Path) -> bool:
+    key = read_pixabay_key()
+    if not key:
+        return False
+    url = f"https://pixabay.com/api/?key={key}&q={urllib.parse.quote(query)}&image_type=photo&orientation=horizontal&per_page=5&safesearch=true"
+    proxy = urllib.request.ProxyHandler({"http": "http://127.0.0.1:7897", "https": "http://127.0.0.1:7897"})
+    opener = urllib.request.build_opener(proxy)
+    try:
+        with opener.open(url, timeout=15) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        hits = data.get("hits") or []
+        if not hits:
+            return False
+        img_url = hits[0].get("largeImageURL") or hits[0].get("webformatURL")
+        with opener.open(img_url, timeout=20) as ir:
+            dest.write_bytes(ir.read())
+        return True
+    except Exception:
+        return False
 
 
 def validate_brief(brief: dict) -> list[str]:
@@ -79,17 +125,14 @@ def validate_brief(brief: dict) -> list[str]:
     if len(shots) < 6:
         errs.append(f"分镜数过少（{len(shots)} 镜），建议 10–16 镜句级切分")
 
-    # 门禁 1: 首句 <= 30 字
     s0 = shots[0].get("sub", "")
     if len(s0) > 30:
         errs.append(f"门禁1失败：第 1 句 {len(s0)} 字（必须 ≤30 字，5 秒内抛出钩子）")
 
-    # 门禁 2: 短标题 <= 16 字
     ptitle = brief["publish"].get("title", "")
     if len(ptitle) > 16:
         errs.append(f"门禁2失败：publish.title「{ptitle}」共 {len(ptitle)} 字（必须 ≤16 字）")
 
-    # 门禁 3: 封面 topic 必须在 title 内，且每行 <= 8.5 汉字等效宽
     cov = brief["cover"]
     ctitle = cov.get("title", "")
     ctopic = cov.get("topic", "")
@@ -99,12 +142,11 @@ def validate_brief(brief: dict) -> list[str]:
         if cjk_len(line) > 8.6:
             errs.append(f"门禁3失败：cover.title 第 {idx} 行「{line}」过宽（等效 {cjk_len(line):.1f} 字，须 ≤8.5）")
 
-    # 门禁 4/5/6: 分镜组件合法性、无连续重复、标题长度 <= 13 字、实景图存在
     prev_kind = None
     for i, sh in enumerate(shots, 1):
         kind = sh.get("kind", "")
         if kind not in VALID_KINDS:
-            errs.append(f"镜 {i:02d} 未知组件 kind='{kind}'，可用：{sorted(VALID_KINDS)}")
+            errs.append(f"镜 {i:02d} 未知组件 kind='{kind}'")
         if i == 1 and not kind.startswith("open_"):
             errs.append(f"镜 01 必须使用开场组件 open_number / open_scissor / open_meter / open_myth（当前为 {kind}）")
         if prev_kind and kind == prev_kind:
@@ -112,14 +154,16 @@ def validate_brief(brief: dict) -> list[str]:
         prev_kind = kind
 
         t = sh.get("title", "")
-        if cjk_len(t) > 13.0:
+        if kind not in ("hero_slam", "report_quote") and kind in CANVAS_KINDS and cjk_len(t) > 13.0:
             errs.append(f"门禁4失败：镜 {i:02d} 标题「{t}」过长（须 ≤12 字防右边界挤压）")
-        if kind == "photo":
+
+        if kind in ("photo", "news_photo"):
             ph = sh.get("photo", "")
+            pq = sh.get("pixabay_query", "")
             cand = PHOTO_LIB / (ph if ph.endswith(".jpg") else f"{ph}.jpg")
-            if not cand.exists() and not Path(ph).exists():
+            if not pq and not cand.exists() and not Path(ph).exists():
                 avail = sorted(p.stem for p in PHOTO_LIB.glob("*.jpg"))
-                errs.append(f"镜 {i:02d} 找不到实景图 '{ph}'，photo_lib 可用：{avail}")
+                errs.append(f"镜 {i:02d} 找不到实景图 '{ph}'（且未给 pixabay_query），photo_lib 可用：{avail}")
     return errs
 
 
@@ -127,7 +171,7 @@ def js_str(obj) -> str:
     return json.dumps(obj, ensure_ascii=False)
 
 
-def compile_scene_fn(idx: int, sh: dict) -> str:
+def compile_scene_fn(idx: int, sh: dict, resolved_photo: str = "") -> str:
     sid = f"s{idx:02d}"
     kind = sh["kind"]
     title = sh.get("title", "")
@@ -168,23 +212,51 @@ def compile_scene_fn(idx: int, sh: dict) -> str:
         }
         return f"  function {sid}(ctx) {{\n    ctx.viz.drawOpeningBeat('myth_flip', {js_str(cfg)}, ctx);\n  }}\n"
 
+    if kind == "hero_slam":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    ctx.viz.drawHeroSlam({js_str(sh.get('big_text', title))}, {js_str(sh.get('sub_text', sub))}, {js_str(sh.get('tag', ''))}, span(ctx, 0.0, 0.85), ctx.localT);\n"
+            f"  }}\n"
+        )
+
+    if kind == "report_quote":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz, localT }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawReportQuote({js_str(sh.get('source', 'INTERNATIONAL REPORT'))}, {js_str(sh.get('date', '2026'))}, {js_str(sh.get('lines', []))}, {int(sh.get('highlight_idx', 1))}, span(ctx, 0.05, 0.88), localT, {{ y: 180 }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "news_photo":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ viz, localT }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawNewsPhoto('../assets/{resolved_photo}', {js_str(sh.get('source', '政策现场'))}, {js_str(sh.get('headline', ''))}, {js_str(sh.get('note', ''))}, span(ctx, 0.05, 0.86), localT, {{ y: 185, h: 480 }});\n"
+            f"  }}\n"
+        )
+
+    if kind == "photo":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ viz, localT }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.14));\n"
+            f"    viz.drawPhotoSlice('../assets/{resolved_photo}', {js_str(sh.get('caption', ''))}, {js_str(sh.get('badge', ''))}, span(ctx, 0.06, 0.85), localT, {{ y: 195, h: 470 }});\n"
+            f"  }}\n"
+        )
+
     if kind == "versus":
-        left = sh.get("left", ["旧逻辑", "成本上升"])
-        right = sh.get("right", ["新逻辑", "结构切换"])
-        arrow = sh.get("arrow", "→")
-        clabel = sh.get("center_label", "切换")
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawOpenVersus({js_str(left)}, {js_str(right)}, span(ctx, 0.05, 0.84), {{ y: 315, arrow: {js_str(arrow)}, centerLabel: {js_str(clabel)} }});\n"
+            f"    viz.drawOpenVersus({js_str(sh.get('left', []))}, {js_str(sh.get('right', []))}, span(ctx, 0.05, 0.84), {{ y: 315, arrow: {js_str(sh.get('arrow', '→'))}, centerLabel: {js_str(sh.get('center_label', '切换'))} }});\n"
             f"{foot_call}  }}\n"
         )
 
     if kind == "flow":
-        nodes = sh.get("nodes", ["起点", "传导", "结果"])
-        n1 = sh.get("note1", "")
-        n2 = sh.get("note2", "")
+        n1, n2 = sh.get("note1", ""), sh.get("note2", "")
         note_js = ""
         if n1 or n2:
             note_js = (
@@ -199,15 +271,14 @@ def compile_scene_fn(idx: int, sh: dict) -> str:
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz, localT }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawFlowChain({js_str(nodes)}, span(ctx, 0.05, 0.78), localT, {{ y: 390 }});\n"
+            f"    viz.drawFlowChain({js_str(sh.get('nodes', []))}, span(ctx, 0.05, 0.78), localT, {{ y: 390 }});\n"
             f"{note_js}{foot_call}  }}\n"
         )
 
     if kind == "bar":
         items = sh.get("items", [])
-        n = len(items)
-        start_y = 255 if n <= 3 else 225
-        row_gap = 145 if n <= 3 else 122
+        start_y = 255 if len(items) <= 3 else 225
+        row_gap = 145 if len(items) <= 3 else 122
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz }} = ctx;\n"
@@ -217,51 +288,30 @@ def compile_scene_fn(idx: int, sh: dict) -> str:
         )
 
     if kind == "scale":
-        l_lbl = sh.get("left_label", "左侧压力")
-        r_lbl = sh.get("right_label", "右侧承压")
         tilt_dir = -1 if sh.get("tilt", "left") == "left" else 1
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, W, pal, viz, localT }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
             f"    const tilt = ({tilt_dir}) * (0.02 + 0.16 * span(ctx, 0.08, 0.80)) + Math.sin(localT * 1.9) * 0.012;\n"
-            f"    viz.drawScale(W / 2, 325, 560, tilt, {js_str(l_lbl)}, {js_str(r_lbl)});\n"
+            f"    viz.drawScale(W / 2, 325, 560, tilt, {js_str(sh.get('left_label', '左侧'))}, {js_str(sh.get('right_label', '右侧'))});\n"
             f"{foot_call}  }}\n"
         )
 
     if kind == "trend":
-        series = sh.get("series", [])
-        xlabels = sh.get("x_labels", ["2021", "2022", "2023", "2024", "2025", "2026"])
-        unit = sh.get("unit", "趋势示意")
         lines_js = []
-        for s_item in series:
+        for s_item in sh.get("series", []):
             col_expr = "pal.orange" if s_item.get("highlight") else "pal.accent"
             lines_js.append(f"{{ pts: {js_str(s_item['pts'])}, color: {col_expr}, endLabel: {js_str(s_item.get('label', ''))} }}")
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz, localT }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawTrendChart([{', '.join(lines_js)}], {js_str(xlabels)}, span(ctx, 0.04, 0.86), localT, {{ y0: 215, h: 350, unit: {js_str(unit)} }});\n"
+            f"    viz.drawTrendChart([{', '.join(lines_js)}], {js_str(sh.get('x_labels', []))}, span(ctx, 0.04, 0.86), localT, {{ y0: 215, h: 350, unit: {js_str(sh.get('unit', ''))} }});\n"
             f"{foot_call}  }}\n"
         )
 
-    if kind == "photo":
-        fname = sh["photo"] if sh["photo"].endswith(".jpg") else f"{sh['photo']}.jpg"
-        cap = sh.get("caption", "")
-        badge = sh.get("badge", "")
-        return (
-            f"  function {sid}(ctx) {{\n"
-            f"    const {{ viz, localT }} = ctx;\n"
-            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.14));\n"
-            f"    viz.drawPhotoSlice('../assets/{fname}', {js_str(cap)}, {js_str(badge)}, span(ctx, 0.06, 0.85), localT, {{ y: 195, h: 470 }});\n"
-            f"  }}\n"
-        )
-
     if kind == "icon_stat":
-        icon = sh.get("icon", "bank")
-        val = sh.get("val", "")
-        lbl = sh.get("label", "")
-        desc = sh.get("desc", "")
         tags = sh.get("tags", [])
         tags_js = ""
         if tags:
@@ -288,59 +338,49 @@ def compile_scene_fn(idx: int, sh: dict) -> str:
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.14));\n"
-            f"    viz.drawIconStat({js_str(icon)}, {js_str(val)}, {js_str(lbl)}, {js_str(desc)}, span(ctx, 0.05, 0.45), {{ y: 280 }});\n"
+            f"    viz.drawIconStat({js_str(sh.get('icon', 'bank'))}, {js_str(sh.get('val', ''))}, {js_str(sh.get('label', ''))}, {js_str(sh.get('desc', ''))}, span(ctx, 0.05, 0.45), {{ y: 280 }});\n"
             f"{tags_js}{foot_call}  }}\n"
         )
 
     if kind == "ladder":
-        tiers = sh.get("tiers", [])
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawStepLadder({js_str(tiers)}, span(ctx, 0.06, 0.84), {{ baseY: 575, maxH: 300 }});\n"
+            f"    viz.drawStepLadder({js_str(sh.get('tiers', []))}, span(ctx, 0.06, 0.84), {{ baseY: 575, maxH: 300 }});\n"
             f"{foot_call}  }}\n"
         )
 
     if kind == "timeline":
-        nodes = sh.get("nodes", ["阶段一", "阶段二", "阶段三"])
-        ltag = sh.get("left_tag", "周期演进")
-        rbig = sh.get("right_big", "新拐点")
-        tsub = sh.get("timeline_sub", "")
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawTimeline({js_str(nodes)}, span(ctx, 0.06, 0.88), {{ y: 440, leftTag: {js_str(ltag)}, rightBig: {js_str(rbig)}, sub: {js_str(tsub)} }});\n"
+            f"    viz.drawTimeline({js_str(sh.get('nodes', []))}, span(ctx, 0.06, 0.88), {{ y: 440, leftTag: {js_str(sh.get('left_tag', '周期演进'))}, rightBig: {js_str(sh.get('right_big', '新拐点'))}, sub: {js_str(sh.get('timeline_sub', ''))} }});\n"
             f"  }}\n"
         )
 
     if kind == "gauge":
-        start_v = float(sh.get("start", 0.72))
-        end_v = float(sh.get("end", 0.30))
-        glbl = sh.get("label", "指标水平")
-        v_lo = sh.get("val_low", "偏低")
-        v_hi = sh.get("val_high", "承压")
+        sv, ev = float(sh.get("start", 0.72)), float(sh.get("end", 0.30))
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, W, pal, viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    const v = {start_v} + ({end_v - start_v:.3f}) * span(ctx, 0.06, 0.82);\n"
-            f"    viz.drawGauge(W / 2, 495, 175, v, {{ label: {js_str(glbl)}, valText: v < 0.48 ? {js_str(v_lo)} : {js_str(v_hi)} }});\n"
+            f"    const v = {sv} + ({ev - sv:.3f}) * span(ctx, 0.06, 0.82);\n"
+            f"    viz.drawGauge(W / 2, 495, 175, v, {{ label: {js_str(sh.get('label', '指标'))}, valText: v < 0.48 ? {js_str(sh.get('val_low', '偏低'))} : {js_str(sh.get('val_high', '承压'))} }});\n"
             f"{foot_call}  }}\n"
         )
 
     if kind == "anchor":
-        items = sh.get("items", [])
         return (
             f"  function {sid}(ctx) {{\n"
             f"    const {{ g, pal, viz }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
-            f"    viz.drawAnchorList({js_str(items)}, span(ctx, 0.05, 0.74), {{ startY: 196, rowGap: 160 }});\n"
+            f"    viz.drawAnchorList({js_str(sh.get('items', []))}, span(ctx, 0.05, 0.74), {{ startY: 196, rowGap: 160 }});\n"
             f"{foot_call}  }}\n"
         )
 
-    raise ValueError(f"Unsupported kind: {kind}")
+    raise ValueError(f"Unsupported canvas kind: {kind}")
 
 
 def compile_episode(brief: dict) -> Path:
@@ -348,21 +388,17 @@ def compile_episode(brief: dict) -> Path:
     assets_dir = ep_dir / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. 自动保证 #民营企业 主标签存在且总数为 3–4 个
     tags = list(brief["publish"].get("tags") or [])
     if "#民营企业" not in tags:
         tags = ["#民营企业"] + tags
     tags = tags[:4]
 
-    # 2. 构建 lines、secs、cards 与 photo 拷贝
-    lines_obj = {}
-    cards_arr = []
-    secs_map = {}
-    secs_list = []
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    anim_fns, anim_names = [], []
 
     for i, sh in enumerate(brief["shots"], 1):
-        vk = f"v{i:02d}"
-        sk = f"s{i:02d}"
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
         sec_lbl = sh.get("sec", f"章节{min(6, (i - 1) // 3 + 1)}")
         if sec_lbl not in secs_map:
             sec_id = f"s{len(secs_list) + 1}"
@@ -375,38 +411,51 @@ def compile_episode(brief: dict) -> Path:
             "sub": sh["sub"],
             "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
         }
-
-        # 自动提取纯中文 steps 锚点（前 3 镜取最多 5 个确保留人套件 100% 过检）
         anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=5 if i <= 3 else 3)
-        cards_arr.append({
-            "id": sk,
-            "type": "anim",
-            "rel": sh.get("rel", "演进"),
-            "at": vk,
-            "steps": [f"{vk}|{a}|s" for a in anchors],
-        })
 
-        # 复制实景图
-        if sh["kind"] == "photo":
-            ph = sh["photo"]
-            fname = ph if ph.endswith(".jpg") else f"{ph}.jpg"
-            src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
-            shutil.copy2(src, assets_dir / fname)
+        if kind in CANVAS_KINDS:
+            resolved_photo = ""
+            if kind in ("photo", "news_photo"):
+                ph = sh.get("photo", "")
+                pq = sh.get("pixabay_query", "")
+                if ph:
+                    fname = ph if ph.endswith(".jpg") else f"{ph}.jpg"
+                    src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
+                    if src.exists():
+                        shutil.copy2(src, assets_dir / fname)
+                        resolved_photo = fname
+                if not resolved_photo and pq:
+                    fname = f"px_{sk}.jpg"
+                    if fetch_pixabay_photo(pq, assets_dir / fname):
+                        resolved_photo = fname
+                    else:
+                        shutil.copy2(PHOTO_LIB / "fiscal_hall.jpg", assets_dir / fname)
+                        resolved_photo = fname
+            anim_fns.append(compile_scene_fn(i, sh, resolved_photo))
+            anim_names.append(sk)
+            cards_arr.append({
+                "id": sk, "type": "anim", "rel": sh.get("rel", "演进"),
+                "at": vk, "steps": [f"{vk}|{a}|s" for a in anchors],
+            })
+        else:
+            # Track A 咨询/地图/物理隐喻/博弈卡：直接透传 data 给 CARD_RENDER[kind]
+            card_data = dict(sh.get("data") or {})
+            if "title" in sh and "title" not in card_data:
+                card_data["title"] = sh["title"]
+            if "eyebrow" in sh and "eyebrow" not in card_data:
+                card_data["eyebrow"] = sh["eyebrow"]
+            cards_arr.append({
+                "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+                "at": vk, "steps": [f"{vk}|{a}|s" for a in anchors],
+                "data": card_data,
+            })
 
     lines_json = {
-        "style": "deep",
-        "v": 3,
-        "layout": "anim_v2",
-        "intro": False,
-        "chapterTrans": False,
-        "morph": False,
+        "style": "deep", "v": 3, "layout": "anim_v2",
+        "intro": False, "chapterTrans": False, "morph": False,
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
-        "bgm": None,
-        "cubeBg": True,
-        "bgs": [],
-        "gapSec": 0.22,
-        "secGap": 0.35,
-        "tailSec": 0.8,
+        "bgm": None, "cubeBg": True, "bgs": [],
+        "gapSec": 0.22, "secGap": 0.35, "tailSec": 0.8,
         "payoff": brief.get("payoff", "v03"),
         "situation": brief.get("situation", brief["shots"][0]["sub"]),
         "tension": brief.get("tension", brief["series_sub"]),
@@ -415,36 +464,23 @@ def compile_episode(brief: dict) -> Path:
         "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
         "frame": {
             "seriesLine": brief.get("frame_title", f"{brief['series_title']}<br>{brief['series_sub']}"),
-            "column": brief["column"],
-            "ep": brief["ep"],
+            "column": brief["column"], "ep": brief["ep"],
         },
         "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
         "cover": {
-            "look": "cube",
-            "topic": brief["cover"]["topic"],
-            "title": brief["cover"]["title"],
+            "look": "cube", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
             "en": brief["cover"].get("en", "LAOYANG CUBE · MACRO BRIEF"),
             "sub": brief["cover"].get("sub", brief["series_sub"]),
-            "tag": brief["ep"],
-            "tag2": "深度动画版",
+            "tag": brief["ep"], "tag2": "深度动画版",
             "chip": brief["cover"].get("chip", f"老杨魔方 · {brief['column'].split('/')[-1].strip()}"),
         },
-        "publish": {
-            "title": brief["publish"]["title"],
-            "desc": brief["publish"]["desc"],
-            "tags": tags,
-        },
-        "secs": secs_list,
-        "lines": lines_obj,
-        "cards": cards_arr,
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
     }
     (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # 3. 编译 scenes.js
-    fns = [compile_scene_fn(i, sh) for i, sh in enumerate(brief["shots"], 1)]
-    s_names = ", ".join(f"s{i:02d}" for i in range(1, len(brief["shots"]) + 1))
     scenes_js = (
-        "// Auto-compiled by produce_ep.py (Editorial Track v3.3 · Smoky Gray)\n"
+        "// Auto-compiled by produce_ep.py (Editorial Track v4.0 · 50+ Fusion Engine)\n"
         "(function () {\n"
         "  function drawFooterLine(g, pal, text, p, y = 800) {\n"
         "    if (p <= 0.01) return;\n"
@@ -455,18 +491,15 @@ def compile_episode(brief: dict) -> Path:
         "    g.fillStyle = pal.orange || '#F59B23'; g.fillText(text, 0, y + 8); g.restore();\n"
         "  }\n"
         "  const span = (ctx, a, b) => ctx.ease.cl((ctx.age - a) / Math.max(0.05, b - a));\n\n"
-        + "\n".join(fns)
-        + f"\n  window.ANIM_SCENES = {{ {s_names} }};\n"
+        + "\n".join(anim_fns)
+        + f"\n  window.ANIM_SCENES = {{ {', '.join(anim_names)} }};\n"
         "})();\n"
     )
     (ep_dir / "scenes.js").write_text(scenes_js, encoding="utf-8")
-
-    # 4. 写 publish_meta.json
-    pub_meta = {
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
         "short_title": brief["publish"]["title"],
         "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
-    }
-    (ep_dir / "publish_meta.json").write_text(json.dumps(pub_meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
     return ep_dir
 
 
@@ -483,7 +516,6 @@ def run_step(cmd: list[str], log_f, env: dict, desc: str) -> str:
 
 
 def upload_hybrid(out_dir: Path, slug: str, mp4_name: str, env: dict, log_f) -> dict:
-    """混合高可靠上传：gdrive 建目录+传小文件，rclone 2M 分块断点续传 MP4。"""
     def gdrive_retry(args):
         last = ""
         for _ in range(5):
@@ -501,8 +533,6 @@ def upload_hybrid(out_dir: Path, slug: str, mp4_name: str, env: dict, log_f) -> 
 
     gdrive_retry(["mutate", "upload", str(out_dir / "发布文案.md"), "--parent", fid])
     gdrive_retry(["mutate", "upload", str(out_dir / "封面.png"), "--parent", fid])
-
-    # MP4 用 rclone 2M 分块断点续传（彻底避开单连接代理 502）
     run_step([
         "rclone", "copyto", str(out_dir / mp4_name),
         f"{DRIVE_RCLONE_READY}/{slug}/{mp4_name}",
@@ -530,13 +560,14 @@ def main():
         sys.exit(2)
 
     ep_dir = compile_episode(brief)
-    # 语法检查生成的 scenes.js
     chk = subprocess.run(["node", "--check", str(ep_dir / "scenes.js")], capture_output=True, text=True)
     if chk.returncode != 0:
         print("JS_SYNTAX_ERROR:", chk.stderr)
         sys.exit(2)
 
-    print(f"COMPILED_OK | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    n_a = sum(1 for s in brief["shots"] if s["kind"] in CARD_RENDER_KINDS)
+    n_b = len(brief["shots"]) - n_a
+    print(f"COMPILED_OK | ep={ep_dir.name} | shots={len(brief['shots'])} (Canvas={n_b}, SVG/Map/Metaphor={n_a})")
     if args.compile_only:
         return
 
