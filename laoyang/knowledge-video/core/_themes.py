@@ -1,108 +1,35 @@
 #!/usr/bin/env python3
-"""老杨魔方 · 跨期差异化视觉主题引擎（core/_themes.py）。
+"""老杨魔方 · 统一低饱和浅烟灰视觉引擎（core/_themes.py · Editorial v3.3）。
 
 被 core/cover.py、core/build.py 与 core/gen_vid_flowith.py 共用：
-- 固定品牌锚点：主标题/封面标题/情绪词锁定高吸睛「橘黄色」（#FF8C1A / #FFD26A → #FF5E00），
+- 全局统一底图处理（对齐对标视频 @宏观棱镜）：去色系、零 hue-rotate、低饱和浅烟灰
+  （grayscale(0.78) + brightness(1.32) + 中性浅烟灰遮罩，目标中段饱和度 ≤18%、明度 ~24%）。
+- 跨期差异完全通过轮换系列底图画面本身（cube_lib / 专属实景图）体现，正片与封面视觉处理 100% 一致。
+- 固定品牌锚点：主标题/封面标题/核心强调锁定纯正橘黄（#F59B23）；
+  全局辅助色统一为拉丝钛银灰（#C8D0D8）+ 极克制雾钢蓝（#8FA8BC）；
   品牌魔方 Logo 保持标志性霓虹绿 #3EF09A。
-- 5 套编辑级暗调氛围主题（已永久移除玄绯暗红 crimson_bronze），按期目录名确定性挑选并自动避开前 n_avoid 期（默认 3 期），
-  保证相邻 4 期背景色、环境光晕、光尘与辅色绝不撞样，同一期重出完全一致。
-- 支持在 lines.json 中写 `"theme": "<id>"` 显式指定主题。
 """
-import hashlib
-import os
 
-THEMES = [
-    {
-        "id": "obsidian_amber",
-        "name": "黑曜熔金",
-        "bg": "#0C0D10",
-        "bg_deep": "#060709",
-        "accent": "#FFB347",
-        "accent_bright": "#FFE08A",
-        "accent_rgb": "255,179,71",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(255,155,35,0.16) 0%, rgba(255,179,71,0.05) 48%, rgba(12,13,16,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(8,9,12,0.84) 0px, rgba(10,11,14,0.56) 360px, rgba(12,12,14,0.44) 900px, rgba(10,11,14,0.48) 1280px, rgba(8,9,12,0.74) 1560px, rgba(6,7,9,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #06070A 0%, rgba(8,9,12,0.82) 20%, rgba(12,10,8,0.52) 38%, rgba(8,9,12,0.12) 54%, rgba(8,9,12,0) 64%, rgba(8,9,12,0.34) 74%, rgba(6,7,10,0.84) 84%, #040507 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(36,34,32,0.84), rgba(14,15,18,0.90))",
-        "bg_filter": "saturate(0.32) contrast(1.06) brightness(1.08)",
-        "cover_filter": "saturate(0.85) contrast(1.06) brightness(1.02)",
-        "mist_color": "#FFB347",
-        "seedance_cue": "obsidian dark charcoal background with warm amber and champagne gold rim lighting",
-        "ffmpeg_tint": "eq=contrast=1.06:brightness=-0.04:saturation=0.92",
-    },
-    {
-        "id": "abyss_cobalt",
-        "name": "深海钴蓝",
-        "bg": "#091528",
-        "bg_deep": "#050C18",
-        "accent": "#4DA8FF",
-        "accent_bright": "#9DD0FF",
-        "accent_rgb": "77,168,255",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(44,136,245,0.22) 0%, rgba(18,74,160,0.09) 48%, rgba(9,21,40,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(6,14,28,0.84) 0px, rgba(9,21,40,0.56) 360px, rgba(12,28,54,0.44) 900px, rgba(9,22,44,0.48) 1280px, rgba(6,15,30,0.74) 1560px, rgba(4,10,20,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #040A16 0%, rgba(6,16,32,0.82) 20%, rgba(10,26,52,0.52) 38%, rgba(6,16,32,0.12) 54%, rgba(6,16,32,0) 64%, rgba(6,16,32,0.34) 74%, rgba(4,10,22,0.84) 84%, #030914 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(18,34,58,0.84), rgba(8,16,30,0.90))",
-        "bg_filter": "hue-rotate(175deg) saturate(0.36) contrast(1.06) brightness(1.08)",
-        "cover_filter": "hue-rotate(175deg) saturate(0.95) contrast(1.08) brightness(1.02)",
-        "mist_color": "#4DA8FF",
-        "seedance_cue": "deep midnight cobalt blue cinematic atmosphere with cool glacial blue rim lights and warm orange accent sparks",
-        "ffmpeg_tint": "colorbalance=bs=0.10:bm=0.06:rs=-0.04,eq=contrast=1.06:brightness=-0.04:saturation=0.95",
-    },
-    {
-        "id": "emerald_slate",
-        "name": "墨玉深青",
-        "bg": "#081C1A",
-        "bg_deep": "#041110",
-        "accent": "#3FD4B2",
-        "accent_bright": "#93F0D9",
-        "accent_rgb": "63,212,178",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(36,184,152,0.20) 0%, rgba(14,94,82,0.09) 48%, rgba(8,28,26,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(5,18,17,0.84) 0px, rgba(8,28,26,0.56) 360px, rgba(10,36,33,0.44) 900px, rgba(8,30,27,0.48) 1280px, rgba(5,20,18,0.74) 1560px, rgba(4,13,12,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #040F0E 0%, rgba(6,22,20,0.82) 20%, rgba(9,32,29,0.52) 38%, rgba(6,22,20,0.12) 54%, rgba(6,22,20,0) 64%, rgba(6,22,20,0.34) 74%, rgba(4,15,14,0.84) 84%, #030D0C 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(16,44,40,0.84), rgba(7,20,18,0.90))",
-        "bg_filter": "hue-rotate(128deg) saturate(0.34) contrast(1.06) brightness(1.08)",
-        "cover_filter": "hue-rotate(128deg) saturate(0.92) contrast(1.06) brightness(1.02)",
-        "mist_color": "#3FD4B2",
-        "seedance_cue": "deep emerald slate and dark jade atmosphere with brushed teal metal reflections and warm orange focal highlights",
-        "ffmpeg_tint": "colorbalance=gs=0.08:bs=0.05:rs=-0.04,eq=contrast=1.06:brightness=-0.04:saturation=0.92",
-    },
-    {
-        "id": "indigo_velvet",
-        "name": "星夜靛紫",
-        "bg": "#120F28",
-        "bg_deep": "#090717",
-        "accent": "#A18BFF",
-        "accent_bright": "#D0C4FF",
-        "accent_rgb": "161,139,255",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(132,96,246,0.22) 0%, rgba(66,44,148,0.09) 48%, rgba(18,15,40,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(12,9,28,0.84) 0px, rgba(18,15,40,0.56) 360px, rgba(24,20,52,0.44) 900px, rgba(20,16,44,0.48) 1280px, rgba(13,10,30,0.74) 1560px, rgba(8,6,20,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #090716 0%, rgba(14,11,32,0.82) 20%, rgba(22,17,50,0.52) 38%, rgba(14,11,32,0.12) 54%, rgba(14,11,32,0) 64%, rgba(14,11,32,0.34) 74%, rgba(9,7,22,0.84) 84%, #070513 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(34,26,64,0.84), rgba(14,10,30,0.90))",
-        "bg_filter": "hue-rotate(225deg) saturate(0.36) contrast(1.06) brightness(1.08)",
-        "cover_filter": "hue-rotate(225deg) saturate(0.95) contrast(1.08) brightness(1.02)",
-        "mist_color": "#A18BFF",
-        "seedance_cue": "deep starlight indigo velvet shadows with subtle violet-silver metallic reflections and vivid orange accent lighting",
-        "ffmpeg_tint": "colorbalance=bs=0.08:rs=0.04:gs=-0.03,eq=contrast=1.06:brightness=-0.04:saturation=0.94",
-    },
-    {
-        "id": "graphite_teal",
-        "name": "钛灰烟蓝",
-        "bg": "#121C24",
-        "bg_deep": "#0A1016",
-        "accent": "#6CCAD8",
-        "accent_bright": "#B6EBF2",
-        "accent_rgb": "108,202,216",
-        "aura": "radial-gradient(ellipse 84% 62% at 50% 45%, rgba(86,182,204,0.20) 0%, rgba(42,96,112,0.09) 48%, rgba(18,28,36,0) 80%)",
-        "shade": "linear-gradient(180deg, rgba(11,18,24,0.84) 0px, rgba(18,28,36,0.56) 360px, rgba(22,36,46,0.44) 900px, rgba(18,30,38,0.48) 1280px, rgba(12,20,27,0.74) 1560px, rgba(8,13,18,0.88) 1920px)",
-        "cover_shade": "linear-gradient(180deg, #080E12 0%, rgba(13,21,27,0.82) 20%, rgba(20,33,42,0.52) 38%, rgba(13,21,27,0.12) 54%, rgba(13,21,27,0) 64%, rgba(13,21,27,0.34) 74%, rgba(8,14,18,0.84) 84%, #070C10 94%)",
-        "card_bg": "linear-gradient(155deg, rgba(28,42,52,0.84), rgba(12,20,26,0.90))",
-        "bg_filter": "hue-rotate(155deg) saturate(0.30) contrast(1.06) brightness(1.10)",
-        "cover_filter": "hue-rotate(155deg) saturate(0.88) contrast(1.08) brightness(1.04)",
-        "mist_color": "#6CCAD8",
-        "seedance_cue": "cool graphite steel and smoky slate-teal industrial cinema lighting with warm tangerine accent highlights",
-        "ffmpeg_tint": "colorbalance=bs=0.05:gs=0.04:rs=-0.02,eq=contrast=1.06:brightness=-0.03:saturation=0.88",
-    },
-]
+SMOKY_EDITORIAL = {
+    "id": "smoky_editorial",
+    "name": "浅烟雾灰",
+    "bg": "#222427",
+    "bg_deep": "#181A1D",
+    "accent": "#8FA8BC",
+    "accent_bright": "#C8D0D8",
+    "accent_rgb": "143,168,188",
+    "aura": "radial-gradient(ellipse 85% 65% at 50% 45%, rgba(232,235,240,0.09) 0%, rgba(180,186,194,0.03) 50%, rgba(34,36,39,0) 82%)",
+    "shade": "linear-gradient(180deg, rgba(24,25,27,0.72) 0px, rgba(34,35,38,0.44) 360px, rgba(42,43,46,0.34) 900px, rgba(38,39,42,0.38) 1280px, rgba(26,27,30,0.62) 1560px, rgba(20,21,24,0.78) 1920px)",
+    "cover_shade": "linear-gradient(180deg, #18191C 0%, rgba(28,30,33,0.74) 20%, rgba(38,40,43,0.44) 38%, rgba(34,36,39,0.12) 54%, rgba(34,36,39,0) 64%, rgba(28,30,33,0.30) 74%, rgba(22,23,26,0.76) 84%, #16171A 94%)",
+    "card_bg": "linear-gradient(155deg, rgba(52,54,58,0.78), rgba(30,32,35,0.86))",
+    "bg_filter": "grayscale(0.78) saturate(0.24) brightness(1.32) contrast(0.92)",
+    "cover_filter": "grayscale(0.75) saturate(0.28) brightness(1.26) contrast(0.94)",
+    "mist_color": "#C8D0D8",
+    "seedance_cue": "muted smoky slate-gray editorial atmosphere with ultra-low saturation, soft architectural daylight haze, brushed titanium silver and subtle tangerine orange focal highlights",
+    "ffmpeg_tint": "eq=contrast=0.96:brightness=0.04:saturation=0.22",
+}
+
+THEMES = [SMOKY_EDITORIAL]
 
 # 全局统一高吸睛纯正橘黄色标题色系（信息流辨识锚点，严禁浅黄/深橘双色分裂）
 TITLE_ORANGE = "#F59B23"
@@ -119,45 +46,9 @@ def by_id(theme_id: str):
     return None
 
 
-def _rank(ep_name: str):
-    return sorted(
-        THEMES,
-        key=lambda t: hashlib.sha1(f"theme:{ep_name}:{t['id']}".encode("utf-8")).hexdigest(),
-    )
-
-
-def _resolve_history(ep_dir: str, n_avoid: int = 3):
-    ep_dir = os.path.abspath(ep_dir).rstrip(os.sep)
-    name = os.path.basename(ep_dir)
-    parent = os.path.dirname(ep_dir)
-    siblings = []
-    if parent and os.path.isdir(parent):
-        siblings = sorted(
-            x
-            for x in os.listdir(parent)
-            if x < name
-            and not x.startswith(("_", "."))
-            and os.path.isdir(os.path.join(parent, x))
-        )
-    recent_ids = []
-    for sib in siblings:
-        ranked = _rank(sib)
-        avoid = set(recent_ids[-n_avoid:]) if n_avoid > 0 else set()
-        chosen = next((t for t in ranked if t["id"] not in avoid), ranked[0])
-        recent_ids.append(chosen["id"])
-    return name, (recent_ids[-n_avoid:] if n_avoid > 0 else [])
-
-
 def pick_theme(ep_dir: str, n_avoid: int = 3, override_id: str | None = None) -> dict:
-    """为当前期挑选视觉主题（支持 lines.json -> theme 显式指定；否则确定性避重轮换）。"""
-    hit = by_id(override_id) if override_id else None
-    if hit:
-        chosen = hit
-    else:
-        name, avoid_list = _resolve_history(ep_dir, n_avoid=n_avoid)
-        avoid = set(avoid_list)
-        ranked = _rank(name)
-        chosen = dict(next((t for t in ranked if t["id"] not in avoid), ranked[0]))
+    """全管线统一返回低饱和浅烟灰编辑主题（保持与历史调用签名 100% 兼容）。"""
+    chosen = dict(SMOKY_EDITORIAL)
     chosen["title_orange"] = TITLE_ORANGE
     chosen["title_orange_bright"] = TITLE_ORANGE_BRIGHT
     chosen["title_orange_deep"] = TITLE_ORANGE_DEEP
