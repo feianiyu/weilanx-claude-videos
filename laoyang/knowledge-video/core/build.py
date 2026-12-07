@@ -687,8 +687,10 @@ json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
 chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
 open("build/chars.txt", "w").write(chars)
-subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC.ttf", "--text-file=build/chars.txt",
+subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
                 "--output-file=build/font.ttf", "--layout-features=*"], check=True)
+subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Bold.ttf", "--text-file=build/chars.txt",
+                "--output-file=build/font_b.ttf", "--layout-features=*"], check=True)
 
 dj = json.dumps(data, ensure_ascii=False)
 for m in set(re.findall(r"__IMG:([\w.]+)__", tpl)):
