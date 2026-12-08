@@ -20,24 +20,56 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ROOT = Path("/Users/yangfan/laoyang-render")
-PY = str(ROOT / ".venv/bin/python")
-CORE = ROOT / "repo/laoyang/knowledge-video/core"
-EPS_DIR = ROOT / "repo/laoyang/knowledge-video/episodes"
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_DEFAULT_REPO = (
+    _SCRIPT_DIR.parent.parent
+    if (_SCRIPT_DIR.parent / "knowledge-video/core").exists()
+    else Path("/Users/yangfan/laoyang-render/repo")
+)
+REPO_ROOT = Path(os.environ.get("LAOYANG_REPO", str(_DEFAULT_REPO))).resolve()
+ROOT = Path(
+    os.environ.get(
+        "LAOYANG_ROOT",
+        str(REPO_ROOT.parent if (REPO_ROOT.parent / "待审").exists() else REPO_ROOT),
+    )
+).resolve()
+_MAC_VENV_PY = ROOT / ".venv/bin/python"
+PY = os.environ.get("LAOYANG_PYTHON") or (str(_MAC_VENV_PY) if _MAC_VENV_PY.exists() else sys.executable)
+CORE = REPO_ROOT / "laoyang/knowledge-video/core"
+EPS_DIR = REPO_ROOT / "laoyang/knowledge-video/episodes"
 PHOTO_LIB = CORE / "assets/photo_lib"
-OUTBOX_ROOT = ROOT / "待审"
+OUTBOX_ROOT = Path(
+    os.environ.get(
+        "LAOYANG_OUTBOX",
+        str(ROOT / "待审" if (ROOT / "待审").exists() else REPO_ROOT / "outbox"),
+    )
+).resolve()
 
 DRIVE_READY_ID = "1wfnJYTsQAWXSgrpFKxvbpDI1Cx1p5Vsl"      # 03_待发布
 DRIVE_DONE_ID = "1CG0f9QltDWCZqV97RwQXkfrXezU70PmH"       # 03_已完成
 DRIVE_RCLONE_READY = "gdrive:老杨魔方视频工厂/03_待发布"
 
-PROXY_ENV = {
-    "LY_WHISPER_PY": "/Users/yangfan/mlx-whisper-env/bin/python",
-    "LY_WHISPER_MODEL": "mlx-community/whisper-small-mlx",
-    "HTTP_PROXY": "http://127.0.0.1:7897",
-    "HTTPS_PROXY": "http://127.0.0.1:7897",
-    "NO_PROXY": "127.0.0.1,localhost",
-}
+
+def build_runtime_env() -> dict[str, str]:
+    """跨平台环境变量构造：macOS 本机保留代理与 mlx-whisper；Linux/云端容器直连并自动加载 .env/config.env。"""
+    env = dict(os.environ)
+    for cfg in (REPO_ROOT / ".env", ROOT / "config.env", REPO_ROOT / "config.env"):
+        if cfg.exists():
+            for line in cfg.read_text(encoding="utf-8").splitlines():
+                s = line.strip()
+                if not s or s.startswith("#") or "=" not in s:
+                    continue
+                k, v = s.split("=", 1)
+                env.setdefault(k.strip(), v.strip().strip("\"'"))
+    if sys.platform == "darwin":
+        mac_whisper = Path("/Users/yangfan/mlx-whisper-env/bin/python")
+        if mac_whisper.exists():
+            env.setdefault("LY_WHISPER_PY", str(mac_whisper))
+            env.setdefault("LY_WHISPER_MODEL", "mlx-community/whisper-small-mlx")
+        env.setdefault("HTTP_PROXY", "http://127.0.0.1:7897")
+        env.setdefault("HTTPS_PROXY", "http://127.0.0.1:7897")
+        env.setdefault("NO_PROXY", "127.0.0.1,localhost")
+    return env
 
 # Track B Canvas 组件（编译进 scenes.js）
 CANVAS_KINDS = {
@@ -122,8 +154,9 @@ def fetch_pixabay_photo(query: str, dest: Path) -> bool:
     if not key:
         return False
     url = f"https://pixabay.com/api/?key={key}&q={urllib.parse.quote(query)}&image_type=photo&orientation=horizontal&per_page=5&safesearch=true"
-    proxy = urllib.request.ProxyHandler({"http": "http://127.0.0.1:7897", "https": "http://127.0.0.1:7897"})
-    opener = urllib.request.build_opener(proxy)
+    rt_env = build_runtime_env()
+    px = rt_env.get("HTTPS_PROXY") or rt_env.get("HTTP_PROXY")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": px, "https": px})) if px else urllib.request.build_opener()
     try:
         with opener.open(url, timeout=15) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -809,7 +842,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("brief", help="极简分镜 JSON 文件路径")
     ap.add_argument("--compile-only", action="store_true", help="仅编译并预检，不配音不渲染")
-    ap.add_argument("--no-upload", action="store_true", help="仅渲染至本地 待审/，不上传云盘")
+    ap.add_argument("--no-upload", action="store_true", help="仅渲染至本地输出目录，不上传云盘")
+    ap.add_argument("--outbox", default="", help="自定义成片输出目录（默认 Mac: 待审/，Linux: <repo>/outbox/）")
+    ap.add_argument("--jobs", type=int, default=0, help="并行渲染进程数（默认 Mac=8，Linux 按 CPU 核数自适应 2–8）")
     args = ap.parse_args()
 
     brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
@@ -821,11 +856,17 @@ def main():
         sys.exit(2)
 
     ep_dir = compile_episode(brief)
-    node_bin = shutil.which("node") or str(ROOT / ".venv/lib/python3.13/site-packages/playwright/driver/node")
-    chk = subprocess.run([node_bin, "--check", str(ep_dir / "scenes.js")], capture_output=True, text=True)
-    if chk.returncode != 0:
-        print("JS_SYNTAX_ERROR:", chk.stderr)
-        sys.exit(2)
+    node_bin = shutil.which("node")
+    if not node_bin:
+        for cand in Path(PY).resolve().parent.parent.glob("lib/python*/site-packages/playwright/driver/node"):
+            if cand.exists():
+                node_bin = str(cand)
+                break
+    if node_bin:
+        chk = subprocess.run([node_bin, "--check", str(ep_dir / "scenes.js")], capture_output=True, text=True)
+        if chk.returncode != 0:
+            print("JS_SYNTAX_ERROR:", chk.stderr)
+            sys.exit(2)
 
     if is_observatory_brief(brief):
         print(f"COMPILED_OK | track=observatory_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
@@ -838,9 +879,11 @@ def main():
     if args.compile_only:
         return
 
-    env = dict(os.environ, **PROXY_ENV)
+    env = build_runtime_env()
+    jobs = args.jobs or int(env.get("LAOYANG_JOBS") or (8 if sys.platform == "darwin" else min(8, max(2, os.cpu_count() or 2))))
     (ep_dir / "build").mkdir(exist_ok=True)
-    out_dir = OUTBOX_ROOT / brief["slug"]
+    outbox_base = Path(args.outbox).resolve() if args.outbox else OUTBOX_ROOT
+    out_dir = outbox_base / brief["slug"]
     out_dir.mkdir(parents=True, exist_ok=True)
     mp4_name = f"老杨魔方_{re.sub(r'[：:？?！!\\s/]+', '', brief['series_title'])}.mp4"
 
@@ -849,7 +892,7 @@ def main():
         pace_out = run_step([PY, str(CORE / "pace.py"), str(ep_dir), "--fresh"], log_f, env, "2. PACE")
         build_out = run_step([PY, str(CORE / "build.py"), str(ep_dir)], log_f, env, "3. BUILD")
         qc_out = run_step([PY, str(CORE / "qc.py"), str(ep_dir), "--liveness", "--strict-liveness"], log_f, env, "4. STRICT QC")
-        run_step([PY, str(CORE / "render.py"), str(ep_dir), "final", "--jobs", "8"], log_f, env, "5. RENDER")
+        run_step([PY, str(CORE / "render.py"), str(ep_dir), "final", "--jobs", str(jobs)], log_f, env, "5. RENDER")
         run_step([PY, str(CORE / "cover.py"), str(ep_dir)], log_f, env, "6. COVER")
 
         raw_mp4 = sorted((ep_dir / "out").glob("*.mp4"))[0]
