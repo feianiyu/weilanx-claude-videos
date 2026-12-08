@@ -28,10 +28,125 @@ CUBE = D.get("style") == "deep" and C.get("look", "cube") == "cube"
 from _cube_lib import pick_cover as cube_pick, item_path as cube_path
 from _themes import pick_theme
 
-TH = pick_theme(EP, n_avoid=3, override_id=C.get("theme") or D.get("theme"))
-print(f"封面主题：{TH['id']}（{TH['name']}，背景 {TH['bg']} · 辅色 {TH['accent']} · 标题橘黄 {TH['title_orange']}）")
+DOSSIER = D.get("layout") == "dossier_v1"
+OBSERVATORY = D.get("layout") == "observatory_v1" or C.get("look") == "observatory"
+DP = None
+if DOSSIER:
+    import dossier_presets as _dp
+    _cover_override = dict(D, preset=C["preset"]) if C.get("preset") else D
+    DP = _dp.pick_dossier_preset(EP, _cover_override, n_avoid=3)
+    print(f"封面档案套件：{DP['id']}（{DP['name']} · 背景 {DP['bg']} · 主色 {DP['accent']} · 辅色 {DP['accent2']} · {'浅纸印刷风' if DP.get('light') else '暗调'}）")
 
-if CUBE:
+TH = pick_theme(EP, n_avoid=3, override_id=C.get("theme") or D.get("theme"))
+if OBSERVATORY:
+    print("封面模式：Observatory Track v1（深渊蓝黑光学点阵 · 切伦科夫冰蓝 × 珊瑚橙）")
+elif not DOSSIER:
+    print(f"封面主题：{TH['id']}（{TH['name']}，背景 {TH['bg']} · 辅色 {TH['accent']} · 标题橘黄 {TH['title_orange']}）")
+
+if OBSERVATORY:
+    _obs_lines = re.split(r"<br\s*/?>", C["title"])
+    _obs_cls = ["obs-l1", "obs-l2", "obs-l3"]
+    _obs_tt_html = "<br>".join(f'<span class="{_obs_cls[min(i, 2)]}">{ln}</span>' for i, ln in enumerate(_obs_lines))
+    h = f"""<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{{font-family:NSC;src:url(file://{CORE}/assets/NotoSansSC.ttf) format("truetype");font-weight:100 900}}
+:root{{--tfs:176px;--efs:40px;--sfs:36px;--o:#F59B23;--cyan:#38D9FF;--coral:#FF7854;--ink:#fff}}
+*{{margin:0;padding:0;box-sizing:border-box}}
+body{{width:1080px;height:1920px;overflow:hidden;position:relative;background:#071219;font-family:NSC,sans-serif;color:#fff}}
+.bg-rad{{position:absolute;inset:0;background:radial-gradient(ellipse 92% 72% at 50% 56%,#0E2A3B 0%,#071219 58%,#040A0F 100%)}}
+#obs-cov{{position:absolute;inset:0;width:1080px;height:1920px;display:block}}
+.hud{{position:absolute;left:60px;right:60px;top:292px;display:flex;align-items:center;justify-content:space-between;font-size:28px;font-weight:800;letter-spacing:3px;z-index:10}}
+.chip{{display:flex;align-items:center;gap:16px;color:rgba(255,255,255,.94)}}
+.chip i{{width:5px;height:28px;background:var(--o);box-shadow:0 0 12px rgba(255,140,26,.65)}}
+.ep{{display:flex;align-items:center;gap:14px;color:var(--cyan);font-family:"SF Mono","Menlo",monospace}}
+.ep i{{width:72px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan))}}
+.col{{position:absolute;left:60px;right:60px;top:376px;display:flex;flex-direction:column;align-items:flex-start;gap:24px;z-index:10}}
+.t{{font-size:var(--tfs);font-weight:900;line-height:1.08;white-space:nowrap;color:#F59B23;text-shadow:0 8px 26px rgba(0,0,0,.78),0 0 28px rgba(245,155,35,.28)}}
+.obs-l1,.obs-l2,.obs-l3{{color:#F59B23}}
+.en{{font-size:var(--efs);font-weight:800;color:rgba(232,238,248,.94);letter-spacing:2px;white-space:nowrap;text-shadow:0 3px 12px rgba(0,0,0,.88)}}
+.low{{position:absolute;left:60px;right:60px;top:1372px;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:18px;z-index:10}}
+.s{{font-size:var(--sfs);font-weight:900;color:#fff;line-height:1.55;letter-spacing:1px;white-space:nowrap;text-shadow:0 3px 16px rgba(0,0,0,.95),0 0 30px rgba(0,0,0,.8)}}
+.pill{{display:inline-flex;align-items:baseline;gap:16px;white-space:nowrap;flex-shrink:0;background:#F59B23;color:#140B03;border-radius:60px;padding:16px 40px 16px 38px;box-shadow:0 0 28px rgba(245,155,35,.38)}}
+.pill b{{font-size:44px;font-weight:900}}.pill span{{font-size:30px;font-weight:900;letter-spacing:2px}}
+.lock{{position:absolute;left:0;right:0;top:1566px;display:flex;justify-content:center;align-items:center;gap:20px;z-index:10}}
+.lock .bar{{width:4px;height:48px;background:var(--o)}}.lock .nm{{font-size:40px;font-weight:900;letter-spacing:6px;color:#fff}}
+.lock .sb{{font-size:24px;font-weight:700;color:rgba(255,255,255,.74);letter-spacing:4px}}
+</style></head><body>
+<div class="bg-rad"></div>
+<canvas id="obs-cov" width="1080" height="1920"></canvas>
+<div class="hud"><div class="chip"><i></i>{C.get("chip", "老杨魔方 · 老杨读研报")}</div><div class="ep"><i></i>LAOYANG RESEARCH</div></div>
+<div class="col"><div class="t" id="tt">{_obs_tt_html}</div><div class="en" id="en">{C.get("en", "")}</div></div>
+<div class="low"><div class="s" id="ss">{C.get("sub", "")}</div><div class="pill" id="pill"><b>{tag}</b><span>{tag2}</span></div></div>
+<div class="lock"><svg width="76" height="76" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg><span class="bar"></span><span class="nm">老杨魔方</span><span class="sb">企业经营观察</span></div>
+<script>
+(function(){{
+  const c = document.getElementById('obs-cov'), g = c.getContext('2d');
+  const cx = 560, cy = 1135, yaw = 0.62, pitch = 0.44;
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  function proj(gx, gy, gz) {{
+    const s = 92;
+    const x1 = gx*s*cosY - gz*s*sinY, z1 = gx*s*sinY + gz*s*cosY;
+    const y2 = gy*s*cosP - z1*sinP, z2 = gy*s*sinP + z1*cosP;
+    const k = 1080 / (1080 + z2);
+    return {{ x: cx + x1*k, y: cy + y2*k, z: z2, k }};
+  }}
+  // 极淡深渊星尘粒子
+  let sd = 42019;
+  const rnd = () => {{ sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }};
+  for (let i = 0; i < 120; i++) {{
+    const px = rnd() * 1080, py = rnd() * 1920, r = 1 + rnd() * 2.4;
+    const isCoral = rnd() < 0.18;
+    g.fillStyle = isCoral ? `rgba(255,120,84,${{(0.16 + rnd()*0.35).toFixed(2)}})` : `rgba(56,217,255,${{(0.15 + rnd()*0.38).toFixed(2)}})`;
+    g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+  }}
+  // 3D 光学传感器竖向丝线
+  g.strokeStyle = 'rgba(56,217,255,0.16)'; g.lineWidth = 1.3;
+  for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) {{
+    const a = proj(gx, -2, gz), b = proj(gx, 2, gz);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }}
+  // 珊瑚橙 + 冰蓝体积辉光
+  const sh1 = proj(-0.6, -0.2, 0.4), sh2 = proj(0.9, 0.5, -0.4);
+  [[sh1, '255,120,84', 240, 0.34], [sh2, '56,217,255', 220, 0.26]].forEach(([p, rgb, rad, a]) => {{
+    const gr = g.createRadialGradient(p.x, p.y, 8, p.x, p.y, rad);
+    gr.addColorStop(0, `rgba(${{rgb}},${{a}})`); gr.addColorStop(1, `rgba(${{rgb}},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rad, 0, Math.PI * 2); g.fill();
+  }});
+  // 125 颗 3D 发光点阵
+  const pts = [];
+  for (let gx = -2; gx <= 2; gx++) for (let gy = -2; gy <= 2; gy++) for (let gz = -2; gz <= 2; gz++) {{
+    const p = proj(gx, gy, gz);
+    const d1 = Math.hypot(gx + 0.6, gy + 0.2, gz - 0.4);
+    const d2 = Math.hypot(gx - 0.9, gy - 0.5, gz + 0.4);
+    pts.push({{ ...p, e1: Math.exp(-d1*d1/1.8), e2: Math.exp(-d2*d2/2.0) }});
+  }}
+  pts.sort((a, b) => b.z - a.z);
+  for (const pt of pts) {{
+    if (pt.e1 > 0.22) {{
+      const gr = g.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 26 * pt.k);
+      gr.addColorStop(0, `rgba(255,120,84,${{(0.95*pt.e1).toFixed(2)}})`);
+      gr.addColorStop(0.4, `rgba(255,209,102,${{(0.45*pt.e1).toFixed(2)}})`);
+      gr.addColorStop(1, 'rgba(255,120,84,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(pt.x, pt.y, 26 * pt.k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFF5EE'; g.beginPath(); g.arc(pt.x, pt.y, 3.8 * pt.k, 0, Math.PI * 2); g.fill();
+    }} else if (pt.e2 > 0.25) {{
+      const gr = g.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 22 * pt.k);
+      gr.addColorStop(0, `rgba(56,217,255,${{(0.90*pt.e2).toFixed(2)}})`);
+      gr.addColorStop(1, 'rgba(56,217,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(pt.x, pt.y, 22 * pt.k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#F0F6FA'; g.beginPath(); g.arc(pt.x, pt.y, 3.2 * pt.k, 0, Math.PI * 2); g.fill();
+    }} else {{
+      g.fillStyle = 'rgba(56,217,255,0.52)';
+      g.beginPath(); g.arc(pt.x, pt.y, 2.8 * pt.k, 0, Math.PI * 2); g.fill();
+    }}
+  }}
+  // 细线靶心环
+  g.strokeStyle = 'rgba(255,120,84,0.48)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(sh1.x, sh1.y, 88, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(56,217,255,0.28)'; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(sh1.x, sh1.y, 148, 0, Math.PI * 2); g.stroke();
+}})();
+</script></body></html>"""
+elif CUBE:
     it = cube_pick(EP, n_avoid=3, override_id=C.get("bg"))
     print(f"封面底图：钛金魔方 {it['id']}（{it['desc']}）")
     h = (open(f"{CORE}/cover_cube.html", encoding="utf-8").read().replace("__BG__", "file://" + cube_path(it))
@@ -39,11 +154,49 @@ if CUBE:
 else:
     bgf = D.get("bg") or (D["bgs"][0]["file"] if D.get("bgs") else "assets/bg.jpg")
     h = open(f"{CORE}/cover.html", encoding="utf-8").read().replace("__BG__", "file://" + os.path.abspath(bgf))
-h = (h.replace("__BG_COLOR__", TH["bg"]).replace("__ACCENT__", TH["accent"]).replace("__ACCENT_RGB__", TH["accent_rgb"])
-      .replace("__AURA__", TH["aura"]).replace("__COVER_SHADE__", TH["cover_shade"]).replace("__COVER_FILTER__", TH["cover_filter"]))
-h = h.replace("__FONT__", f"file://{CORE}/assets/NotoSansSC.ttf")
-h = (h.replace("__CHIP__", C.get("chip", "老杨魔方 · 企业经营观察")).replace("__TT__", C["title"]).replace("__EN__", C.get("en", ""))
-     .replace("__SS__", C.get("sub", "")).replace("__TAG__", tag).replace("__TAG2__", tag2))
+if not OBSERVATORY:
+    h = (h.replace("__BG_COLOR__", DP["bg"] if DP else TH["bg"])
+          .replace("__ACCENT__", DP["accent2"] if DP else TH["accent"])
+          .replace("__ACCENT_RGB__", DP["accent2_rgb"] if DP else TH["accent_rgb"])
+          .replace("__AURA__", TH["aura"]).replace("__COVER_SHADE__", TH["cover_shade"]).replace("__COVER_FILTER__", TH["cover_filter"]))
+    h = h.replace("__FONT__", f"file://{CORE}/assets/NotoSansSC.ttf")
+    h = (h.replace("__CHIP__", C.get("chip", "老杨魔方 · 企业经营观察")).replace("__TT__", C["title"]).replace("__EN__", C.get("en", ""))
+         .replace("__SS__", C.get("sub", "")).replace("__TAG__", tag).replace("__TAG2__", tag2))
+
+if DP:
+    if DP.get("light"):
+        _ds_cover_css = f"""<style>
+:root{{--o:{DP['accent']};--g:{DP['accent']};--bg:{DP['bg']};--accent:{DP['accent2']};--accent-rgb:{DP['accent2_rgb']}}}
+body{{background:{DP['bg']}!important;color:{DP['ink']}!important}}
+.bg{{opacity:.14!important;filter:sepia(.32) contrast(.86) brightness(1.12)!important}}
+.aura{{background:radial-gradient(ellipse 80% 56% at 24% 28%,rgba({DP['accent_rgb']},.11),transparent 62%),radial-gradient(ellipse 76% 56% at 80% 76%,rgba({DP['accent2_rgb']},.10),transparent 62%)!important;mix-blend-mode:multiply!important}}
+.sh{{background:linear-gradient(180deg,rgba({DP['bg_rgb']},.88) 0%,rgba({DP['bg_rgb']},.58) 44%,rgba({DP['bg_rgb']},.82) 78%,{DP['bg']} 96%)!important}}
+.grain{{opacity:.045!important;mix-blend-mode:multiply!important}}
+.fr{{border-color:rgba({DP['accent_rgb']},.68)!important}}
+.chip{{color:{DP['ink']}!important}}.chip i{{background:{DP['accent']}!important;box-shadow:none!important}}
+.ep{{color:{DP['accent2']}!important}}.ep i{{background:linear-gradient(90deg,transparent,{DP['accent2']})!important}}
+.t{{color:{DP['accent']}!important;text-shadow:0 2px 0 rgba(255,255,255,.72)!important}}
+.en{{color:{DP['accent2']}!important;text-shadow:none!important}}
+.s{{color:{DP['ink']}!important;text-shadow:0 1px 0 rgba(255,255,255,.75)!important}}
+.pill{{background:{DP['accent']}!important;color:#FAF7F0!important;box-shadow:0 8px 24px rgba({DP['accent_rgb']},.28)!important}}
+.lock .bar{{background:{DP['accent']}!important}}.lock .nm{{color:{DP['ink']}!important}}.lock .sb{{color:{DP['ink2']}!important}}
+</style>"""
+    else:
+        _ds_cover_css = f"""<style>
+:root{{--o:{DP['accent']};--g:{DP['accent']};--bg:{DP['bg']};--accent:{DP['accent2']};--accent-rgb:{DP['accent2_rgb']}}}
+body{{background:{DP['bg']}!important;color:{DP['ink']}!important}}
+.aura{{background:radial-gradient(ellipse 82% 58% at 50% 42%,rgba({DP['accent_rgb']},.16) 0%,rgba({DP['accent2_rgb']},.09) 52%,transparent 82%)!important;mix-blend-mode:screen!important}}
+.sh{{background:linear-gradient(180deg,{DP['bg']} 0%,rgba({DP['bg_rgb']},.78) 20%,rgba({DP['bg_rgb']},.46) 40%,rgba({DP['bg_rgb']},.18) 56%,rgba({DP['bg_rgb']},.42) 74%,rgba({DP['bg_rgb']},.84) 86%,{DP['bg']} 96%)!important}}
+.fr{{border-color:rgba({DP['accent2_rgb']},.82)!important}}
+.chip{{color:{DP['ink']}!important}}.chip i{{background:{DP['accent']}!important;box-shadow:0 0 12px rgba({DP['accent_rgb']},.65)!important}}
+.ep{{color:{DP['accent2']}!important}}.ep i{{background:linear-gradient(90deg,transparent,{DP['accent2']})!important}}
+.t{{color:{DP['accent']}!important;text-shadow:0 8px 26px rgba(0,0,0,.78),0 0 28px rgba({DP['accent_rgb']},.30)!important}}
+.en{{color:{DP['ink2']}!important}}
+.s{{color:{DP['ink']}!important}}
+.pill{{background:{DP['accent']}!important;color:#0E0F12!important;box-shadow:0 0 28px rgba({DP['accent_rgb']},.38)!important}}
+.lock .bar{{background:{DP['accent']}!important}}
+</style>"""
+    h = h.replace("</head>", _ds_cover_css + "</head>")
 open("build/cover.html", "w", encoding="utf-8").write(h)
 async def main():
     async with async_playwright() as p:
@@ -60,7 +213,7 @@ async def main():
           const [l,r,h]=box();return [f,Math.round(l),Math.round(r),Math.round(h)]})"""
         # 机械魔方版：标题压在上方暗部（≤600px 高），摘要和期号药丸并排在魔方下方，摘要右边界让出药丸（按药丸宽度算，不按它当前位置——长摘要会把药丸挤出画面）
         # 机械魔方版：期号药丸在上、摘要在下，摘要可用满宽（并排时长摘要会把药丸挤出画面）
-        for args in ((["tt", "--tfs", 176, 110, 600], ["en", "--efs", 40, 26, 0], ["ss", "--sfs", 36, 26, 0]) if CUBE else
+        for args in ((["tt", "--tfs", 176, 110, 600], ["en", "--efs", 40, 26, 0], ["ss", "--sfs", 36, 26, 0]) if (CUBE or OBSERVATORY) else
                      (["tt", "--tfs", 210, 110, 760], ["en", "--efs", 44, 28, 0], ["ss", "--sfs", 42, 32, 0])):
             if args[0] == "en" and not C.get("en"): continue
             if args[0] == "ss" and not C.get("sub"): continue

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老杨魔方 · __T1__</title>
+<style>
+/* =====================================================================
+   老杨魔方 · Observatory Track v1 极地光学观测轨 (1080×1920)
+   100% 纯代码深渊蓝黑光学舞台 · 零实景图 · 零卡片边框 · 高留白
+   ===================================================================== */
+@font-face{font-family:"NSC";src:url(__FONT__) format("truetype");font-weight:800 900}
+@font-face{font-family:"NSC";src:url(font_b.ttf) format("truetype");font-weight:100 700}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --obs-bg:#071219;
+  --obs-bg2:#0A1B26;
+  --obs-cyan:#38D9FF;
+  --obs-cyan-rgb:56,217,255;
+  --obs-coral:#FF7854;
+  --obs-coral-rgb:255,120,84;
+  --obs-ink:#F0F6FA;
+  --obs-ink-rgb:240,246,250;
+  --obs-muted:#7FA3B8;
+  --mono:"SF Mono","Menlo","JetBrains Mono","Consolas",ui-monospace,monospace;
+  --sans:"NSC",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+html,body{background:var(--obs-bg);height:100%;overflow:hidden;font-family:var(--sans);color:var(--obs-ink)}
+#wrap{position:absolute;left:50%;top:0;transform-origin:top center}
+#v{
+  position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(ellipse 90% 72% at 50% 42%,#0C2230 0%,#071219 56%,#040A0F 100%);
+  color:var(--obs-ink);
+}
+
+/* 主舞台（qc.py --liveness 检测 #anim-stage） */
+#anim-stage{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden}
+#obs-ambient{position:absolute;inset:0;width:1080px;height:1920px;display:block;pointer-events:none;z-index:1}
+#obs-stage{position:absolute;inset:0;width:1080px;height:1920px;display:block;pointer-events:none;z-index:2}
+
+/* 顶部极简无边框遥测眉标（含老杨魔方 Logo） */
+#obs-bar{
+  position:absolute;left:64px;right:64px;top:72px;height:44px;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:0.10em;
+  color:rgba(var(--obs-ink-rgb),0.56);text-transform:uppercase;
+}
+#obs-bar .left{display:flex;align-items:center;gap:12px;min-width:0;white-space:nowrap}
+#obs-bar .brand-logo{display:inline-flex;align-items:center;gap:10px;flex:none}
+#obs-bar .brand-logo svg{display:block;flex:none;filter:drop-shadow(0 0 10px rgba(var(--obs-cyan-rgb),0.35))}
+#obs-bar .brand-name{color:var(--obs-ink);font-family:var(--sans);font-size:24px;font-weight:900;letter-spacing:0.06em}
+#obs-bar .col{color:rgba(var(--obs-ink-rgb),0.78);font-family:var(--sans);font-size:20px;font-weight:800;letter-spacing:0.05em}
+#obs-bar .sep{color:rgba(var(--obs-cyan-rgb),0.38)}
+#obs-bar .ep{color:var(--obs-cyan)}
+#obs-bar .tc{font-variant-numeric:tabular-nums;color:rgba(var(--obs-ink-rgb),0.46);font-size:19px;letter-spacing:0.08em}
+
+/* 老杨魔方声波条（魔方徽标 + 实时音频麦克风波动） */
+#obs-voice{
+  position:absolute;left:0;width:1080px;top:1404px;height:64px;z-index:28;
+  display:flex;justify-content:center;align-items:center;gap:18px;pointer-events:none;
+}
+#obs-av{
+  width:60px;height:60px;border-radius:50%;flex:none;
+  background:rgba(10,27,38,0.86);
+  border:1.5px solid rgba(var(--obs-cyan-rgb),0.46);
+  box-shadow:0 0 18px rgba(var(--obs-cyan-rgb),0.22),inset 0 0 12px rgba(var(--obs-cyan-rgb),0.12);
+  display:flex;align-items:center;justify-content:center;
+}
+#obs-voice-r{display:flex;flex-direction:column;justify-content:center;gap:4px}
+#wave{display:flex;gap:5px;align-items:center;height:38px}
+#wave i{
+  display:block;width:5px;height:5px;border-radius:3px;
+  background:linear-gradient(180deg,var(--obs-coral),var(--obs-cyan));
+  box-shadow:0 0 8px rgba(var(--obs-coral-rgb),0.45);
+}
+#obs-who{
+  font-family:var(--sans);font-size:18px;font-weight:800;letter-spacing:0.14em;
+  color:rgba(var(--obs-ink-rgb),0.74);line-height:1;
+}
+
+/* 悬浮关键词高亮极简字幕（无底框 · 4-8字意群 · 严格落入 y:1450..1640 安全区） */
+#sub{
+  position:absolute;left:80px;width:920px;top:1508px;z-index:30;
+  text-align:center;font-weight:900;line-height:1.28;color:var(--obs-ink);
+  letter-spacing:0.04em;white-space:nowrap;overflow:hidden;
+  text-shadow:0 2px 18px rgba(4,10,15,0.96),0 0 8px rgba(4,10,15,0.92);
+}
+#sub .sw{color:rgba(var(--obs-ink-rgb),0.94);transition:color 0.08s linear}
+#sub .sw.kw{
+  color:var(--obs-coral);
+  text-shadow:0 0 22px rgba(var(--obs-coral-rgb),0.55),0 2px 14px rgba(4,10,15,0.96);
+}
+#sub .sw.on{
+  color:#FFFFFF;
+  text-shadow:0 0 18px rgba(var(--obs-cyan-rgb),0.42),0 2px 14px rgba(4,10,15,0.96);
+}
+#sub .sw.kw.on{
+  color:#FF9273;
+  text-shadow:0 0 26px rgba(var(--obs-coral-rgb),0.80),0 2px 14px rgba(4,10,15,0.96);
+}
+
+/* 底部 4 章胶囊进度条（复刻《在一立方千米的冰里，等一束蓝光》标志性底部导航） */
+#obs-chapters{
+  position:absolute;left:56px;right:56px;top:1674px;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.obs-pill{
+  flex:1;min-width:0;height:52px;padding:0 14px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:rgba(var(--obs-cyan-rgb),0.06);
+  border:1px solid rgba(var(--obs-cyan-rgb),0.18);
+  color:rgba(var(--obs-ink-rgb),0.52);
+  font-family:var(--sans);font-size:21px;font-weight:700;letter-spacing:0.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.obs-pill .num{
+  font-family:var(--mono);font-size:18px;font-weight:800;
+  color:rgba(var(--obs-cyan-rgb),0.68);flex:none;
+}
+.obs-pill.done{
+  background:rgba(var(--obs-cyan-rgb),0.11);
+  border-color:rgba(var(--obs-cyan-rgb),0.40);
+  color:rgba(var(--obs-ink-rgb),0.84);
+}
+.obs-pill.done .num{color:var(--obs-cyan)}
+.obs-pill.active{
+  background:var(--obs-coral);
+  border-color:var(--obs-coral);
+  color:#071219;
+  font-weight:900;
+  box-shadow:0 0 26px rgba(var(--obs-coral-rgb),0.50),0 4px 14px rgba(0,0,0,0.45);
+}
+.obs-pill.active .num{color:#071219}
+.obs-pill.lit-all{
+  background:rgba(var(--obs-cyan-rgb),0.16);
+  border-color:rgba(var(--obs-cyan-rgb),0.72);
+  color:var(--obs-ink);
+  box-shadow:0 0 18px rgba(var(--obs-cyan-rgb),0.28);
+}
+.obs-pill.lit-all .num{color:var(--obs-cyan)}
+.obs-pill.lit-all.active{
+  background:var(--obs-coral);
+  border-color:var(--obs-coral);
+  color:#071219;
+  box-shadow:0 0 28px rgba(var(--obs-coral-rgb),0.58);
+}
+.obs-pill.lit-all.active .num{color:#071219}
+
+/* 底部极细光学进度丝 */
+#obs-prog{
+  position:absolute;left:56px;right:56px;top:1748px;height:3px;z-index:30;
+  background:rgba(var(--obs-cyan-rgb),0.14);border-radius:2px;overflow:visible;
+}
+#obs-pfill{
+  position:absolute;left:0;top:0;height:3px;width:0%;border-radius:2px;
+  background:linear-gradient(90deg,var(--obs-cyan),var(--obs-coral));
+  box-shadow:0 0 10px rgba(var(--obs-cyan-rgb),0.55);
+}
+#obs-phead{
+  position:absolute;top:50%;left:0%;width:9px;height:9px;border-radius:50%;
+  background:var(--obs-coral);transform:translate(-50%,-50%);
+  box-shadow:0 0 12px rgba(var(--obs-coral-rgb),0.95);
+}
+
+/* 预览播放器控件（?capture=1 时隐藏） */
+#ui{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(7,18,25,0.95);border-top:1px solid rgba(56,217,255,0.2);display:flex;gap:10px;align-items:center;color:var(--obs-ink);font:14px var(--mono);z-index:99}
+#ui button{background:var(--obs-coral);color:#071219;border:0;border-radius:6px;padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer}
+#ui input{flex:1;accent-color:var(--obs-cyan)}
+.cap #ui{display:none}
+/*@EP_CSS*/
+</style>
+</head>
+<body>
+<div id="wrap"><div id="v">
+  <div id="anim-stage">
+    <canvas id="obs-ambient" width="1080" height="1920"></canvas>
+    <canvas id="obs-stage" width="1080" height="1920"></canvas>
+  </div>
+
+  <div id="obs-bar">
+    <div class="left">
+      <span class="brand-logo" id="obs-dot">
+        <svg width="36" height="36" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg>
+        <span class="brand-name">老杨魔方</span>
+      </span>
+      <span class="sep">/</span>
+      <span class="col">__COLUMN__</span>
+      <span class="sep">/</span>
+      <span class="ep">__EPNO__</span>
+    </div>
+    <div class="tc" id="obs-tc">00:00.0 / 00:00.0</div>
+  </div>
+
+  <div id="obs-voice">
+    <div id="obs-av">
+      <svg width="34" height="34" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg>
+    </div>
+    <div id="obs-voice-r">
+      <div id="wave"></div>
+      <div id="obs-who">老杨魔方 · 老杨读研报</div>
+    </div>
+  </div>
+
+  <div id="sub"></div>
+
+  <div id="obs-chapters"></div>
+  <div id="obs-prog">
+    <div id="obs-pfill"></div>
+    <div id="obs-phead"></div>
+  </div>
+</div></div>
+
+<div id="ui">
+  <button id="pp">▶ 播放</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <span id="tc">0:00.0</span>/<span id="dur">0.0s</span>
+  <audio id="au" src="__AUDIO__" preload="auto"></audio>
+</div>
+
+<script>
+const D = __DATA__;
+window.DATA = D;
+</script>
+<script>
+//@OBSERVATORY_STAGE
+</script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cap = location.search.includes('capture=1');
+  if (cap) document.body.classList.add('cap');
+
+  function fit(){
+    const w = $('wrap');
+    if (cap) { w.style.transform = 'translateX(-50%) scale(1)'; w.style.top = '0px'; return; }
+    const s = Math.min(innerWidth / 1080, (innerHeight - 54) / 1920);
+    w.style.transform = `translateX(-50%) scale(${s.toFixed(5)})`;
+    w.style.top = Math.max(0, (innerHeight - 54 - 1920 * s) / 2).toFixed(1) + 'px';
+  }
+  fit();
+  addEventListener('resize', fit);
+
+  // 初始化底部 4 章胶囊进度条
+  const chEl = $('obs-chapters');
+  const rawSecs = (D.secs || []).slice(0, 4);
+  const pills = [];
+  if (chEl && rawSecs.length) {
+    chEl.innerHTML = rawSecs.map((s, idx) => {
+      const lbl = String(s.label || ('第' + (idx + 1) + '章')).slice(0, 7);
+      const num = '0' + (idx + 1);
+      return `<div class="obs-pill" data-idx="${idx}"><span class="num">${num}</span><span class="lbl">${lbl}</span></div>`;
+    }).join('');
+    pills.push(...chEl.querySelectorAll('.obs-pill'));
+  }
+
+  const subEl = $('sub');
+  const pfill = $('obs-pfill'), phead = $('obs-phead');
+  const dotEl = $('obs-dot'), tcEl = $('obs-tc');
+  const NB = 18, wv = $('wave');
+  if (wv) wv.innerHTML = '<i></i>'.repeat(NB);
+  const bars = wv ? [...wv.children] : [];
+  const WS = D.wave || '';
+  const wEnv = [...Array(NB)].map((_, i) => 0.45 + 0.55 * Math.sin(Math.PI * (i + 0.5) / NB));
+  const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+  function fmtTC(sec){
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = (s - m * 60).toFixed(1).padStart(4, '0');
+    return String(m).padStart(2, '0') + ':' + r;
+  }
+  const totalTC = fmtTC(D.dur || 0);
+  let lastSub = -2, subSpans = [];
+
+  function render(t){
+    t = cl(Number(t) || 0, 0, D.dur || 0);
+    const tt = Math.round(t * 30) / 30;
+    const f = Math.round(t * 30);
+
+    // 顶部品牌呼吸与时间码
+    const pulseA = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(t * 3.2));
+    if (dotEl) dotEl.style.opacity = pulseA.toFixed(3);
+    tcEl.textContent = `${fmtTC(t)} / ${totalTC}`;
+
+    // 实时音频麦克风声波波动（沿用老杨魔方 D.wave 帧包络）
+    const lv = WS.length ? parseInt(WS[Math.min(WS.length - 1, Math.max(0, f))], 36) / 35 : 0;
+    for (let i = 0; i < bars.length; i++) {
+      const j = 0.62 + 0.38 * Math.abs(Math.sin(f * 0.37 + i * 1.93) * Math.cos(f * 0.21 + i * 0.71));
+      bars[i].style.height = (5 + 31 * lv * wEnv[i] * j).toFixed(1) + 'px';
+    }
+
+    // 进度丝更新
+    const pct = D.dur > 0 ? cl(t / D.dur, 0, 1) * 100 : 0;
+    pfill.style.width = pct.toFixed(3) + '%';
+    phead.style.left = pct.toFixed(3) + '%';
+
+    // 当前镜头与底部 4 章胶囊状态
+    const cards = D.cards || [];
+    let curCard = cards[0] || null;
+    for (let i = 0; i < cards.length; i++) {
+      if (t >= cards[i].t0 - 0.01) curCard = cards[i];
+    }
+    const isClose = !!(curCard && curCard.type === 'obs_close');
+
+    let curSecIdx = 0;
+    for (let i = 0; i < rawSecs.length; i++) {
+      if (t >= rawSecs[i].start - 0.02) curSecIdx = i;
+    }
+    for (let i = 0; i < pills.length; i++) {
+      const p = pills[i];
+      p.classList.toggle('active', i === curSecIdx);
+      p.classList.toggle('done', i < curSecIdx);
+      p.classList.toggle('lit-all', isClose);
+    }
+
+    // 调用 Observatory 光学舞台渲染器
+    if (typeof window.renderObservatory === 'function') {
+      window.renderObservatory(t, D, curCard, curSecIdx);
+    }
+
+    // 4-8字意群悬浮高亮字幕（无底框）
+    const subs = D.subs || [];
+    let si = -1;
+    for (let i = 0; i < subs.length; i++) {
+      const s = subs[i];
+      if (tt >= s.s - 0.04 && tt < s.e + 0.14) { si = i; break; }
+    }
+    if (si !== lastSub) {
+      subSpans = [];
+      if (si >= 0) {
+        const s = subs[si];
+        if (s.wl && s.wl.length) {
+          subEl.innerHTML = s.wl.map(row => row.map(tok => {
+            const tx = String(tok[0]).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const isKw = !!tok[3];
+            return `<span class="sw${isKw ? ' kw' : ''}" data-a="${tok[1]}" data-b="${tok[2]}">${tx}</span>`;
+          }).join('')).join('<br>');
+          subSpans = [...subEl.querySelectorAll('.sw')];
+        } else {
+          subEl.innerHTML = (s.lines || []).map(x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>');
+        }
+        let fs = Math.min(52, s.fs || 50);
+        subEl.style.fontSize = fs + 'px';
+        // 严控不溢出 920px 宽度（兼容 _checks.py）
+        while (fs > 30 && subEl.scrollWidth > subEl.clientWidth - 4) {
+          fs -= 2;
+          subEl.style.fontSize = fs + 'px';
+        }
+      } else {
+        subEl.innerHTML = '';
+      }
+      lastSub = si;
+    }
+    if (subSpans.length) {
+      for (const sp of subSpans) {
+        const a = +sp.dataset.a, b = +sp.dataset.b;
+        const on = tt >= a - 0.02 && tt < b + 0.05;
+        sp.classList.toggle('on', on);
+      }
+    }
+    if (si >= 0) {
+      const s = subs[si];
+      const fadeIn = cl((tt - s.s + 0.04) / 0.10);
+      const fadeOut = cl((s.e + 0.14 - tt) / 0.12);
+      subEl.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+    } else {
+      subEl.style.opacity = '0';
+    }
+  }
+
+  window.render = render;
+  window.seek = render;
+  window.DUR = D.dur;
+  render(0);
+
+  if (!cap) {
+    const au = $('au'), pp = $('pp'), sk = $('seek'), tcl = $('tc');
+    $('dur').textContent = (D.dur || 0).toFixed(1) + 's';
+    const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+    pp.onclick = () => { if (au.paused) au.play(); else au.pause(); };
+    au.onplay = () => { pp.textContent = '❚❚ 暂停'; };
+    au.onpause = () => { pp.textContent = '▶ 播放'; };
+    let drag = false;
+    sk.oninput = () => { drag = true; const t = sk.value / 1000 * D.dur; au.currentTime = t; render(t); tcl.textContent = fmt(t); };
+    sk.onchange = () => { drag = false; };
+    (function loop() {
+      const t = au.currentTime;
+      if (!au.paused) render(t);
+      if (!drag && D.dur > 0) sk.value = t / D.dur * 1000;
+      tcl.textContent = fmt(t);
+      requestAnimationFrame(loop);
+    })();
+    document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); pp.onclick(); } });
+  }
+})();
+</script>
+</body></html>

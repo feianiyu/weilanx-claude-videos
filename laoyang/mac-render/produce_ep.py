@@ -54,7 +54,32 @@ CARD_RENDER_KINDS = {
     "metaphor", "actors", "social", "ticker",
 }
 
+# Dossier Track v2（机构档案/调查报告三维题材套件竖版口播轨）
+DOSSIER_KINDS = {
+    "dossier_cover", "dossier_doc", "dossier_ruler", "dossier_profile",
+    "dossier_footage", "dossier_ledger", "dossier_close",
+    "dossier_sankey", "dossier_tilemap", "dossier_iceberg", "dossier_actors",
+}
+
+DOSSIER_PRESETS = {
+    "seismic_alert", "policy_brief", "capital_grid", "macro_chronicle", "paper_special",
+}
+
+# Observatory Track v1（极地光学观测轨 · 100% 纯代码光学舞台 · 零实景图）
+OBSERVATORY_KINDS = {
+    "obs_stream", "obs_curve", "obs_array", "obs_wireframe",
+    "obs_split", "obs_cascade", "obs_ledger", "obs_close",
+}
+
 VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
+
+
+def is_dossier_brief(brief: dict) -> bool:
+    return brief.get("track") == "dossier" or brief.get("layout") == "dossier_v1"
+
+
+def is_observatory_brief(brief: dict) -> bool:
+    return brief.get("track") == "observatory" or brief.get("layout") == "observatory_v1"
 
 # 6 套咨询级题材轨道预设（供参考与多样性引导）
 TRACK_PRESETS = {
@@ -142,9 +167,43 @@ def validate_brief(brief: dict) -> list[str]:
         if cjk_len(line) > 8.6:
             errs.append(f"门禁3失败：cover.title 第 {idx} 行「{line}」过宽（等效 {cjk_len(line):.1f} 字，须 ≤8.5）")
 
+    dossier = is_dossier_brief(brief)
+    observatory = is_observatory_brief(brief)
+    if dossier:
+        preset_id = brief.get("preset") or brief.get("dossierPreset")
+        if preset_id and preset_id not in DOSSIER_PRESETS:
+            errs.append(f"未知 Dossier 题材套件 preset='{preset_id}'，可用：{sorted(DOSSIER_PRESETS)}")
     prev_kind = None
     for i, sh in enumerate(shots, 1):
         kind = sh.get("kind", "")
+        if observatory:
+            if kind not in OBSERVATORY_KINDS:
+                errs.append(f"镜 {i:02d} 未知 Observatory 原语 kind='{kind}'，可用：{sorted(OBSERVATORY_KINDS)}")
+            if i == 1 and kind != "obs_stream":
+                errs.append(f"Observatory 轨道镜 01 必须使用 obs_stream（当前为 {kind}）")
+            if prev_kind and kind == prev_kind:
+                errs.append(f"门禁5失败：镜 {i-1:02d} 与镜 {i:02d} 连续重复使用同一组件 '{kind}'")
+            prev_kind = kind
+            continue
+        if dossier:
+            if kind not in DOSSIER_KINDS:
+                errs.append(f"镜 {i:02d} 未知 Dossier 组件 kind='{kind}'，可用：{sorted(DOSSIER_KINDS)}")
+            if i == 1 and kind != "dossier_cover":
+                errs.append(f"Dossier 轨道镜 01 必须使用 dossier_cover（当前为 {kind}）")
+            if prev_kind and kind == prev_kind:
+                errs.append(f"门禁5失败：镜 {i-1:02d} 与镜 {i:02d} 连续重复使用同一组件 '{kind}'")
+            prev_kind = kind
+            if kind in ("dossier_cover", "dossier_footage"):
+                d_obj = sh.get("data") or {}
+                ph = sh.get("photo") or d_obj.get("photo", "")
+                pq = sh.get("pixabay_query") or d_obj.get("pixabay_query", "")
+                if ph and not ph.startswith("assets/"):
+                    cand = PHOTO_LIB / (ph if ph.endswith(".jpg") else f"{ph}.jpg")
+                    if not pq and not cand.exists() and not Path(ph).exists():
+                        avail = sorted(p.stem for p in PHOTO_LIB.glob("*.jpg"))
+                        errs.append(f"镜 {i:02d} 找不到实景图 '{ph}'（且未给 pixabay_query），photo_lib 可用：{avail}")
+            continue
+
         if kind not in VALID_KINDS:
             errs.append(f"镜 {i:02d} 未知组件 kind='{kind}'")
         if i == 1 and not kind.startswith("open_"):
@@ -383,7 +442,207 @@ def compile_scene_fn(idx: int, sh: dict, resolved_photo: str = "") -> str:
     raise ValueError(f"Unsupported canvas kind: {kind}")
 
 
+def compile_dossier_episode(brief: dict) -> Path:
+    ep_dir = EPS_DIR / brief["slug"]
+    assets_dir = ep_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    tags = list(brief["publish"].get("tags") or [])
+    if "#民营企业" not in tags:
+        tags = ["#民营企业"] + tags
+    tags = tags[:4]
+
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    for i, sh in enumerate(brief["shots"], 1):
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
+        sec_lbl = sh.get("sec", f"章节{min(6, (i - 1) // 2 + 1)}")
+        if sec_lbl not in secs_map:
+            sec_id = f"s{len(secs_list) + 1}"
+            secs_map[sec_lbl] = sec_id
+            secs_list.append({"id": sec_id, "label": sec_lbl})
+        sec_id = secs_map[sec_lbl]
+
+        lines_obj[vk] = {
+            "sec": sec_id,
+            "sub": sh["sub"],
+            "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
+        }
+        anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
+        card_data = dict(sh.get("data") or {})
+        for k in ("title", "kicker", "meta", "source", "note", "timestamp", "question", "credit", "variant", "verdict"):
+            if k in sh and k not in card_data:
+                card_data[k] = sh[k]
+
+        if kind in ("dossier_cover", "dossier_footage"):
+            ph = sh.get("photo") or card_data.get("photo", "")
+            pq = sh.get("pixabay_query") or card_data.pop("pixabay_query", "")
+            resolved = ""
+            if ph:
+                if ph.startswith("assets/") and (ep_dir / ph).exists():
+                    resolved = ph
+                else:
+                    fname = ph if ph.endswith(".jpg") else f"{ph}.jpg"
+                    src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
+                    if src.exists():
+                        shutil.copy2(src, assets_dir / src.name)
+                        resolved = f"assets/{src.name}"
+            if not resolved and pq:
+                fname = f"px_{sk}.jpg"
+                if fetch_pixabay_photo(pq, assets_dir / fname):
+                    resolved = f"assets/{fname}"
+                else:
+                    shutil.copy2(PHOTO_LIB / "fiscal_hall.jpg", assets_dir / fname)
+                    resolved = f"assets/{fname}"
+            if resolved:
+                card_data["photo"] = resolved
+
+        step_specs = [a if "|" in a else f"{vk}|{a}|s" for a in anchors]
+        cards_arr.append({
+            "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+            "at": vk, "steps": step_specs, "data": card_data,
+        })
+
+    bgm_cfg = dict(brief.get("bgm") or {})
+    bgm_cfg.setdefault("seed", 1)
+    bgm_cfg.setdefault("depth_db", 12.0)
+    bgm_cfg.setdefault("target_gap_db", 15.0)
+
+    lines_json = {
+        "style": "deep", "v": 3, "layout": "dossier_v1",
+        "intro": False, "chapterTrans": False, "morph": False,
+        "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
+        "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
+        "gapSec": 0.22, "secGap": 0.35, "tailSec": 1.0,
+        "payoff": brief.get("payoff", "v03"),
+        "situation": brief.get("situation", brief["shots"][0]["sub"]),
+        "tension": brief.get("tension", brief["series_sub"]),
+        "decision": brief.get("decision", brief["publish"]["desc"][:80]),
+        "essence": brief.get("essence", brief["series_title"]),
+        "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
+        "frame": {
+            "seriesLine": brief.get("frame_title", brief["series_title"]),
+            "column": brief["column"], "ep": brief["ep"],
+        },
+        "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
+        "cover": {
+            "look": "cube", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
+            "en": brief["cover"].get("en", "LAOYANG CUBE · ARCHIVE DOSSIER"),
+            "sub": brief["cover"].get("sub", brief["series_sub"]),
+            "tag": brief["ep"], "tag2": "档案纪实版",
+            "chip": brief["cover"].get("chip", f"老杨魔方 · {brief['column'].split('/')[-1].strip()}"),
+        },
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
+    }
+    preset_id = brief.get("preset") or brief.get("dossierPreset")
+    if preset_id:
+        lines_json["preset"] = preset_id
+    if brief.get("sfx"):
+        lines_json["sfx"] = brief["sfx"]
+    (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ep_dir / "scenes.js").write_text("// Dossier Track v1 uses core/dossier_stage.js\n", encoding="utf-8")
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
+        "short_title": brief["publish"]["title"],
+        "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ep_dir
+
+
+def compile_observatory_episode(brief: dict) -> Path:
+    ep_dir = EPS_DIR / brief["slug"]
+    (ep_dir / "assets").mkdir(parents=True, exist_ok=True)
+
+    tags = list(brief["publish"].get("tags") or [])
+    if "#民营企业" not in tags:
+        tags = ["#民营企业"] + tags
+    tags = tags[:4]
+
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    for i, sh in enumerate(brief["shots"], 1):
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
+        sec_lbl = sh.get("sec", f"第{min(4, (i - 1) // 3 + 1)}章")
+        if sec_lbl not in secs_map:
+            sec_id = f"s{len(secs_list) + 1}"
+            secs_map[sec_lbl] = sec_id
+            secs_list.append({"id": sec_id, "label": sec_lbl})
+        sec_id = secs_map[sec_lbl]
+
+        line_entry = {
+            "sec": sec_id,
+            "sub": sh["sub"],
+            "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
+        }
+        if sh.get("hi"):
+            line_entry["hi"] = sh["hi"]
+        lines_obj[vk] = line_entry
+
+        anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
+        card_data = dict(sh.get("data") or {})
+        for k in (
+            "kicker", "title", "footer", "big_num", "big_label", "sub_note", "badge",
+            "points", "x_labels", "y_label", "target_idx", "target_label", "big_stat", "big_desc", "bottom_note",
+            "pulses", "stat", "total_val", "total_label", "parts", "gap_tag",
+            "left", "right", "bridge_label", "stages", "items", "takeaways", "question", "options",
+        ):
+            if k in sh and k not in card_data:
+                card_data[k] = sh[k]
+
+        step_specs = [a if "|" in a else f"{vk}|{a}|s" for a in anchors]
+        cards_arr.append({
+            "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+            "at": vk, "steps": step_specs, "data": card_data,
+        })
+
+    bgm_cfg = dict(brief.get("bgm") or {})
+    bgm_cfg.setdefault("seed", 1)
+    bgm_cfg.setdefault("depth_db", 12.0)
+    bgm_cfg.setdefault("target_gap_db", 15.0)
+
+    lines_json = {
+        "style": "deep", "v": 3, "layout": "observatory_v1",
+        "intro": False, "chapterTrans": False, "morph": False,
+        "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
+        "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
+        "gapSec": 0.18, "secGap": 0.30, "tailSec": 1.0,
+        "payoff": brief.get("payoff", "v03"),
+        "situation": brief.get("situation", brief["shots"][0]["sub"]),
+        "tension": brief.get("tension", brief["series_sub"]),
+        "decision": brief.get("decision", brief["publish"]["desc"][:80]),
+        "essence": brief.get("essence", brief["series_title"]),
+        "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
+        "frame": {
+            "seriesLine": brief.get("frame_title", brief["series_title"]),
+            "column": brief["column"], "ep": brief["ep"],
+        },
+        "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
+        "cover": {
+            "look": "observatory", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
+            "en": brief["cover"].get("en", "LAOYANG CUBE · RESEARCH BRIEF"),
+            "sub": brief["cover"].get("sub", brief["series_sub"]),
+            "tag": brief["ep"], "tag2": brief["cover"].get("tag2", "老杨读研报"),
+            "chip": brief["cover"].get("chip", "老杨魔方 · 老杨读研报"),
+        },
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
+    }
+    if brief.get("sfx"):
+        lines_json["sfx"] = brief["sfx"]
+    (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ep_dir / "scenes.js").write_text("// Observatory Track v1 uses core/observatory_stage.js\n", encoding="utf-8")
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
+        "short_title": brief["publish"]["title"],
+        "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ep_dir
+
+
 def compile_episode(brief: dict) -> Path:
+    if is_observatory_brief(brief):
+        return compile_observatory_episode(brief)
+    if is_dossier_brief(brief):
+        return compile_dossier_episode(brief)
     ep_dir = EPS_DIR / brief["slug"]
     assets_dir = ep_dir / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -562,14 +821,20 @@ def main():
         sys.exit(2)
 
     ep_dir = compile_episode(brief)
-    chk = subprocess.run(["node", "--check", str(ep_dir / "scenes.js")], capture_output=True, text=True)
+    node_bin = shutil.which("node") or str(ROOT / ".venv/lib/python3.13/site-packages/playwright/driver/node")
+    chk = subprocess.run([node_bin, "--check", str(ep_dir / "scenes.js")], capture_output=True, text=True)
     if chk.returncode != 0:
         print("JS_SYNTAX_ERROR:", chk.stderr)
         sys.exit(2)
 
-    n_a = sum(1 for s in brief["shots"] if s["kind"] in CARD_RENDER_KINDS)
-    n_b = len(brief["shots"]) - n_a
-    print(f"COMPILED_OK | ep={ep_dir.name} | shots={len(brief['shots'])} (Canvas={n_b}, SVG/Map/Metaphor={n_a})")
+    if is_observatory_brief(brief):
+        print(f"COMPILED_OK | track=observatory_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    elif is_dossier_brief(brief):
+        print(f"COMPILED_OK | track=dossier_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    else:
+        n_a = sum(1 for s in brief["shots"] if s["kind"] in CARD_RENDER_KINDS)
+        n_b = len(brief["shots"]) - n_a
+        print(f"COMPILED_OK | ep={ep_dir.name} | shots={len(brief['shots'])} (Canvas={n_b}, SVG/Map/Metaphor={n_a})")
     if args.compile_only:
         return
 

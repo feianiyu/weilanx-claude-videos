@@ -40,7 +40,10 @@ if D.get("publish"):   # §2.6：lines.json → publish 生成 发布文案.md�
         "# 发布文案（由 lines.json → publish 自动生成，改这里没用，改 lines.json）\n\n"
         f"## 短标题\n{_meta['short_title']}\n\n## 描述（含话题）\n{_meta['desc']}\n"
         + (f"\n## 置顶评论\n{_P['pin']}\n" if _P.get("pin") else ""))
-DEEP = D.get("style") == "deep"   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
+DOSSIER = D.get("layout") == "dossier_v1"   # Dossier Track v1（机构档案/调查报告独立竖版轨）：shell_dossier.html + dossier_stage.js + dossier_audio.py
+OBSERVATORY = D.get("layout") == "observatory_v1"   # Observatory Track v1（极地光学观测轨）：shell_observatory.html + observatory_stage.js + observatory_audio.py
+CINE3D = D.get("layout") == "cine3d_v1"   # Cine-Brief 3D 旗舰轨道：shell_cine3d.html + vendor/three.min.js + cine3d_stage.js + dossier_audio.py
+DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("fx") is None:
     D["fx"] = {"mist": 0}   # 深度 v3 默认只带文字出场；暖色烟带默认关（老杨 11-11：不要黄色颗粒，保留照片清晰度）。要烟带写 "fx": {"mist": 0.8}
 
@@ -64,6 +67,8 @@ for k in keys:
         if os.path.exists(_mj):
             _g = json.load(open(_mj)).get("gap")
             if _g is not None: t = tl[prev][1] + float(_g)
+        if OBSERVATORY and L[prev]["sec"] != L[k]["sec"]:
+            t = max(t, tl[prev][1] + float(D.get("secGap", 0.30)))
     elif BEAT: t = snap(t, t)
     tl[k] = (round(t, 3), round(t + L[k]["dur"], 3)); t += L[k]["dur"]; prev = k
 TAIL = float(D.get("tailSec", TAIL))   # 留存 v1.3：新期写 "tailSec": 0.8，最后一句说完不留空尾巴（Jenny Hoyos：最后 1 秒空白让留存从 70% 掉到 45%）
@@ -104,7 +109,57 @@ _en = D.get("endNext", "")
 ENDNEXT_HTML = (_en.split("：", 1)[0] + "：<span style=\"color:var(--o)\">" + _en.split("：", 1)[1] + "</span>") if "：" in _en else _en
 ep_css = open("scenes.css", encoding="utf-8").read() if os.path.exists("scenes.css") else ""
 last_sec = L[keys[-1]]["sec"]
-if DEEP:
+_DOSSIER_PRESET = None
+_CINE3D_PRESET = None
+_CINE3D_PRESET_AUDIO = {
+    "deep_blueprint": "analytical-pulse",
+    "obsidian_gold": "cinematic-drift",
+    "crimson_alert": "dark-tension",
+}
+if DEEP and DOSSIER:
+    FR = D.get("frame", {})
+    ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
+    TH = None
+    sys.path.insert(0, CORE); import dossier_presets as _dossier_presets
+    _DOSSIER_PRESET = _dossier_presets.pick_dossier_preset(EP, D, n_avoid=3)
+    print(f"正片档案套件：{_DOSSIER_PRESET['id']}（{_DOSSIER_PRESET['name']} · 底纹 {_DOSSIER_PRESET['pattern']} · 音色 {_DOSSIER_PRESET['audio_style']} · {'浅纸' if _DOSSIER_PRESET.get('light') else '暗调'}）")
+    _dp_css = _dossier_presets.build_preset_css(_DOSSIER_PRESET)
+    _body_cls = ' class="ds-light"' if _DOSSIER_PRESET.get("light") else ""
+    tpl = (open(f"{CORE}/shell_dossier.html", encoding="utf-8").read()
+           .replace("/*@DOSSIER_PRESET_CSS*/", _dp_css)
+           .replace("__BODY_CLASS__", _body_cls)
+           .replace("//@DOSSIER_STAGE", open(f"{CORE}/dossier_stage.js", encoding="utf-8").read() + ("\n" + ep_js if ep_js.strip() else ""))
+           .replace("/*@EP_CSS*/", ep_css)
+           .replace("__T1__", D["series"]["title"])
+           .replace("__COLUMN__", FR.get("column", "LAOYANG DOSSIER"))
+           .replace("__EPNO__", FR.get("ep", "")))
+elif DEEP and OBSERVATORY:
+    FR = D.get("frame", {})
+    ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
+    TH = None
+    tpl = (open(f"{CORE}/shell_observatory.html", encoding="utf-8").read()
+           .replace("//@OBSERVATORY_STAGE", open(f"{CORE}/observatory_stage.js", encoding="utf-8").read() + ("\n" + ep_js if ep_js.strip() else ""))
+           .replace("/*@EP_CSS*/", ep_css)
+           .replace("__T1__", D["series"]["title"])
+           .replace("__COLUMN__", FR.get("column", "LAOYANG OBSERVATORY"))
+           .replace("__EPNO__", FR.get("ep", "")))
+elif DEEP and CINE3D:
+    FR = D.get("frame", {})
+    ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
+    TH = None
+    _raw_p = str(D.get("cine3dPreset") or D.get("preset") or "deep_blueprint").strip().lower()
+    _CINE3D_PRESET = _raw_p if _raw_p in _CINE3D_PRESET_AUDIO else "deep_blueprint"
+    print(f"Cine-Brief 3D 灯光预设：{_CINE3D_PRESET}（音色 {_CINE3D_PRESET_AUDIO[_CINE3D_PRESET]}）")
+    _three_src = open(f"{CORE}/vendor/three.min.js", encoding="utf-8").read()
+    _cine_src = open(f"{CORE}/cine3d_stage.js", encoding="utf-8").read() + ("\n" + ep_js if ep_js.strip() else "")
+    tpl = (open(f"{CORE}/shell_cine3d.html", encoding="utf-8").read()
+           .replace("//@THREE_JS", _three_src)
+           .replace("//@CINE3D_STAGE", _cine_src)
+           .replace("/*@EP_CSS*/", ep_css)
+           .replace("__T1__", D["series"]["title"])
+           .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE"))
+           .replace("__EPNO__", FR.get("ep", "CINE-BRIEF 3D")))
+elif DEEP:
     FR = D.get("frame", {})
     def svg_cube(px): return f'<svg width="{px}" height="{px}" viewBox="-56 -56 112 112">{CUBE}</svg>'
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
@@ -252,10 +307,70 @@ for k in keys:
             for m_ in range(len(w_)): ct.append(x["s"] + (x["e"] - x["s"]) * m_ / max(1, len(w_)))
         j = min(j, len(ct) - 1); return round(tl[k][0] + ct[j], 3)
     scr = L[k].get("screens")
+    _obs_hi_words = [str(w) for w in (L[k].get("hi") or []) if w]
     if scr:   # 手动分屏：["行1|行2", ...]，拼起来必须等于字幕原文（去掉句末句号）
         assert "".join(x.replace("|", "") for x in scr).rstrip("。") == full, (k, scr)
         cuts = []; pos = 0
         for x in scr[:-1]: pos += len(x.replace("|", "")); cuts.append(pos)
+    elif OBSERVATORY:
+        # Observatory Track v1：4~8 字意群拆分（标点优先 + 语音气口 + 保护词/数字不腰斩）
+        _obs_pauses = {}
+        _ppos = 0; _prev_e = None
+        for _wx in ws_k:
+            _ww = PUNCT.sub("", _wx["w"])
+            if not _ww: continue
+            while _ppos < len(full) and PUNCT.match(full[_ppos]): _ppos += 1
+            if full[_ppos:_ppos + len(_ww)] != _ww: break
+            if _prev_e is not None and (_wx["s"] - _prev_e) >= 0.020:
+                _obs_pauses[_ppos] = _wx["s"] - _prev_e
+            _prev_e = _wx["e"]; _ppos += len(_ww)
+        _obs_no_cut = set()
+        for _hw in _obs_hi_words:
+            _st = 0
+            while True:
+                _ix = full.find(_hw, _st)
+                if _ix < 0: break
+                for _ci in range(_ix + 1, _ix + len(_hw)): _obs_no_cut.add(_ci)
+                _st = _ix + 1
+        _obs_num_re = re.compile(r"(?:[<>≤≥+-]?\d+(?:\.\d+)?(?:万亿|亿|万|%|倍|年|成|个)?|[零一二两三四五六七八九十百千万亿点]{2,}(?:万亿|亿|万|年|成|个|倍|组)?)")
+        for _nm in _obs_num_re.finditer(full):
+            for _ci in range(_nm.start() + 1, _nm.end()): _obs_no_cut.add(_ci)
+        _obs_cw_re = re.compile(
+            r"(?:倒查税|出让金|一层层|现金流|评论区|严征管|加起来|另一边|多收|真能|补上|大坑|高盛|团队|拆解|税收|社保|补缴|正好|时间|拉回|土地|大幅|缩水|广义|财政|缺口|已经|超过|卖地|收入|地方|支出|刚性|基层|压力|只能|顺着|征管|链条|往下|传导|尖锐|警告|这里|凭空|出来|脉冲|直接|抽走|实体|企业|一边|账面|短期|民企|信心|投资|意愿|收缩|测算|经济|增长|边际|拖累|甚至|地产|下行|这份|报告|核心|数字|一起|逻辑|非常|清楚|不到|代价|放大|存量|挖潜|考验|长期|税基|经营|预期|这轮|税费|合规|收紧|所在|行业|体感|如何|选项|聊聊|国家|政策|市场|风险|成本|利润|资金|现金|债务|银行|利率|汇率|出口|消费|通胀|就业|改革|机制|结构|周期|数据|指标|规模|比例|增速|趋势|冲击|影响|机会|格局|变局|破局|中国|全球|美国|欧洲|日本|政府|公司|老板|员工|工资)"
+        )
+        for _cm in _obs_cw_re.finditer(full):
+            for _ci in range(_cm.start() + 1, _cm.end()): _obs_no_cut.add(_ci)
+        _obs_no_start = set("的了着过吗呢吧啊呀们个亿万元年月日率性度化感力账坑区者人上下内外里")
+        _obs_pref_start = set("但可而却就也都把被给对从向往为跟和与或再还又才并正已在是")
+        cuts = []
+        def rec_obs(a, b):
+            seg = full[a:b]
+            clean = seg.strip(PU + " ")
+            if cw(clean) <= 8.5: return
+            cand = [a + j + 1 for j, ch in enumerate(seg[:-1]) if ch in PU and a + j + 1 < b]
+            if cand:
+                mid = a + len(seg) / 2
+                i = min(cand, key=lambda j: abs(j - mid))
+                cuts.append(i); rec_obs(a, i); rec_obs(i, b); return
+            mid = a + len(seg) / 2
+            best = None
+            for i in range(a + 2, b - 1):
+                l_s, r_s = full[a:i].strip(PU + " "), full[i:b].strip(PU + " ")
+                if cw(l_s) < 2.0 or cw(r_s) < 2.0: continue
+                if i in _obs_no_cut or full[i] in _obs_no_start: continue
+                sc = abs(cw(l_s) - cw(r_s)) * 1.2 + abs(i - mid) * 0.4
+                if i in _obs_pauses: sc -= min(4.0, _obs_pauses[i] * 40.0)
+                if full[i] in _obs_pref_start: sc -= 1.5
+                if full[i - 1] in ("的", "了", "着", "过"): sc -= 1.2
+                if best is None or sc < best[0]: best = (sc, i)
+            if best is not None:
+                i = best[1]
+                cuts.append(i); rec_obs(a, i); rec_obs(i, b); return
+            if cw(clean) <= 10.5: return
+            m_i = a + len(seg) // 2
+            if a < m_i < b:
+                cuts.append(m_i); rec_obs(a, m_i); rec_obs(m_i, b)
+        rec_obs(0, len(full)); cuts = sorted(set(cuts))
     else:
         cuts = []
         def rec(a, b):
@@ -269,13 +384,58 @@ for k in keys:
     chunks = [(full[bnd[j]:bnd[j+1]], bnd[j], ts[j], (ts[j+1] - 0.1) if j + 1 < len(bnd) - 1 else ts[j+1]) for j in range(len(bnd) - 1)]
     manual = [x.rstrip("。") for x in scr] if scr else None
     for txt, off, s, e in chunks:
+        if OBSERVATORY:
+            clean_txt = txt.strip("，、：；？！。 ")
+            if not clean_txt: continue
+            ln = [clean_txt]
+            w = max(1.0, cw(clean_txt))
+            item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(860 / w))}
+            # 标记 1-2 个核心关键词（优先显式 hi，其次数字/百分比/单位，再其次核心财经词）
+            hi_mask = [False] * len(clean_txt)
+            hi_hits = 0
+            for hw in _obs_hi_words:
+                idx_h = clean_txt.find(hw)
+                if idx_h >= 0 and hi_hits < 2:
+                    for c_i in range(idx_h, idx_h + len(hw)): hi_mask[c_i] = True
+                    hi_hits += 1
+            if hi_hits < 2:
+                for m_num in re.finditer(r"(?:[<>≤≥+-]?\d+(?:\.\d+)?(?:万亿|亿|万|%|倍|年|成|个)?)", clean_txt):
+                    if hi_hits >= 2: break
+                    if not any(hi_mask[m_num.start():m_num.end()]):
+                        for c_i in range(m_num.start(), m_num.end()): hi_mask[c_i] = True
+                        hi_hits += 1
+            if hi_hits == 0:
+                _auto_kw = re.search(r"(高盛|财政|缺口|倒查税|查税|社保|税收|民企|现金流|信心|地产|拖累|土地|国库|成本|预期|破局)", clean_txt)
+                if _auto_kw:
+                    for c_i in range(_auto_kw.start(), _auto_kw.end()): hi_mask[c_i] = True
+            lead_trim = txt.find(clean_txt)
+            base_off = off + (lead_trim if lead_trim >= 0 else 0)
+            row = []
+            # 按 hi_mask 边界先分段，再在同色段内分词，彻底杜绝高亮溢出到非关键词字符
+            _ri = 0
+            while _ri < len(clean_txt):
+                _flag = hi_mask[_ri]
+                _rj = _ri + 1
+                while _rj < len(clean_txt) and hi_mask[_rj] == _flag:
+                    _rj += 1
+                _sub_run = clean_txt[_ri:_rj]
+                _is_kw = 1 if _flag else 0
+                for m_ in re.finditer(r"[A-Za-z0-9.%+-]+|[一-龥]{1,2}|[^A-Za-z0-9一-龥]", _sub_run):
+                    _a0 = _ri + m_.start(); _a1 = _ri + m_.end()
+                    ts0 = max(s, min(e - 0.04, stime(base_off + _a0)))
+                    ts1 = max(ts0 + 0.06, min(e, stime(base_off + _a1)))
+                    row.append([m_.group(0), round(ts0, 3), round(ts1, 3), _is_kw])
+                _ri = _rj
+            item["wl"] = [row]
+            subs.append(item)
+            continue
         wb2 = {p - off: v for p, v in wb.items() if p - off > 0}
         br = L[k].get("br")   # 可选：手动指定字幕换行处（只影响显示，不改文字）
         if manual: ln = [x for x in manual[[c[1] for c in chunks].index(off)].split("|") if x]
         else: ln = [txt[:txt.index(br) + len(br)], txt[txt.index(br) + len(br):]] if br and br in txt else split2(txt, wb2)
         w = max(cw(x) for x in ln)
         item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(840 / w))}
-        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2"):
+        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1"):
             wl = []; cur_p = off
             for line_s in ln:
                 row = []
@@ -290,7 +450,7 @@ for s in subs: print("SUB", s["fs"], " / ".join(s["lines"]))
 
 # ---------- sfx（v2.2：采样音效库 + 自合成；v9：autoSfx 按卡片和动效锚点自动排点） ----------
 V9 = D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2")
-AUTO_SFX = bool(D.get("autoSfx", V9))
+AUTO_SFX = bool(D.get("autoSfx", V9)) and not DOSSIER and not OBSERVATORY and not CINE3D
 SFXLIB = D.get("sfxlib", {})
 # 真实金属音效（2026-11-28）：深度版自动音效默认用 Flowith 镜头原声里剪的金属声，替换程序合成的那几种；lines.json 的 sfxlib 同名项优先
 if DEEP and AUTO_SFX and D.get("metalSfx", True):
@@ -340,6 +500,113 @@ if DEEP and AUTO_SFX and not REGRESS:
         if all(abs(_e["t"] - _k["t"]) >= 0.40 for _k in _kept):
             _kept.append(_e)
     sfx = _kept
+elif DOSSIER and D.get("autoSfx", True) and not REGRESS:
+    _dauto = []
+    for _i, _c in enumerate(CARDS):
+        _at = _c["at"]; _t0 = 0.0 if _i == 0 else (A[_at] - 0.15 if "|" in _at else tl[_at][0] - 0.3)
+        _ct = _c["type"]; _sts = [round(A[x] - 0.1, 3) for x in _c.get("steps", [])]
+        if _ct == "dossier_cover":
+            _dauto.append({"t": round(max(0.04, _t0 + 0.05), 3), "kind": "camera_push"})
+        elif _ct == "dossier_doc":
+            _dauto.append({"t": round(_sts[0] if _sts else _t0 + 1.0, 3), "kind": "doc_slide"})
+        elif _ct == "dossier_ruler":
+            if _sts: _dauto.append({"t": round(_sts[0], 3), "kind": "ruler_tick"})
+            if len(_sts) >= 2: _dauto.append({"t": round(_sts[1], 3), "kind": "ruler_tick"})
+            if len(_sts) >= 3: _dauto.append({"t": round(_sts[2], 3), "kind": "rumble"})
+        elif _ct == "dossier_profile":
+            _dauto.append({"t": round(_t0 + 0.15, 3), "kind": "curve_draw"})
+            _dauto.append({"t": round(_sts[0] if _sts else _t0 + 1.4, 3), "kind": "sub_drop"})
+        elif _ct == "dossier_footage":
+            _dauto.append({"t": round(max(0.05, _t0 + 0.04), 3), "kind": "camera_push"})
+        elif _ct == "dossier_ledger":
+            pass   # 统计数字幕（break）主动留白，不加音效
+        elif _ct == "dossier_close":
+            _dauto.append({"t": round(_t0 + 0.18, 3), "kind": "ruler_tick"})
+            if _sts: _dauto.append({"t": round(_sts[-1], 3), "kind": "sub_drop"})
+        elif _ct == "dossier_sankey":
+            _dauto.append({"t": round(_t0 + 0.15, 3), "kind": "curve_draw"})
+            if _sts: _dauto.append({"t": round(_sts[0], 3), "kind": "ruler_tick"})
+        elif _ct == "dossier_tilemap":
+            _dauto.append({"t": round(_sts[0] if _sts else _t0 + 0.35, 3), "kind": "ruler_tick"})
+        elif _ct == "dossier_iceberg":
+            _dauto.append({"t": round(_t0 + 0.15, 3), "kind": "curve_draw"})
+            if _sts: _dauto.append({"t": round(_sts[0], 3), "kind": "sub_drop"})
+        elif _ct == "dossier_actors":
+            _dauto.append({"t": round(_sts[0] if _sts else _t0 + 0.25, 3), "kind": "ruler_tick"})
+            if len(_sts) >= 2: _dauto.append({"t": round(_sts[1], 3), "kind": "curve_draw"})
+    _dauto.sort(key=lambda x: x["t"])
+    _kept = list(sfx)
+    for _e in _dauto:
+        if all(abs(_e["t"] - _k["t"]) >= 0.45 for _k in _kept):
+            _kept.append(_e)
+    sfx = _kept
+elif OBSERVATORY and D.get("autoSfx", True) and not REGRESS:
+    _oauto = []
+    for _i, _c in enumerate(CARDS):
+        _at = _c["at"]; _t0 = 0.0 if _i == 0 else (A[_at] - 0.15 if "|" in _at else tl[_at][0] - 0.3)
+        _ct = _c["type"]; _sts = [round(A[x] - 0.1, 3) for x in _c.get("steps", [])]
+        if _ct == "obs_stream":
+            _oauto.append({"t": round(max(0.04, _t0 + 0.05), 3), "kind": "particle_whoosh"})
+        elif _ct == "obs_curve":
+            _oauto.append({"t": round(_t0 + 0.12, 3), "kind": "polar_swell"})
+            if _sts: _oauto.append({"t": round(_sts[-1], 3), "kind": "optical_ping"})
+        elif _ct == "obs_array":
+            _oauto.append({"t": round(_t0 + 0.18, 3), "kind": "optical_ping"})
+            if len(_sts) >= 2: _oauto.append({"t": round(_sts[1], 3), "kind": "optical_ping"})
+        elif _ct == "obs_wireframe":
+            _oauto.append({"t": round(_sts[0] if _sts else _t0 + 0.35, 3), "kind": "data_tick"})
+        elif _ct == "obs_split":
+            _oauto.append({"t": round(_t0 + 0.15, 3), "kind": "polar_swell"})
+        elif _ct == "obs_cascade":
+            for _st in _sts[:3]:
+                _oauto.append({"t": round(_st, 3), "kind": "data_tick"})
+        elif _ct == "obs_ledger":
+            pass   # 关键数据矩阵主动静音留白，不加音效
+        elif _ct == "obs_close":
+            _oauto.append({"t": round(_t0 + 0.15, 3), "kind": "polar_swell"})
+    _oauto.sort(key=lambda x: x["t"])
+    _kept = list(sfx)
+    for _e in _oauto:
+        if all(abs(_e["t"] - _k["t"]) >= 0.45 for _k in _kept):
+            _kept.append(_e)
+    sfx = _kept
+elif CINE3D and D.get("autoSfx", True) and not REGRESS:
+    _cauto = []
+    for _i, _c in enumerate(CARDS):
+        _at = _c["at"]; _t0 = 0.0 if _i == 0 else (A[_at] - 0.15 if "|" in _at else tl[_at][0] - 0.3)
+        _ct = _c["type"]; _sts = [round(A[x] - 0.1, 3) for x in _c.get("steps", [])]
+        if _ct == "cine3d_swiss_hook":
+            _cauto.append({"t": round(max(0.04, _t0 + 0.06), 3), "kind": "grain_gather"})
+            _sl_t = _sts[0] if _sts else round(_t0 + 0.90, 3)
+            _cauto.append({"t": round(_sl_t, 3), "kind": "metal_slash"})
+            _cauto.append({"t": round(_sl_t + 0.10, 3), "kind": "sub_drop"})
+        elif _ct == "cine3d_explode":
+            if _sts:
+                for _st in _sts[:4]:
+                    _cauto.append({"t": round(_st, 3), "kind": "mech_lift"})
+            else:
+                _cauto.append({"t": round(_t0 + 0.30, 3), "kind": "mech_lift"})
+        elif _ct == "cine3d_glass_bars":
+            _cauto.append({"t": round(_t0 + 0.24, 3), "kind": "bar_step"})
+            _cauto.append({"t": round(_t0 + 0.52, 3), "kind": "bar_step"})
+            _cauto.append({"t": round(_t0 + 0.80, 3), "kind": "bar_step"})
+            _cauto.append({"t": round(_sts[-1] if _sts else _t0 + 1.45, 3), "kind": "glass_ping"})
+        elif _ct == "cine3d_evidence_bay":
+            _cauto.append({"t": round(_t0 + 0.14, 3), "kind": "glass_ping"})
+            if _sts:
+                _cauto.append({"t": round(_sts[0], 3), "kind": "doc_slide"})
+        elif _ct == "cine3d_orbit_nodes":
+            _cauto.append({"t": round(_sts[0] if _sts else _t0 + 0.22, 3), "kind": "glass_ping"})
+            if len(_sts) >= 2:
+                _cauto.append({"t": round(_sts[1], 3), "kind": "bar_step"})
+        elif _ct == "cine3d_finale":
+            _cauto.append({"t": round(_t0 + 0.10, 3), "kind": "sub_drop"})
+    _cauto.sort(key=lambda x: x["t"])
+    _kept = list(sfx)
+    for _e in _cauto:
+        if all(abs(_e["t"] - _k["t"]) >= 0.22 or _e["kind"] != _k["kind"] for _k in _kept):
+            _kept.append(_e)
+    sfx = _kept
 sfx.sort(key=lambda x: x["t"])
 # 章节转场（v12.3 起默认关闭，只保留 4.1s 电影开场片头；需要时在 lines.json 显式写 "chapterTrans": true 开启）
 TRANS = []
@@ -353,7 +620,7 @@ if DEEP and D.get("chapterTrans", False):
         _it = _tlib[(_h + _i) % len(_tlib)]
         TRANS.append({"t": round(_t, 3), "id": _it["id"], "peak": _it["peak"], "len": _it["len"], "lvl": _it.get("lvl", -3)})
     sfx = [e for e in sfx if all(abs(e["t"] - tr["t"]) > 0.6 for tr in TRANS)]
-if not AUTO_SFX:
+if not AUTO_SFX and not DOSSIER and not OBSERVATORY and not CINE3D:
     assert len(sfx) <= 20, (len(sfx), sfx)
 # ---------- audio ----------
 os.makedirs("build", exist_ok=True)
@@ -417,37 +684,80 @@ def pulse(sec):
     env_sec = np.where(tt < 8.0, 1.18 - 0.18 * (tt / 8.0), np.where(tt > sec * 0.78, 1.0 + 0.18 * ((tt - sec * 0.78) / max(1.0, sec * 0.22)), 0.96))
     return ((base * 0.82 + sub) * env_sec).astype(np.float32)
 _bgm_cfg = D.get("bgm")
-if _bgm_cfg in (None, False) or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
-    b = np.zeros(int(DUR * SR), np.float32)
-elif isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("pad", "pulse"):
-    b = np.zeros(int(DUR * SR), np.float32) if REGRESS else (pulse(DUR + 5) if _bgm_cfg.get("synth") == "pulse" else pad(DUR + 5))
-elif not BGM:
-    b = np.zeros(int(DUR * SR), np.float32)
-elif BGM_OFF >= 0:
-    b = load(BGM, DUR + BGM_OFF + 5)[int(BGM_OFF * SR):]
-else:   # 片子比曲子的高潮位置还长：曲子从头起播，前面留空（原来负数切片会只剩曲尾几秒）
-    b = load(BGM, DUR + 5); b = np.concatenate([np.zeros(int(-BGM_OFF * SR), np.float32), b])
-    print(f"注意：bgmSection 早于判断句 {-BGM_OFF:.2f}s，配乐在 {-BGM_OFF:.2f}s 处才进；想要开头就有配乐，换一首更长的曲子或调 bgmSection")
-xf = int(3 * SR)
-while len(b) < N:
-    ramp = np.linspace(0, 1, xf, dtype=np.float32)
-    b = np.concatenate([b[:-xf], b[-xf:] * (1 - ramp) + b[:xf] * ramp, b[xf:]])
-b = b[:N].copy()
-fi, fo = int(1.5 * SR), int(2.5 * SR)
-b[:fi] *= np.linspace(0, 1, fi); b[-fo:] *= np.linspace(1, 0, fo)
 voiced = np.abs(vo) > 1e-4
 speech = np.convolve(voiced.astype(np.float32), np.ones(int(.2 * SR)) / (.2 * SR), "same") > .05
 def wrms(x, mask):
     w = int(.1 * SR); n = len(x) // w
     xs = x[:n * w].reshape(n, w); ms = mask[:n * w].reshape(n, w).mean(1) > .5
     return 20 * np.log10(np.sqrt((xs[ms] ** 2).mean()) + 1e-9)
-target = wrms(vo, speech) - float(D.get('bgmUnder', 7.0))
-g = (float(np.clip(10 ** ((target - wrms(b, speech)) / 20), 0.03, 0.8)) if speech.any() else 0.05) if np.abs(b).max() > 0 else 0.0
-bg = b * g
-if REST and BEAT:   # 段落前收一拍：BGM 在 v09 前一拍淡到 0，v09 起点回来
-    r1 = tl[REST][0]; r0 = r1 - BEAT["period"]; i0, i1 = int(r0 * SR), int(r1 * SR); fz = int(.06 * SR)
-    env = np.ones(N, np.float32); env[i0:i1] = 0.0
-    env[i0 - fz:i0] = np.linspace(1, 0, fz); env[i1:i1 + fz] = np.linspace(0, 1, fz); bg = bg * env
+
+_dossier_aud = None
+_obs_aud = None
+if DOSSIER:
+    sys.path.insert(0, CORE); import dossier_audio as _dossier_aud
+    if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+        bg = np.zeros(N, np.float32); g = 0.0
+    else:
+        _dcfg = _bgm_cfg if isinstance(_bgm_cfg, dict) else {}
+        _card_timings = [{"t0": 0.0 if _i == 0 else (A[_c["at"]] - 0.15 if "|" in _c["at"] else tl[_c["at"]][0] - 0.3), "type": _c["type"]} for _i, _c in enumerate(CARDS)]
+        _dsecs = _dcfg.get("sections") or _dossier_aud.build_sections_from_cards(_card_timings, DUR)
+        _preset_style = (_DOSSIER_PRESET or {}).get("audio_style", "dark-tension")
+        _explicit_synth = _dcfg.get("synth")
+        _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else _preset_style
+        _bed = _dossier_aud.compose_dossier_bed(DUR, _dsecs, style=_aud_style, sr=SR, seed=int(_dcfg.get("seed", 1)))
+        _, bg = _dossier_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_dcfg.get("depth_db", 12.0)), target_gap_db=float(_dcfg.get("target_gap_db", 15.0)))
+        g = 1.0
+elif OBSERVATORY:
+    sys.path.insert(0, CORE); import observatory_audio as _obs_aud
+    if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+        bg = np.zeros(N, np.float32); g = 0.0
+    else:
+        _ocfg = _bgm_cfg if isinstance(_bgm_cfg, dict) else {}
+        _card_timings = [{"t0": 0.0 if _i == 0 else (A[_c["at"]] - 0.15 if "|" in _c["at"] else tl[_c["at"]][0] - 0.3), "type": _c["type"]} for _i, _c in enumerate(CARDS)]
+        _osecs = _ocfg.get("sections") or _obs_aud.build_sections_from_cards(_card_timings, DUR)
+        _bed = _obs_aud.compose_observatory_bed(DUR, _osecs, sr=SR, seed=int(_ocfg.get("seed", 1)))
+        _, bg = _obs_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_ocfg.get("depth_db", 12.0)), target_gap_db=float(_ocfg.get("target_gap_db", 15.0)))
+        g = 1.0
+elif CINE3D:
+    sys.path.insert(0, CORE); import dossier_audio as _dossier_aud
+    if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+        bg = np.zeros(N, np.float32); g = 0.0
+    else:
+        _ccfg = _bgm_cfg if isinstance(_bgm_cfg, dict) else {}
+        _card_timings = [{"t0": 0.0 if _i == 0 else (A[_c["at"]] - 0.15 if "|" in _c["at"] else tl[_c["at"]][0] - 0.3), "type": _c["type"]} for _i, _c in enumerate(CARDS)]
+        _csecs = _ccfg.get("sections") or _dossier_aud.build_sections_from_cards(_card_timings, DUR)
+        _preset_style = _CINE3D_PRESET_AUDIO.get(_CINE3D_PRESET or "deep_blueprint", "analytical-pulse")
+        _explicit_synth = _ccfg.get("synth")
+        _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else _preset_style
+        _bed = _dossier_aud.compose_dossier_bed(DUR, _csecs, style=_aud_style, sr=SR, seed=int(_ccfg.get("seed", 1)))
+        _, bg = _dossier_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_ccfg.get("depth_db", 12.0)), target_gap_db=float(_ccfg.get("target_gap_db", 15.0)))
+        g = 1.0
+else:
+    if _bgm_cfg in (None, False) or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+        b = np.zeros(int(DUR * SR), np.float32)
+    elif isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("pad", "pulse"):
+        b = np.zeros(int(DUR * SR), np.float32) if REGRESS else (pulse(DUR + 5) if _bgm_cfg.get("synth") == "pulse" else pad(DUR + 5))
+    elif not BGM:
+        b = np.zeros(int(DUR * SR), np.float32)
+    elif BGM_OFF >= 0:
+        b = load(BGM, DUR + BGM_OFF + 5)[int(BGM_OFF * SR):]
+    else:   # 片子比曲子的高潮位置还长：曲子从头起播，前面留空（原来负数切片会只剩曲尾几秒）
+        b = load(BGM, DUR + 5); b = np.concatenate([np.zeros(int(-BGM_OFF * SR), np.float32), b])
+        print(f"注意：bgmSection 早于判断句 {-BGM_OFF:.2f}s，配乐在 {-BGM_OFF:.2f}s 处才进；想要开头就有配乐，换一首更长的曲子或调 bgmSection")
+    xf = int(3 * SR)
+    while len(b) < N:
+        ramp = np.linspace(0, 1, xf, dtype=np.float32)
+        b = np.concatenate([b[:-xf], b[-xf:] * (1 - ramp) + b[:xf] * ramp, b[xf:]])
+    b = b[:N].copy()
+    fi, fo = int(1.5 * SR), int(2.5 * SR)
+    b[:fi] *= np.linspace(0, 1, fi); b[-fo:] *= np.linspace(1, 0, fo)
+    target = wrms(vo, speech) - float(D.get('bgmUnder', 7.0))
+    g = (float(np.clip(10 ** ((target - wrms(b, speech)) / 20), 0.03, 0.8)) if speech.any() else 0.05) if np.abs(b).max() > 0 else 0.0
+    bg = b * g
+    if REST and BEAT:   # 段落前收一拍：BGM 在 v09 前一拍淡到 0，v09 起点回来
+        r1 = tl[REST][0]; r0 = r1 - BEAT["period"]; i0, i1 = int(r0 * SR), int(r1 * SR); fz = int(.06 * SR)
+        env = np.ones(N, np.float32); env[i0:i1] = 0.0
+        env[i0 - fz:i0] = np.linspace(1, 0, fz); env[i1:i1 + fz] = np.linspace(0, 1, fz); bg = bg * env
 
 def tick():
     n = int(.03 * SR); tt = np.arange(n) / SR
@@ -548,11 +858,29 @@ for tr in TRANS:   # 转场镜头自带的金属声：峰值窗对齐到人声 R
     a = load(os.path.join(CORE, "assets", "trans", tr["id"] + ".mp4"), tr["len"])
     if np.abs(a).max() > 0: a = a * 10 ** ((vo_ref + tr["lvl"] - peakwin(a)) / 20)
     i = int((tr["t"] - tr["peak"]) * SR); j0 = max(0, -i); i = max(0, i); seg = a[j0:j0 + N - i]; fx[i:i + len(seg)] += seg
-for e in sfx:
+_DSFX_LVL = {
+    "sub_drop": -9.0, "rumble": -11.0, "camera_push": -15.0, "doc_slide": -14.0, "curve_draw": -15.0, "ruler_tick": -17.0,
+    "grain_gather": -19.0, "metal_slash": -18.5, "mech_lift": -19.5, "bar_step": -20.5, "glass_ping": -20.0,
+}
+_OSFX_LVL = {"particle_whoosh": -15.0, "optical_ping": -16.0, "data_tick": -18.0, "polar_swell": -14.0}
+for _ei, e in enumerate(sfx):
     if e["kind"] in SAMP: s_, hit = SAMP[e["kind"]]
+    elif _dossier_aud is not None and e["kind"] in _dossier_aud.DOSSIER_SFX_KINDS:
+        s_ = _dossier_aud.synth_dossier_sfx(e["kind"], sr=SR, seed=1 + _ei)
+        if speech.any() and np.abs(s_).max() > 0:
+            _sp = s_ if len(s_) >= int(.05 * SR) else np.pad(s_, (0, int(.05 * SR) - len(s_)))
+            s_ = s_ * 10 ** ((vo_ref + _DSFX_LVL.get(e["kind"], -14.0) - peakwin(_sp)) / 20)
+        hit = 0.0
+    elif _obs_aud is not None and e["kind"] in _obs_aud.OBSERVATORY_SFX_KINDS:
+        s_ = _obs_aud.synth_observatory_sfx(e["kind"], sr=SR, seed=1 + _ei)
+        if speech.any() and np.abs(s_).max() > 0:
+            _sp = s_ if len(s_) >= int(.05 * SR) else np.pad(s_, (0, int(.05 * SR) - len(s_)))
+            s_ = s_ * 10 ** ((vo_ref + _OSFX_LVL.get(e["kind"], -15.0) - peakwin(_sp)) / 20)
+        hit = 0.0
     else: s_, hit = SYN[e["kind"]], 0.0
     i = int((e["t"] - hit) * SR); j0 = max(0, -i); i = max(0, i)
-    seg = s_[j0:j0 + N - i]; fx[i:i + len(seg)] += seg
+    if i < N:
+        seg = s_[j0:j0 + N - i]; fx[i:i + len(seg)] += seg
 mix = vo + bg + fx
 def write(path, x):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype(np.int16)
@@ -682,10 +1010,12 @@ if RETAIN:
     data["retain"] = {"lift": RETAIN["lift"]}
     if RETAIN["feel"]: data["subHi"] = lint_opening.FEEL_SUB
 meta = {"intro": INTRO, "trans": TRANS, "audio_missing": MISSING, "bgm_offset": BGM_OFF, "dur": DUR, "timeline": tl, "secs": secs, "sfx": sfx, "bgm_gain": g, "lufs": LU,
-        "bgm_vs_vo_db": float(round(wrms(bg, speech) - wrms(vo, speech), 2)) if g else None}
+        "bgm_vs_vo_db": float(round(wrms(bg, speech) - wrms(vo, speech), 2)) if g else None,
+        **({"dossier_preset": _DOSSIER_PRESET["id"]} if (DOSSIER and _DOSSIER_PRESET) else {}),
+        **({"cine3d_preset": _CINE3D_PRESET} if (CINE3D and _CINE3D_PRESET) else {})}
 json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
-chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
+chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
 open("build/chars.txt", "w").write(chars)
 subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
                 "--output-file=build/font.ttf", "--layout-features=*"], check=True)
@@ -697,7 +1027,63 @@ for m in set(re.findall(r"__IMG:([\w.]+)__", tpl)):
     tpl = tpl.replace(f"__IMG:{m}__", "data:image/jpeg;base64," + base64.b64encode(open("assets/" + m, "rb").read()).decode())
 BGP = D.get("bg", "assets/bg.jpg")
 BGL = []   # 深度版：多张高清底图 [{"file","from","dim","pos"}]，from = 卡片 id（那张卡开始时交叉切换）
-if DEEP:
+_DOSSIER_IMGS = {}
+_CINE3D_IMGS = {}
+if DEEP and DOSSIER:
+    for _ci, _c in enumerate(data["cards"]):
+        _cd = _c.get("data") or {}
+        for _pk in ("photo", "photo2"):
+            _pv = _cd.get(_pk)
+            if not _pv or not isinstance(_pv, str) or _pv.startswith("data:"): continue
+            _cands = [_pv, os.path.join("assets", _pv), os.path.join(CORE, "assets", "photo_lib", _pv), os.path.join(CORE, "assets", "photo_lib", _pv + ".jpg")]
+            _src = next((p for p in _cands if os.path.exists(p)), None)
+            if _src and not REGRESS:
+                _dst = f"ds_{_ci}_{_pk}" + (os.path.splitext(_src)[1].lower() or ".jpg")
+                shutil.copy(_src, "build/" + _dst)
+                _cd[_pk] = _dst; _DOSSIER_IMGS[_dst] = "build/" + _dst
+            else:
+                _cd[_pk] = ""
+    data["dossier"] = True
+    if _DOSSIER_PRESET:
+        data["dossierPreset"] = _DOSSIER_PRESET
+    dj = json.dumps(data, ensure_ascii=False)
+elif DEEP and OBSERVATORY:
+    _sec_labels = {s["id"]: s.get("label", s["id"]) for s in (D.get("secs") or []) if isinstance(s, dict)}
+    _sec_card_t0 = {}
+    for _c, _raw_c in zip(cdat, CARDS):
+        _at_k = _raw_c.get("at", "").split("|")[0]
+        if _at_k in L:
+            _sid = L[_at_k]["sec"]
+            if _sid not in _sec_card_t0:
+                _sec_card_t0[_sid] = _c["t0"]
+    _obs_secs = []
+    for _si, _s in enumerate(secs):
+        _st = 0.0 if _si == 0 else _sec_card_t0.get(_s["id"], _s["start"])
+        _obs_secs.append(dict(_s, start=_st, label=_sec_labels.get(_s["id"], _s["id"])))
+    data["secs"] = _obs_secs
+    data["observatory"] = True
+    dj = json.dumps(data, ensure_ascii=False)
+elif DEEP and CINE3D:
+    for _ci, _c in enumerate(data["cards"]):
+        _cd = _c.get("data") or {}
+        for _pk in ("photo", "photo2"):
+            _pv = _cd.get(_pk)
+            if not _pv or not isinstance(_pv, str) or _pv.startswith("data:"): continue
+            _cands = [_pv, os.path.join("assets", _pv), os.path.join(CORE, "assets", "photo_lib", _pv), os.path.join(CORE, "assets", "photo_lib", _pv + ".jpg")]
+            _src = next((p for p in _cands if os.path.exists(p)), None)
+            if _src and not REGRESS:
+                _ext = os.path.splitext(_src)[1].lower() or ".jpg"
+                _dst = f"c3_{_ci}_{_pk}" + _ext
+                shutil.copy(_src, "build/" + _dst)
+                _mime = "data:image/png;base64," if _ext == ".png" else "data:image/jpeg;base64,"
+                _cd[_pk] = _mime + base64.b64encode(open("build/" + _dst, "rb").read()).decode()
+                _CINE3D_IMGS[_dst] = "build/" + _dst
+            else:
+                _cd[_pk] = ""
+    data["cine3d"] = True
+    data["cine3dPreset"] = _CINE3D_PRESET or "deep_blueprint"
+    dj = json.dumps(data, ensure_ascii=False)
+elif DEEP:
     def img_size(f):   # 不依赖 Pillow（出片机 venv 未必装），用 ffprobe 读尺寸
         o = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", f], capture_output=True, text=True).stdout.strip()
         w, h = o.split(",")[:2]; return int(w), int(h)
@@ -761,7 +1147,21 @@ else:
 cap = tpl.replace("__BG__", "bg.jpg").replace("__FONT__", "font.ttf").replace("__AUDIO__", "mix.m4a").replace("__DATA__", dj)
 open("build/index.html", "w", encoding="utf-8").write(cap)
 b64 = lambda p: base64.b64encode(open(p, "rb").read()).decode()
-if DEEP:
+if DEEP and DOSSIER:
+    dpre = json.loads(dj)
+    for _c in dpre.get("cards", []):
+        _cd = _c.get("data") or {}
+        for _pk in ("photo", "photo2"):
+            _pv = _cd.get(_pk)
+            if _pv in _DOSSIER_IMGS:
+                _mime = "data:image/png;base64," if _pv.endswith(".png") else "data:image/jpeg;base64,"
+                _cd[_pk] = _mime + b64(_DOSSIER_IMGS[_pv])
+    djp = json.dumps(dpre, ensure_ascii=False)
+elif DEEP and OBSERVATORY:
+    djp = dj
+elif DEEP and CINE3D:
+    djp = dj
+elif DEEP:
     dpre = dict(data, bgs=[dict(b, src=("data:image/png;base64," if b["src"].endswith(".png") else "data:image/jpeg;base64,") + b64("build/" + b["src"])) for b in BGL]); djp = json.dumps(dpre, ensure_ascii=False)
 else: djp = dj
 pre = tpl.replace("__BG__", "data:image/jpeg;base64," + b64("build/bg.jpg") if not DEEP else "").replace("__FONT__", "data:font/ttf;base64," + b64("build/font.ttf")) \

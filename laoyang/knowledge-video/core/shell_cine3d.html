@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老杨魔方 · __T1__</title>
+<style>
+/* =====================================================================
+   老杨魔方 · Cine-Brief 3D 旗舰外壳 (layout: "cine3d_v1", 1080×1920)
+   WebGL 真实3D空间 + 3D-to-2D SVG HUD + 瑞士字形粒子层 + 底部安全区大字幕
+   ===================================================================== */
+@font-face{font-family:"NSC";src:url(__FONT__) format("truetype");font-weight:800 900}
+@font-face{font-family:"NSC";src:url(font_b.ttf) format("truetype");font-weight:100 700}
+@font-face{font-family:"NSCB";src:url(font_b.ttf) format("truetype");font-weight:100 700}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c3-bg:#070B14;
+  --c3-bg-rgb:7,11,20;
+  --c3-ink:#F4F6FA;
+  --c3-ink-rgb:244,246,250;
+  --c3-muted:#9AB0CC;
+  --c3-primary:#5BB5F5;
+  --c3-primary-rgb:91,181,245;
+  --c3-accent:#F5A623;
+  --c3-accent-rgb:245,166,35;
+  --c3-alert:#E8452C;
+  --c3-alert-rgb:232,69,44;
+  --mono:"SF Mono","Menlo","JetBrains Mono","Consolas",ui-monospace,monospace;
+  --sans:"NSC",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+body.preset-obsidian_gold{
+  --c3-bg:#09090C;
+  --c3-bg-rgb:9,9,12;
+  --c3-primary:#B6C2D4;
+  --c3-primary-rgb:182,194,212;
+  --c3-accent:#E6B55C;
+  --c3-accent-rgb:230,181,92;
+  --c3-alert:#E0532C;
+  --c3-alert-rgb:224,83,44;
+}
+body.preset-crimson_alert{
+  --c3-bg:#11080A;
+  --c3-bg-rgb:17,8,10;
+  --c3-primary:#6FA8DC;
+  --c3-primary-rgb:111,168,220;
+  --c3-accent:#F5A623;
+  --c3-accent-rgb:245,166,35;
+  --c3-alert:#E8452C;
+  --c3-alert-rgb:232,69,44;
+}
+html,body{background:var(--c3-bg);height:100%;overflow:hidden;font-family:var(--sans);color:var(--c3-ink)}
+#wrap{position:absolute;left:50%;top:0;transform-origin:top center}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--c3-bg);color:var(--c3-ink)}
+
+/* 主 3D 舞台（qc.py --liveness 检测 #anim-stage） */
+#anim-stage{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:var(--c3-bg)}
+#gl{position:absolute;inset:0;width:1080px;height:1920px;display:block;z-index:1}
+#hud{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none;z-index:4}
+#swiss{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none;z-index:6}
+
+/* 电影暗角与顶部/底部护底 */
+#vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:14;
+  background:
+    radial-gradient(ellipse 88% 68% at 50% 44%,rgba(var(--c3-bg-rgb),0) 44%,rgba(var(--c3-bg-rgb),0.68) 100%),
+    linear-gradient(180deg,rgba(var(--c3-bg-rgb),0.82) 0%,rgba(var(--c3-bg-rgb),0.14) 10%,rgba(var(--c3-bg-rgb),0) 17%,rgba(var(--c3-bg-rgb),0) 71%,rgba(var(--c3-bg-rgb),0.78) 81%,rgba(var(--c3-bg-rgb),0.95) 92%,rgba(var(--c3-bg-rgb),0.99) 100%);
+}
+/* 冲击微闪层（Speed Ramp / 重磅反转触发柔和曝光微闪） */
+#flash{
+  position:absolute;inset:0;pointer-events:none;z-index:16;opacity:0;
+  background:radial-gradient(circle at 50% 42%,rgba(255,248,232,0.42),rgba(var(--c3-primary-rgb),0.14) 55%,transparent 85%);
+  mix-blend-mode:screen;
+}
+
+/* 极简顶部电影档案栏 */
+#topbar{
+  position:absolute;left:64px;right:64px;top:68px;height:44px;z-index:24;
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:0.12em;
+  color:rgba(var(--c3-ink-rgb),0.78);text-transform:uppercase;
+  border-bottom:1px solid rgba(var(--c3-primary-rgb),0.26);padding-bottom:12px;
+}
+#topbar .left{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
+#topbar .dot{
+  display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;
+  background:var(--c3-alert);box-shadow:0 0 12px rgba(var(--c3-alert-rgb),0.92);
+}
+#topbar .col{color:var(--c3-ink);font-family:var(--sans);font-weight:800;letter-spacing:0.06em}
+#topbar .sep{color:rgba(var(--c3-ink-rgb),0.32)}
+#topbar .tag{color:var(--c3-accent)}
+#topbar .tc{font-variant-numeric:tabular-nums;color:var(--c3-muted);font-size:20px;letter-spacing:0.06em;flex:none}
+
+/* 底部 9:16 安全区逐词大字幕（#subwrap 包裹 #sub，严格约束 y:1502..1636 兼容 _checks.py） */
+#subwrap{position:absolute;inset:0;pointer-events:none;z-index:32}
+#sub{
+  position:absolute;left:80px;width:920px;top:1502px;
+  text-align:center;font-weight:900;line-height:1.34;color:var(--c3-ink);
+  text-shadow:0 4px 18px rgba(0,0,0,0.95),0 1px 4px rgba(0,0,0,0.9);
+  letter-spacing:0.015em;
+}
+#sub .sw{color:rgba(var(--c3-ink-rgb),0.70)}
+#sub .sw.past{color:var(--c3-ink)}
+#sub .sw.on{color:var(--c3-accent);text-shadow:0 2px 16px rgba(var(--c3-accent-rgb),0.58),0 3px 12px rgba(0,0,0,0.95)}
+#sub .sw.fw{color:var(--c3-alert)}
+#sub .sw.fw.on{color:var(--c3-accent);filter:brightness(1.12)}
+
+/* 极细底部进度尺 */
+#prog{position:absolute;left:64px;right:64px;top:1686px;z-index:32}
+#prog .track{position:relative;height:3px;background:rgba(var(--c3-ink-rgb),0.14);border-radius:2px;overflow:visible}
+#progfill{
+  position:absolute;left:0;top:0;height:3px;width:0%;border-radius:2px;
+  background:linear-gradient(90deg,var(--c3-primary),var(--c3-accent));
+  box-shadow:0 0 10px rgba(var(--c3-accent-rgb),0.55);
+}
+#proghead{
+  position:absolute;top:50%;left:0%;width:9px;height:9px;border-radius:50%;
+  background:var(--c3-accent);transform:translate(-50%,-50%);
+  box-shadow:0 0 10px rgba(var(--c3-accent-rgb),0.85);
+}
+#progticks{position:absolute;inset:0;pointer-events:none}
+#progticks .tick{position:absolute;top:-3px;width:2px;height:9px;background:rgba(var(--c3-ink-rgb),0.34)}
+#progmeta{
+  margin-top:12px;display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--mono);font-size:19px;font-weight:700;letter-spacing:0.09em;
+  color:rgba(var(--c3-ink-rgb),0.56);
+}
+#progmeta .sec{color:rgba(var(--c3-ink-rgb),0.82);font-family:var(--sans);font-weight:700}
+
+/* 预览播放器控件（?capture=1 时隐藏） */
+#ui{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(var(--c3-bg-rgb),0.94);border-top:1px solid rgba(var(--c3-primary-rgb),0.22);display:flex;gap:10px;align-items:center;color:var(--c3-ink);font:14px var(--mono);z-index:99}
+#ui button{background:var(--c3-alert);color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}
+#ui input{flex:1;accent-color:var(--c3-accent)}
+.cap #ui{display:none}
+/*@EP_CSS*/
+</style>
+</head>
+<body>
+<div id="wrap"><div id="v">
+  <div id="anim-stage">
+    <canvas id="gl" width="1080" height="1920"></canvas>
+    <svg id="hud" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+    <canvas id="swiss" width="1080" height="1920"></canvas>
+  </div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <div id="topbar">
+    <div class="left">
+      <span class="dot" id="c3-dot"></span>
+      <span class="col">__COLUMN__</span>
+      <span class="sep">/</span>
+      <span class="tag">__EPNO__</span>
+    </div>
+    <div class="tc" id="clock">00:00.0 / 00:00.0</div>
+  </div>
+
+  <div id="subwrap"><div id="sub"></div></div>
+
+  <div id="prog">
+    <div class="track">
+      <div id="progfill"></div>
+      <div id="progticks"></div>
+      <div id="proghead"></div>
+    </div>
+    <div id="progmeta">
+      <span class="sec" id="actlabel">CINE-BRIEF 3D</span>
+      <span id="pctlabel">00%</span>
+    </div>
+  </div>
+</div></div>
+
+<div id="ui">
+  <button id="pp">▶ 播放</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <span id="tc">0:00.0</span>/<span id="dur">0.0s</span>
+  <audio id="au" src="__AUDIO__" preload="auto"></audio>
+</div>
+
+<script>
+const D = __DATA__;
+window.DATA = D;
+(function(){
+  const p = String((D && D.cine3dPreset) || 'deep_blueprint').toLowerCase();
+  if (p === 'obsidian_gold' || p === 'crimson_alert') {
+    document.body.classList.add('preset-' + p);
+  }
+})();
+</script>
+<script>
+//@THREE_JS
+</script>
+<script>
+//@CINE3D_STAGE
+</script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cap = location.search.includes('capture=1');
+  if (cap) document.body.classList.add('cap');
+
+  function fit(){
+    const w = $('wrap');
+    if (cap) { w.style.transform = 'translateX(-50%) scale(1)'; w.style.top = '0px'; return; }
+    const s = Math.min(innerWidth / 1080, (innerHeight - 54) / 1920);
+    w.style.transform = `translateX(-50%) scale(${s.toFixed(5)})`;
+    w.style.top = Math.max(0, (innerHeight - 54 - 1920 * s) / 2).toFixed(1) + 'px';
+  }
+  fit();
+  addEventListener('resize', fit);
+
+  const cards = D.cards || [];
+  const ticksEl = $('progticks');
+  if (ticksEl && D.dur > 0) {
+    ticksEl.innerHTML = cards.slice(1).map(c => {
+      const pct = Math.max(0, Math.min(100, (c.t0 / D.dur) * 100));
+      return `<div class="tick" style="left:${pct.toFixed(2)}%"></div>`;
+    }).join('');
+  }
+
+  const subEl = $('sub');
+  const SUBHI = D.subHi ? new RegExp(D.subHi, 'g') : null;
+  let lastSub = -2, subSpans = [];
+  const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+  function fmtTC(sec){
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = (s - m * 60).toFixed(1).padStart(4, '0');
+    return String(m).padStart(2, '0') + ':' + r;
+  }
+
+  const pfill = $('progfill'), phead = $('proghead'), actEl = $('actlabel'), pctEl = $('pctlabel');
+  const dotEl = $('c3-dot'), clockEl = $('clock');
+  const totalTC = fmtTC(D.dur || 0);
+
+  function render(t) {
+    t = cl(Number(t) || 0, 0, D.dur || 0);
+    const f = Math.round(t * 30);
+    const tt = f / 30;
+
+    // 顶部呼吸指示灯与时间码
+    const pulseA = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(t * 4.4));
+    dotEl.style.opacity = pulseA.toFixed(3);
+    dotEl.style.transform = `scale(${(0.88 + 0.22 * pulseA).toFixed(3)})`;
+    clockEl.textContent = `${fmtTC(t)} / ${totalTC}`;
+
+    // 底部进度尺与章节标签
+    const pct = D.dur > 0 ? cl(t / D.dur, 0, 1) * 100 : 0;
+    pfill.style.width = pct.toFixed(3) + '%';
+    phead.style.left = pct.toFixed(3) + '%';
+    pctEl.textContent = String(Math.round(pct)).padStart(2, '0') + '%';
+    let curCard = cards[0] || null;
+    for (let i = 0; i < cards.length; i++) {
+      if (t >= cards[i].t0 - 0.01) curCard = cards[i];
+    }
+    if (curCard) {
+      const idx = cards.indexOf(curCard) + 1;
+      const cd = curCard.data || {};
+      const lbl = cd.kicker || cd.title || cd.doc_title || cd.truth || cd.big_text || curCard.type;
+      actEl.textContent = `${String(idx).padStart(2, '0')}/${String(cards.length).padStart(2, '0')} · ${String(lbl).replace(/<[^>]+>/g, '').slice(0, 20)}`;
+    }
+
+    // 核心 Cine-Brief 3D 渲染引擎
+    let waitPromise = null;
+    if (typeof window.renderCine3D === 'function') {
+      waitPromise = window.renderCine3D(t, D);
+    }
+
+    // 底部安全区逐词大字幕（严格控字号 <= 44px，双行底边 <= y=1636）
+    const subs = D.subs || [];
+    let si = -1;
+    for (let i = 0; i < subs.length; i++) {
+      const s = subs[i];
+      if (tt >= s.s - 0.05 && tt < s.e + 0.18) { si = i; break; }
+    }
+    if (si !== lastSub) {
+      subSpans = [];
+      if (si >= 0) {
+        const s = subs[si];
+        if (s.wl) {
+          subEl.innerHTML = s.wl.map(row => row.map(tok => {
+            const tx = tok[0].replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const isFw = SUBHI && SUBHI.test(tok[0]);
+            if (SUBHI) SUBHI.lastIndex = 0;
+            return `<span class="sw${isFw ? ' fw' : ''}" data-a="${tok[1]}" data-b="${tok[2]}">${tx}</span>`;
+          }).join('')).join('<br>');
+          subSpans = [...subEl.querySelectorAll('.sw')];
+        } else {
+          subEl.innerHTML = (s.lines || []).map(x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>');
+        }
+        subEl.style.fontSize = Math.min(44, s.fs || 42) + 'px';
+      } else {
+        subEl.innerHTML = '';
+      }
+      lastSub = si;
+    }
+    if (subSpans.length) {
+      for (const sp of subSpans) {
+        const a = +sp.dataset.a, b = +sp.dataset.b;
+        const on = tt >= a - 0.02 && tt < b + 0.04;
+        const past = tt >= b + 0.04;
+        sp.classList.toggle('on', on);
+        sp.classList.toggle('past', past);
+      }
+    }
+    subEl.style.opacity = si >= 0 ? cl((tt - subs[si].s + 0.05) / 0.10).toFixed(3) : '0';
+
+    if (waitPromise && typeof waitPromise.then === 'function') return waitPromise;
+  }
+
+  window.render = render;
+  window.seek = render;
+  window.DUR = D.dur;
+  render(0);
+
+  if (!cap) {
+    const au = $('au'), pp = $('pp'), sk = $('seek'), tcl = $('tc');
+    $('dur').textContent = (D.dur || 0).toFixed(1) + 's';
+    const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+    pp.onclick = () => { if (au.paused) au.play(); else au.pause(); };
+    au.onplay = () => { pp.textContent = '❚❚ 暂停'; };
+    au.onpause = () => { pp.textContent = '▶ 播放'; };
+    let drag = false;
+    sk.oninput = () => { drag = true; const t = sk.value / 1000 * D.dur; au.currentTime = t; render(t); tcl.textContent = fmt(t); };
+    sk.onchange = () => { drag = false; };
+    (function loop() {
+      const t = au.currentTime;
+      if (!au.paused) render(t);
+      if (!drag && D.dur > 0) sk.value = t / D.dur * 1000;
+      tcl.textContent = fmt(t);
+      requestAnimationFrame(loop);
+    })();
+    document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); pp.onclick(); } });
+  }
+})();
+</script>
+</body></html>
