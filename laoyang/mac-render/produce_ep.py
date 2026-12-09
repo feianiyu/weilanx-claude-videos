@@ -103,6 +103,17 @@ OBSERVATORY_KINDS = {
     "obs_split", "obs_cascade", "obs_ledger", "obs_close",
 }
 
+# Collage Track v1（财经杂志纸艺拼贴轨 · 12fps 手作微定格 × 30fps 镜头与字幕）
+COLLAGE_KINDS = {
+    "collage_cover", "collage_clipping", "collage_steps", "collage_split",
+    "collage_chart", "collage_cutout", "collage_ledger", "collage_close",
+    "collage_sankey", "collage_tilemap", "collage_iceberg",
+}
+
+COLLAGE_PRESETS = {
+    "newsprint_red", "kraft_cobalt", "charcoal_amber", "cotton_emerald",
+}
+
 VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
 
 
@@ -112,6 +123,10 @@ def is_dossier_brief(brief: dict) -> bool:
 
 def is_observatory_brief(brief: dict) -> bool:
     return brief.get("track") == "observatory" or brief.get("layout") == "observatory_v1"
+
+
+def is_collage_brief(brief: dict) -> bool:
+    return brief.get("track") == "collage" or brief.get("layout") == "collage_v1"
 
 # 6 套咨询级题材轨道预设（供参考与多样性引导）
 TRACK_PRESETS = {
@@ -149,11 +164,11 @@ def read_pixabay_key() -> str:
     return os.environ.get("PIXABAY_API_KEY", "")
 
 
-def fetch_pixabay_photo(query: str, dest: Path) -> bool:
+def fetch_pixabay_photo(query: str, dest: Path, orientation: str = "horizontal") -> bool:
     key = read_pixabay_key()
     if not key:
         return False
-    url = f"https://pixabay.com/api/?key={key}&q={urllib.parse.quote(query)}&image_type=photo&orientation=horizontal&per_page=5&safesearch=true"
+    url = f"https://pixabay.com/api/?key={key}&q={urllib.parse.quote(query)}&image_type=photo&orientation={orientation}&per_page=8&safesearch=true"
     rt_env = build_runtime_env()
     px = rt_env.get("HTTPS_PROXY") or rt_env.get("HTTP_PROXY")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": px, "https": px})) if px else urllib.request.build_opener()
@@ -163,12 +178,21 @@ def fetch_pixabay_photo(query: str, dest: Path) -> bool:
         hits = data.get("hits") or []
         if not hits:
             return False
+        hits.sort(key=lambda h: (h.get("imageHeight", 0) * h.get("imageWidth", 0)), reverse=True)
         img_url = hits[0].get("largeImageURL") or hits[0].get("webformatURL")
-        with opener.open(img_url, timeout=20) as ir:
+        with opener.open(img_url, timeout=25) as ir:
             dest.write_bytes(ir.read())
         return True
     except Exception:
         return False
+
+
+def normalize_vertical_bg(src: Path, dest: Path, target_w: int = 1440, target_h: int = 2560) -> None:
+    """将每期定制主题底图居中裁切并无损 Lanczos 规范至 1440×2560（9:16 超清，100% 过 build.py 高清门禁）。"""
+    from PIL import Image, ImageOps
+    im = Image.open(src).convert("RGB")
+    im = ImageOps.fit(im, (target_w, target_h), method=Image.LANCZOS, centering=(0.5, 0.5))
+    im.save(dest, format="JPEG", quality=94, optimize=True)
 
 
 def validate_brief(brief: dict) -> list[str]:
@@ -202,13 +226,35 @@ def validate_brief(brief: dict) -> list[str]:
 
     dossier = is_dossier_brief(brief)
     observatory = is_observatory_brief(brief)
+    collage = is_collage_brief(brief)
     if dossier:
         preset_id = brief.get("preset") or brief.get("dossierPreset")
         if preset_id and preset_id not in DOSSIER_PRESETS:
             errs.append(f"未知 Dossier 题材套件 preset='{preset_id}'，可用：{sorted(DOSSIER_PRESETS)}")
+    if collage:
+        preset_id = brief.get("preset") or brief.get("collagePreset")
+        if preset_id and preset_id not in COLLAGE_PRESETS:
+            errs.append(f"未知 Collage 纸艺套件 preset='{preset_id}'，可用：{sorted(COLLAGE_PRESETS)}")
     prev_kind = None
     for i, sh in enumerate(shots, 1):
         kind = sh.get("kind", "")
+        if collage:
+            if kind not in COLLAGE_KINDS:
+                errs.append(f"镜 {i:02d} 未知 Collage 原语 kind='{kind}'，可用：{sorted(COLLAGE_KINDS)}")
+            if i == 1 and kind != "collage_cover":
+                errs.append(f"Collage 轨道镜 01 必须使用 collage_cover（当前为 {kind}）")
+            if prev_kind and kind == prev_kind:
+                errs.append(f"门禁5失败：镜 {i-1:02d} 与镜 {i:02d} 连续重复使用同一组件 '{kind}'")
+            prev_kind = kind
+            if kind == "collage_cutout":
+                d_obj = sh.get("data") or {}
+                for _pk in ("collage_img", "img", "photo"):
+                    ph = sh.get(_pk) or d_obj.get(_pk, "")
+                    if ph and isinstance(ph, str) and not ph.startswith(("assets/", "data:")):
+                        cand = PHOTO_LIB / (ph if os.path.splitext(ph)[1] else f"{ph}.jpg")
+                        if not cand.exists() and not Path(ph).exists():
+                            errs.append(f"镜 {i:02d} 找不到拼贴图 '{ph}'（留空时会自动降级为程序化纸艺插画）")
+            continue
         if observatory:
             if kind not in OBSERVATORY_KINDS:
                 errs.append(f"镜 {i:02d} 未知 Observatory 原语 kind='{kind}'，可用：{sorted(OBSERVATORY_KINDS)}")
@@ -671,7 +717,117 @@ def compile_observatory_episode(brief: dict) -> Path:
     return ep_dir
 
 
+def compile_collage_episode(brief: dict) -> Path:
+    ep_dir = EPS_DIR / brief["slug"]
+    assets_dir = ep_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    tags = list(brief["publish"].get("tags") or [])
+    if "#民营企业" not in tags:
+        tags = ["#民营企业"] + tags
+    tags = tags[:4]
+
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    for i, sh in enumerate(brief["shots"], 1):
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
+        sec_lbl = sh.get("sec", f"阶段{min(6, (i - 1) // 2 + 1)}")
+        if sec_lbl not in secs_map:
+            sec_id = f"s{len(secs_list) + 1}"
+            secs_map[sec_lbl] = sec_id
+            secs_list.append({"id": sec_id, "label": sec_lbl})
+        sec_id = secs_map[sec_lbl]
+
+        line_entry = {
+            "sec": sec_id,
+            "sub": sh["sub"],
+            "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
+        }
+        if sh.get("hi"):
+            line_entry["hi"] = sh["hi"]
+        lines_obj[vk] = line_entry
+
+        anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
+        card_data = dict(sh.get("data") or {})
+        for k in (
+            "kicker", "title", "footer", "source", "date", "note", "badge", "variant",
+            "big_num", "big_label", "sub_note", "stat",
+            "lines", "highlight_idx", "stages", "steps_list", "items",
+            "left", "right", "mid", "bridge_label", "gap_label",
+            "chart_type", "bars", "points", "x_labels", "target_idx", "big_stat", "bottom_note",
+            "caption", "callouts", "takeaways", "question", "options",
+            "values", "provinces", "highlight", "above", "below",
+            "photo", "img", "collage_img",
+        ):
+            if k in sh and k not in card_data:
+                card_data[k] = sh[k]
+
+        for _pk in ("collage_img", "img", "photo"):
+            ph = card_data.get(_pk, "")
+            if ph and isinstance(ph, str) and not ph.startswith("data:"):
+                if ph.startswith("assets/") and (ep_dir / ph).exists():
+                    continue
+                fname = ph if os.path.splitext(ph)[1] else f"{ph}.jpg"
+                src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
+                if src.exists():
+                    shutil.copy2(src, assets_dir / src.name)
+                    card_data[_pk] = f"assets/{src.name}"
+
+        step_specs = [a if "|" in a else f"{vk}|{a}|s" for a in anchors]
+        cards_arr.append({
+            "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+            "at": vk, "steps": step_specs, "data": card_data,
+        })
+
+    bgm_cfg = dict(brief.get("bgm") or {})
+    bgm_cfg.setdefault("seed", 1)
+    bgm_cfg.setdefault("depth_db", 12.0)
+    bgm_cfg.setdefault("target_gap_db", 15.0)
+
+    lines_json = {
+        "style": "deep", "v": 3, "layout": "collage_v1",
+        "intro": False, "chapterTrans": False, "morph": False,
+        "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
+        "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
+        "gapSec": 0.20, "secGap": 0.32, "tailSec": 1.0,
+        "payoff": brief.get("payoff", "v03"),
+        "situation": brief.get("situation", brief["shots"][0]["sub"]),
+        "tension": brief.get("tension", brief["series_sub"]),
+        "decision": brief.get("decision", brief["publish"]["desc"][:80]),
+        "essence": brief.get("essence", brief["series_title"]),
+        "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
+        "frame": {
+            "seriesLine": brief.get("frame_title", brief["series_title"]),
+            "column": brief["column"], "ep": brief["ep"],
+        },
+        "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
+        "cover": {
+            "look": "collage", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
+            "en": brief["cover"].get("en", "LAOYANG CUBE · COLLAGE BRIEF"),
+            "sub": brief["cover"].get("sub", brief["series_sub"]),
+            "tag": brief["ep"], "tag2": brief["cover"].get("tag2", "纸艺简报版"),
+            "chip": brief["cover"].get("chip", f"老杨魔方 · {brief['column'].split('/')[-1].strip()}"),
+        },
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
+    }
+    preset_id = brief.get("preset") or brief.get("collagePreset")
+    if preset_id:
+        lines_json["preset"] = preset_id
+    if brief.get("sfx"):
+        lines_json["sfx"] = brief["sfx"]
+    (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ep_dir / "scenes.js").write_text("// Collage Track v1 uses core/collage_stage.js\n", encoding="utf-8")
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
+        "short_title": brief["publish"]["title"],
+        "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ep_dir
+
+
 def compile_episode(brief: dict) -> Path:
+    if is_collage_brief(brief):
+        return compile_collage_episode(brief)
     if is_observatory_brief(brief):
         return compile_observatory_episode(brief)
     if is_dossier_brief(brief):
@@ -742,11 +898,28 @@ def compile_episode(brief: dict) -> Path:
                 "data": card_data,
             })
 
+    # 每期专属高质量 9:16 主题底图（仅作用于正片；封面仍保持 look: cube 钛金魔方品牌视觉）
+    bg_photo = brief.get("bg_photo", "")
+    bg_pq = brief.get("bg_pixabay_query", "")
+    use_cube_bg = True
+    bgs_cfg = []
+    if bg_photo and Path(bg_photo).exists():
+        normalize_vertical_bg(Path(bg_photo), assets_dir / "bg_topic.jpg")
+        use_cube_bg = False
+        bgs_cfg = [{"file": "assets/bg_topic.jpg"}]
+    elif bg_pq:
+        raw_px = assets_dir / "_bg_px_raw.jpg"
+        if fetch_pixabay_photo(bg_pq, raw_px, orientation="vertical") or fetch_pixabay_photo(bg_pq, raw_px, orientation="all"):
+            normalize_vertical_bg(raw_px, assets_dir / "bg_topic.jpg")
+            raw_px.unlink(missing_ok=True)
+            use_cube_bg = False
+            bgs_cfg = [{"file": "assets/bg_topic.jpg"}]
+
     lines_json = {
         "style": "deep", "v": 3, "layout": "anim_v2",
         "intro": False, "chapterTrans": False, "morph": False,
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
-        "bgm": None, "cubeBg": True, "bgs": [],
+        "bgm": None, "cubeBg": use_cube_bg, "bgs": bgs_cfg,
         "gapSec": 0.22, "secGap": 0.35, "tailSec": 0.8,
         "payoff": brief.get("payoff", "v03"),
         "situation": brief.get("situation", brief["shots"][0]["sub"]),
@@ -868,7 +1041,9 @@ def main():
             print("JS_SYNTAX_ERROR:", chk.stderr)
             sys.exit(2)
 
-    if is_observatory_brief(brief):
+    if is_collage_brief(brief):
+        print(f"COMPILED_OK | track=collage_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    elif is_observatory_brief(brief):
         print(f"COMPILED_OK | track=observatory_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
     elif is_dossier_brief(brief):
         print(f"COMPILED_OK | track=dossier_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
