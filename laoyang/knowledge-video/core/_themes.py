@@ -1,38 +1,38 @@
 #!/usr/bin/env python3
-"""老杨魔方 · Editorial Track v4.2 视觉引擎（core/_themes.py）。
+"""老杨魔方 · Editorial Track v4.4 视觉引擎（core/_themes.py）。
 
-严格像素级对标国际顶级编辑风（@宏观棱镜实测基准：BG mean RGB≈(38,36,33), p90≤55, 橘黄 #F4A024, 纯白 #F5F4F1）：
-- 绝不使用 grayscale 洗成纯灰！保留「钛金魔方 cube_lib」品牌底图原本的微暖金属色相与空间质感。
-- 通过「低饱和度（saturate 0.45）+ 低对比度（contrast 0.72）+ 压柔高光（brightness 0.76）」降低明暗反差与饱和度反差，
-  使品牌底图柔和退后、绝不发亮抢字，同时保持正片与封面 100% 统一。
-- 全局统一高纯度实心橘黄 #F4A024（与对标 #E89B2C/#F4A521 零色差），搭配纯白 #F5F4F1 与拉丝钛银/雾钢蓝辅色。
+严格像素级对标国际顶级编辑风（@宏观棱镜深黑曜石标杆实测基准：BG mean RGB=(22.2,21.5,19.7), p10=9.3, p50=21.3, p90=27.7, 橘黄 #ED9E2B, 纯白 #F3F2EE）：
+- 绝不使用 grayscale 洗成纯灰！保留每期定制主题实景底图原本的微暖色相与纹理层次。
+- 通过「低饱和度（saturate 0.38）+ 低对比度（contrast 0.76）+ 深压亮度（brightness 0.46）」搭配深暖炭遮罩，
+  使底图稳重深邃、纹理隐约可见且绝不抢字，完美衬托 900 重黑纯白大标题与暖金橘系列标题。
+- 全局统一暖金橘 #ED9E2B（零色差对标样板），搭配纯白 #F3F2EE 与暖钛灰辅色。
 """
 
 SMOKY_EDITORIAL = {
     "id": "smoky_editorial",
-    "name": "低反差暖炭",
-    "bg": "#1F1E1C",
-    "bg_deep": "#161513",
+    "name": "深邃暖曜石",
+    "bg": "#131210",
+    "bg_deep": "#0C0B0A",
     "accent": "#8FA8BC",
     "accent_bright": "#C8D0D8",
     "accent_rgb": "143,168,188",
-    "aura": "radial-gradient(ellipse 80% 58% at 50% 46%, rgba(235,224,205,0.05) 0%, rgba(180,170,155,0.02) 48%, rgba(31,30,28,0) 80%)",
-    "shade": "linear-gradient(180deg, rgba(22,21,19,0.78) 0px, rgba(30,29,26,0.52) 360px, rgba(34,33,30,0.46) 900px, rgba(32,31,28,0.50) 1280px, rgba(24,23,20,0.70) 1560px, rgba(16,15,13,0.84) 1920px)",
-    "cover_shade": "linear-gradient(180deg, #161513 0%, rgba(24,23,20,0.78) 20%, rgba(34,32,29,0.48) 38%, rgba(30,29,26,0.16) 54%, rgba(30,29,26,0.06) 64%, rgba(24,23,20,0.38) 74%, rgba(18,17,15,0.80) 84%, #141311 94%)",
-    "card_bg": "linear-gradient(155deg, rgba(46,44,41,0.78), rgba(28,27,25,0.88))",
-    "bg_filter": "saturate(0.45) contrast(0.72) brightness(0.78)",
-    "cover_filter": "saturate(0.55) contrast(0.80) brightness(0.88)",
+    "aura": "radial-gradient(ellipse 80% 58% at 50% 46%, rgba(220,205,180,0.025) 0%, rgba(180,170,155,0.01) 48%, rgba(19,18,16,0) 80%)",
+    "shade": "linear-gradient(180deg, rgba(10,9,8,0.86) 0px, rgba(14,13,11,0.68) 340px, rgba(16,15,13,0.62) 900px, rgba(14,13,11,0.68) 1320px, rgba(10,9,8,0.84) 1560px, rgba(8,8,7,0.94) 1920px)",
+    "cover_shade": "linear-gradient(180deg, #100F0D 0%, rgba(18,17,15,0.78) 20%, rgba(24,23,20,0.48) 38%, rgba(20,19,17,0.18) 54%, rgba(20,19,17,0.08) 64%, rgba(16,15,13,0.42) 74%, rgba(12,11,10,0.82) 84%, #0E0D0B 94%)",
+    "card_bg": "linear-gradient(155deg, rgba(24,23,20,0.86), rgba(14,13,11,0.94))",
+    "bg_filter": "saturate(0.36) contrast(0.76) brightness(0.35)",
+    "cover_filter": "saturate(0.55) contrast(0.80) brightness(0.86)",
     "mist_color": "#C8D0D8",
-    "seedance_cue": "low-saturation low-contrast warm charcoal editorial atmosphere with soft diffused lighting, subtle antique bronze and brushed titanium textures, vivid tangerine orange focal highlights",
-    "ffmpeg_tint": "eq=contrast=0.78:brightness=-0.04:saturation=0.45",
+    "seedance_cue": "deep obsidian low-saturation low-contrast warm charcoal editorial atmosphere with soft diffused lighting, subtle antique bronze and brushed titanium textures, vivid warm amber orange focal highlights",
+    "ffmpeg_tint": "eq=contrast=0.76:brightness=-0.10:saturation=0.38",
 }
 
 THEMES = [SMOKY_EDITORIAL]
 
-# 全局统一高饱和纯正橘黄色（像素对标 @宏观棱镜 #E89B2C / #F4A521，全片一致）
-TITLE_ORANGE = "#F4A024"
-TITLE_ORANGE_BRIGHT = "#F4A024"
-TITLE_ORANGE_DEEP = "#E08812"
+# 全局统一暖金橘黄色（像素对标 @宏观棱镜 #E3A641 / p90 (245,178,90)，全片一致）
+TITLE_ORANGE = "#E8A63C"
+TITLE_ORANGE_BRIGHT = "#E8A63C"
+TITLE_ORANGE_DEEP = "#CC861C"
 
 
 def by_id(theme_id: str):

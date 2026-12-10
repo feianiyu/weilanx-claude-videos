@@ -43,7 +43,8 @@ if D.get("publish"):   # §2.6：lines.json → publish 生成 发布文案.md�
 DOSSIER = D.get("layout") == "dossier_v1"   # Dossier Track v1（机构档案/调查报告独立竖版轨）：shell_dossier.html + dossier_stage.js + dossier_audio.py
 OBSERVATORY = D.get("layout") == "observatory_v1"   # Observatory Track v1（极地光学观测轨）：shell_observatory.html + observatory_stage.js + observatory_audio.py
 CINE3D = D.get("layout") == "cine3d_v1"   # Cine-Brief 3D 旗舰轨道：shell_cine3d.html + vendor/three.min.js + cine3d_stage.js + dossier_audio.py
-DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
+COLLAGE = D.get("layout") == "collage_v1"   # Collage Track v1（财经杂志纸艺拼贴轨）：shell_collage.html + collage_stage.js + collage_audio.py
+DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("fx") is None:
     D["fx"] = {"mist": 0}   # 深度 v3 默认只带文字出场；暖色烟带默认关（老杨 11-11：不要黄色颗粒，保留照片清晰度）。要烟带写 "fx": {"mist": 0.8}
 
@@ -111,6 +112,7 @@ ep_css = open("scenes.css", encoding="utf-8").read() if os.path.exists("scenes.c
 last_sec = L[keys[-1]]["sec"]
 _DOSSIER_PRESET = None
 _CINE3D_PRESET = None
+_COLLAGE_PRESET = None
 _CINE3D_PRESET_AUDIO = {
     "deep_blueprint": "analytical-pulse",
     "obsidian_gold": "cinematic-drift",
@@ -159,6 +161,23 @@ elif DEEP and CINE3D:
            .replace("__T1__", D["series"]["title"])
            .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE"))
            .replace("__EPNO__", FR.get("ep", "CINE-BRIEF 3D")))
+elif DEEP and COLLAGE:
+    FR = D.get("frame", {})
+    ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
+    TH = None
+    sys.path.insert(0, CORE); import collage_presets as _collage_presets
+    _COLLAGE_PRESET = _collage_presets.pick_collage_preset(EP, D, n_avoid=3)
+    print(f"正片纸艺套件：{_COLLAGE_PRESET['id']}（{_COLLAGE_PRESET['name']} · 音色 {_COLLAGE_PRESET['audio_style']} · {'浅纸' if _COLLAGE_PRESET.get('light') else '深炭'}）")
+    _cp_css = _collage_presets.build_preset_css(_COLLAGE_PRESET)
+    _col_body_cls = "" if _COLLAGE_PRESET.get("light") else ' class="col-dark"'
+    tpl = (open(f"{CORE}/shell_collage.html", encoding="utf-8").read()
+           .replace("/*@COLLAGE_PRESET_CSS*/", _cp_css)
+           .replace("__BODY_CLASS__", _col_body_cls)
+           .replace("//@COLLAGE_STAGE", open(f"{CORE}/collage_stage.js", encoding="utf-8").read() + ("\n" + ep_js if ep_js.strip() else ""))
+           .replace("/*@EP_CSS*/", ep_css)
+           .replace("__T1__", D["series"]["title"])
+           .replace("__COLUMN__", FR.get("column", "LAOYANG COLLAGE"))
+           .replace("__EPNO__", FR.get("ep", "")))
 elif DEEP:
     FR = D.get("frame", {})
     def svg_cube(px): return f'<svg width="{px}" height="{px}" viewBox="-56 -56 112 112">{CUBE}</svg>'
@@ -179,7 +198,10 @@ elif DEEP:
             f"#aura{{opacity:1!important;background:{TH['aura']};mix-blend-mode:screen}}\n"
             f"#shade,.look-muted #shade,.look-mono #shade{{background:{TH['shade']}!important}}\n"
             f"#brand{{left:104px!important;top:128px!important}}\n"
-            f"#series{{left:104px!important;width:872px!important;top:216px!important;text-align:left!important;color:{TH['title_orange']}!important;-webkit-text-fill-color:{TH['title_orange']}!important;background:none!important;line-height:1.24!important;padding-bottom:16px;border-bottom:1px solid rgba({TH['accent_rgb']},.32);text-shadow:0 4px 16px rgba(0,0,0,.78)!important;filter:none!important}}\n"
+            f"#series{{left:104px!important;width:872px!important;top:214px!important;text-align:left!important;font-weight:900!important;letter-spacing:1.2px!important;color:{TH['title_orange']}!important;-webkit-text-fill-color:{TH['title_orange']}!important;background:none!important;line-height:1.18!important;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.14);text-shadow:0 4px 16px rgba(0,0,0,.85)!important;filter:none!important}}\n"
+            f".card{{left:104px!important;width:872px!important;top:392px!important}}\n"
+            f".ti{{font-size:62px!important;font-weight:900!important;color:#F3F2EE!important;line-height:1.22!important;letter-spacing:0.5px!important;text-shadow:0 4px 16px rgba(0,0,0,.82)!important}}\n"
+            f".fc-sub,.sh-note{{color:#C8C6C0!important}}\n"
             f"#wave i{{background:{TH['title_orange']}!important}}\n"
             f"#pgf{{background:linear-gradient(90deg,{TH['accent']},{TH['title_orange']})!important}}\n"
             f"#foot{{left:104px!important;width:872px!important;border-top-color:rgba({TH['accent_rgb']},.35)!important}}\n"
@@ -312,7 +334,7 @@ for k in keys:
         assert "".join(x.replace("|", "") for x in scr).rstrip("。") == full, (k, scr)
         cuts = []; pos = 0
         for x in scr[:-1]: pos += len(x.replace("|", "")); cuts.append(pos)
-    elif OBSERVATORY:
+    elif OBSERVATORY or COLLAGE:
         # Observatory Track v1：4~8 字意群拆分（标点优先 + 语音气口 + 保护词/数字不腰斩）
         _obs_pauses = {}
         _ppos = 0; _prev_e = None
@@ -384,7 +406,7 @@ for k in keys:
     chunks = [(full[bnd[j]:bnd[j+1]], bnd[j], ts[j], (ts[j+1] - 0.1) if j + 1 < len(bnd) - 1 else ts[j+1]) for j in range(len(bnd) - 1)]
     manual = [x.rstrip("。") for x in scr] if scr else None
     for txt, off, s, e in chunks:
-        if OBSERVATORY:
+        if OBSERVATORY or COLLAGE:
             clean_txt = txt.strip("，、：；？！。 ")
             if not clean_txt: continue
             ln = [clean_txt]
@@ -435,7 +457,7 @@ for k in keys:
         else: ln = [txt[:txt.index(br) + len(br)], txt[txt.index(br) + len(br):]] if br and br in txt else split2(txt, wb2)
         w = max(cw(x) for x in ln)
         item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(840 / w))}
-        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1"):
+        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1", "collage_v1"):
             wl = []; cur_p = off
             for line_s in ln:
                 row = []
@@ -450,7 +472,7 @@ for s in subs: print("SUB", s["fs"], " / ".join(s["lines"]))
 
 # ---------- sfx（v2.2：采样音效库 + 自合成；v9：autoSfx 按卡片和动效锚点自动排点） ----------
 V9 = D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2")
-AUTO_SFX = bool(D.get("autoSfx", V9)) and not DOSSIER and not OBSERVATORY and not CINE3D
+AUTO_SFX = bool(D.get("autoSfx", V9)) and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE
 SFXLIB = D.get("sfxlib", {})
 # 真实金属音效（2026-11-28）：深度版自动音效默认用 Flowith 镜头原声里剪的金属声，替换程序合成的那几种；lines.json 的 sfxlib 同名项优先
 if DEEP and AUTO_SFX and D.get("metalSfx", True):
@@ -607,6 +629,44 @@ elif CINE3D and D.get("autoSfx", True) and not REGRESS:
         if all(abs(_e["t"] - _k["t"]) >= 0.22 or _e["kind"] != _k["kind"] for _k in _kept):
             _kept.append(_e)
     sfx = _kept
+elif COLLAGE and D.get("autoSfx", True) and not REGRESS:
+    _col_auto = []
+    for _i, _c in enumerate(CARDS):
+        _at = _c["at"]; _t0 = 0.0 if _i == 0 else (A[_at] - 0.15 if "|" in _at else tl[_at][0] - 0.3)
+        _ct = _c["type"]; _sts = [round(A[x] - 0.1, 3) for x in _c.get("steps", [])]
+        if _ct == "collage_cover":
+            _col_auto.append({"t": round(max(0.04, _t0 + 0.04), 3), "kind": "paper_tear"})
+            _col_auto.append({"t": round(max(0.28, _t0 + 0.30), 3), "kind": "stamp_thump"})
+        elif _ct == "collage_clipping":
+            _col_auto.append({"t": round(_t0 + 0.08, 3), "kind": "paper_flip"})
+            _col_auto.append({"t": round(_sts[0] if _sts else _t0 + 0.65, 3), "kind": "marker_stroke"})
+        elif _ct == "collage_steps":
+            _col_auto.append({"t": round(_t0 + 0.06, 3), "kind": "note_pop"})
+            for _st in _sts[:2]:
+                _col_auto.append({"t": round(_st, 3), "kind": "note_pop"})
+        elif _ct == "collage_split":
+            _col_auto.append({"t": round(_t0 + 0.08, 3), "kind": "paper_tear"})
+            if _sts: _col_auto.append({"t": round(_sts[0], 3), "kind": "marker_stroke"})
+        elif _ct == "collage_chart":
+            _col_auto.append({"t": round(_t0 + 0.08, 3), "kind": "tape_stick"})
+            if _sts: _col_auto.append({"t": round(_sts[0], 3), "kind": "marker_stroke"})
+        elif _ct == "collage_cutout":
+            _col_auto.append({"t": round(_t0 + 0.08, 3), "kind": "tape_stick"})
+            if _sts: _col_auto.append({"t": round(_sts[0], 3), "kind": "note_pop"})
+        elif _ct == "collage_ledger":
+            pass   # 账本矩阵（break）主动静音留白，不加音效
+        elif _ct == "collage_close":
+            _col_auto.append({"t": round(_t0 + 0.10, 3), "kind": "paper_flip"})
+            if _sts: _col_auto.append({"t": round(_sts[-1], 3), "kind": "stamp_thump"})
+        elif _ct in ("collage_sankey", "collage_tilemap", "collage_iceberg"):
+            _col_auto.append({"t": round(_t0 + 0.08, 3), "kind": "paper_flip"})
+            if _sts: _col_auto.append({"t": round(_sts[0], 3), "kind": "tape_stick"})
+    _col_auto.sort(key=lambda x: x["t"])
+    _kept = list(sfx)
+    for _e in _col_auto:
+        if all(abs(_e["t"] - _k["t"]) >= 0.40 for _k in _kept):
+            _kept.append(_e)
+    sfx = _kept
 sfx.sort(key=lambda x: x["t"])
 # 章节转场（v12.3 起默认关闭，只保留 4.1s 电影开场片头；需要时在 lines.json 显式写 "chapterTrans": true 开启）
 TRANS = []
@@ -620,7 +680,7 @@ if DEEP and D.get("chapterTrans", False):
         _it = _tlib[(_h + _i) % len(_tlib)]
         TRANS.append({"t": round(_t, 3), "id": _it["id"], "peak": _it["peak"], "len": _it["len"], "lvl": _it.get("lvl", -3)})
     sfx = [e for e in sfx if all(abs(e["t"] - tr["t"]) > 0.6 for tr in TRANS)]
-if not AUTO_SFX and not DOSSIER and not OBSERVATORY and not CINE3D:
+if not AUTO_SFX and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE:
     assert len(sfx) <= 20, (len(sfx), sfx)
 # ---------- audio ----------
 os.makedirs("build", exist_ok=True)
@@ -693,6 +753,7 @@ def wrms(x, mask):
 
 _dossier_aud = None
 _obs_aud = None
+_collage_aud = None
 if DOSSIER:
     sys.path.insert(0, CORE); import dossier_audio as _dossier_aud
     if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
@@ -731,6 +792,20 @@ elif CINE3D:
         _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else _preset_style
         _bed = _dossier_aud.compose_dossier_bed(DUR, _csecs, style=_aud_style, sr=SR, seed=int(_ccfg.get("seed", 1)))
         _, bg = _dossier_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_ccfg.get("depth_db", 12.0)), target_gap_db=float(_ccfg.get("target_gap_db", 15.0)))
+        g = 1.0
+elif COLLAGE:
+    sys.path.insert(0, CORE); import collage_audio as _collage_aud
+    if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
+        bg = np.zeros(N, np.float32); g = 0.0
+    else:
+        _kcfg = _bgm_cfg if isinstance(_bgm_cfg, dict) else {}
+        _card_timings = [{"t0": 0.0 if _i == 0 else (A[_c["at"]] - 0.15 if "|" in _c["at"] else tl[_c["at"]][0] - 0.3), "type": _c["type"]} for _i, _c in enumerate(CARDS)]
+        _ksecs = _kcfg.get("sections") or _collage_aud.build_sections_from_cards(_card_timings, DUR)
+        _preset_style = (_COLLAGE_PRESET or {}).get("audio_style", "newsprint-crisp")
+        _explicit_synth = _kcfg.get("synth")
+        _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else _preset_style
+        _bed = _collage_aud.compose_collage_bed(DUR, _ksecs, style=_aud_style, sr=SR, seed=int(_kcfg.get("seed", 1)))
+        _, bg = _collage_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_kcfg.get("depth_db", 12.0)), target_gap_db=float(_kcfg.get("target_gap_db", 15.0)))
         g = 1.0
 else:
     if _bgm_cfg in (None, False) or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
@@ -863,6 +938,7 @@ _DSFX_LVL = {
     "grain_gather": -19.0, "metal_slash": -18.5, "mech_lift": -19.5, "bar_step": -20.5, "glass_ping": -20.0,
 }
 _OSFX_LVL = {"particle_whoosh": -15.0, "optical_ping": -16.0, "data_tick": -18.0, "polar_swell": -14.0}
+_CSFX_LVL = {"paper_flip": -15.0, "paper_tear": -14.5, "tape_stick": -15.5, "marker_stroke": -16.0, "stamp_thump": -13.5, "note_pop": -16.5}
 for _ei, e in enumerate(sfx):
     if e["kind"] in SAMP: s_, hit = SAMP[e["kind"]]
     elif _dossier_aud is not None and e["kind"] in _dossier_aud.DOSSIER_SFX_KINDS:
@@ -876,6 +952,12 @@ for _ei, e in enumerate(sfx):
         if speech.any() and np.abs(s_).max() > 0:
             _sp = s_ if len(s_) >= int(.05 * SR) else np.pad(s_, (0, int(.05 * SR) - len(s_)))
             s_ = s_ * 10 ** ((vo_ref + _OSFX_LVL.get(e["kind"], -15.0) - peakwin(_sp)) / 20)
+        hit = 0.0
+    elif _collage_aud is not None and e["kind"] in _collage_aud.COLLAGE_SFX_KINDS:
+        s_ = _collage_aud.synth_collage_sfx(e["kind"], sr=SR, seed=1 + _ei)
+        if speech.any() and np.abs(s_).max() > 0:
+            _sp = s_ if len(s_) >= int(.05 * SR) else np.pad(s_, (0, int(.05 * SR) - len(s_)))
+            s_ = s_ * 10 ** ((vo_ref + _CSFX_LVL.get(e["kind"], -15.0) - peakwin(_sp)) / 20)
         hit = 0.0
     else: s_, hit = SYN[e["kind"]], 0.0
     i = int((e["t"] - hit) * SR); j0 = max(0, -i); i = max(0, i)
@@ -957,7 +1039,7 @@ if DEEP:
     sl = D.get("frame", {}).get("seriesLine", D["series"]["title"])
 data = {"anchors": A, "secs": secs, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "beat": BEAT, "series": D["series"], "sfx": sfx,
         "progress": D["progress"], "transitions": D.get("transitions", {}), "rest": REST_D, "lastLine": keys[-1], "endNext": D.get("endNext", ""), "heads": HEADS, **({"endFollow": D["endFollow"]} if "endFollow" in D else {})} if not DEEP else \
-       {"anchors": A, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "series": D["series"], "cards": cdat, "seriesFs": int(min(44, 940 / max(1, cw(sl))))}
+       {"anchors": A, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "series": D["series"], "cards": cdat, "seriesFs": int(min(56, 872 / max(1, max(cw(line) for line in sl.replace("<br>", "\n").split("\n")))))}
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("stage", True):
     data["stage"] = True
 if DEEP and D.get("morph"):
@@ -1012,7 +1094,8 @@ if RETAIN:
 meta = {"intro": INTRO, "trans": TRANS, "audio_missing": MISSING, "bgm_offset": BGM_OFF, "dur": DUR, "timeline": tl, "secs": secs, "sfx": sfx, "bgm_gain": g, "lufs": LU,
         "bgm_vs_vo_db": float(round(wrms(bg, speech) - wrms(vo, speech), 2)) if g else None,
         **({"dossier_preset": _DOSSIER_PRESET["id"]} if (DOSSIER and _DOSSIER_PRESET) else {}),
-        **({"cine3d_preset": _CINE3D_PRESET} if (CINE3D and _CINE3D_PRESET) else {})}
+        **({"cine3d_preset": _CINE3D_PRESET} if (CINE3D and _CINE3D_PRESET) else {}),
+        **({"collage_preset": _COLLAGE_PRESET["id"]} if (COLLAGE and _COLLAGE_PRESET) else {})}
 json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
 chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
@@ -1029,6 +1112,7 @@ BGP = D.get("bg", "assets/bg.jpg")
 BGL = []   # 深度版：多张高清底图 [{"file","from","dim","pos"}]，from = 卡片 id（那张卡开始时交叉切换）
 _DOSSIER_IMGS = {}
 _CINE3D_IMGS = {}
+_COLLAGE_IMGS = {}
 if DEEP and DOSSIER:
     for _ci, _c in enumerate(data["cards"]):
         _cd = _c.get("data") or {}
@@ -1082,6 +1166,37 @@ elif DEEP and CINE3D:
                 _cd[_pk] = ""
     data["cine3d"] = True
     data["cine3dPreset"] = _CINE3D_PRESET or "deep_blueprint"
+    dj = json.dumps(data, ensure_ascii=False)
+elif DEEP and COLLAGE:
+    for _ci, _c in enumerate(data["cards"]):
+        _cd = _c.get("data") or {}
+        for _pk in ("photo", "img", "collage_img"):
+            _pv = _cd.get(_pk)
+            if not _pv or not isinstance(_pv, str) or _pv.startswith("data:"): continue
+            _cands = [_pv, os.path.join("assets", _pv), os.path.join(CORE, "assets", "photo_lib", _pv), os.path.join(CORE, "assets", "photo_lib", _pv + ".jpg")]
+            _src = next((p for p in _cands if os.path.exists(p)), None)
+            if _src and not REGRESS:
+                _dst = f"col_{_ci}_{_pk}" + (os.path.splitext(_src)[1].lower() or ".jpg")
+                shutil.copy(_src, "build/" + _dst)
+                _cd[_pk] = _dst; _COLLAGE_IMGS[_dst] = "build/" + _dst
+            else:
+                _cd[_pk] = ""
+    _sec_labels = {s["id"]: s.get("label", s["id"]) for s in (D.get("secs") or []) if isinstance(s, dict)}
+    _sec_card_t0 = {}
+    for _c, _raw_c in zip(cdat, CARDS):
+        _at_k = _raw_c.get("at", "").split("|")[0]
+        if _at_k in L:
+            _sid = L[_at_k]["sec"]
+            if _sid not in _sec_card_t0:
+                _sec_card_t0[_sid] = _c["t0"]
+    _col_secs = []
+    for _si, _s in enumerate(secs):
+        _st = 0.0 if _si == 0 else _sec_card_t0.get(_s["id"], _s["start"])
+        _col_secs.append(dict(_s, start=_st, label=_sec_labels.get(_s["id"], _s["id"])))
+    data["secs"] = _col_secs
+    data["collage"] = True
+    if _COLLAGE_PRESET:
+        data["collagePreset"] = _COLLAGE_PRESET
     dj = json.dumps(data, ensure_ascii=False)
 elif DEEP:
     def img_size(f):   # 不依赖 Pillow（出片机 venv 未必装），用 ffprobe 读尺寸
@@ -1161,6 +1276,16 @@ elif DEEP and OBSERVATORY:
     djp = dj
 elif DEEP and CINE3D:
     djp = dj
+elif DEEP and COLLAGE:
+    cpre = json.loads(dj)
+    for _c in cpre.get("cards", []):
+        _cd = _c.get("data") or {}
+        for _pk in ("photo", "img", "collage_img"):
+            _pv = _cd.get(_pk)
+            if _pv in _COLLAGE_IMGS:
+                _mime = "data:image/png;base64," if _pv.endswith(".png") else "data:image/jpeg;base64,"
+                _cd[_pk] = _mime + b64(_COLLAGE_IMGS[_pv])
+    djp = json.dumps(cpre, ensure_ascii=False)
 elif DEEP:
     dpre = dict(data, bgs=[dict(b, src=("data:image/png;base64," if b["src"].endswith(".png") else "data:image/jpeg;base64,") + b64("build/" + b["src"])) for b in BGL]); djp = json.dumps(dpre, ensure_ascii=False)
 else: djp = dj

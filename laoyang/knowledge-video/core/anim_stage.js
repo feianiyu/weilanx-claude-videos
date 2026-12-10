@@ -25,13 +25,13 @@
     accentRgb: '108,202,216',
     titanium: '#D8E0EB',
     silver: '#D8E0EB',
-    slate: '#9EA7B3',
+    slate: '#B8B8B4',
     steel: '#3A4250',
     bronze: '#C08253',
-    obsidian: '#0A0C10',
-    obsidianMid: '#151922',
-    ivory: '#F7F8FA',
-    muted: '#9EA7B3',
+    obsidian: '#131210',
+    obsidianMid: '#1C1B18',
+    ivory: '#F3F2EE',
+    muted: '#B8B8B4',
   };
 
   function _syncThemePal() {
@@ -933,34 +933,35 @@
 
       // ==================== Editorial v3.0 去框化国际视觉组件库 ====================
 
-      // 1. 左对齐编辑级幕主标题（Zone 2: y 14..128，纯白单行大字，内置 measureText 自动防裁切兜底）
+      // 1. 左对齐编辑级幕主标题（Zone 2: y 14..136，纯白 900 重黑单行大字，对标 @宏观棱镜 66px + 34px 副标题）
       drawEditorialHeader(title, sub = '', p = 1) {
         p = cl(p);
         if (p <= 0.01) return;
+        const x0 = 14; // 90 + 14 = 104px，与 #brand / #series 精确铅垂左对齐
         const maxW = 872; // 严守视频号 104px 右安全边距，绝不被边界吃字
         g.save();
         g.globalAlpha = snap(p);
-        const dx = lerp(-18, 0, snap(p));
+        const dx = x0 + lerp(-18, 0, snap(p));
         g.textAlign = 'left'; g.textBaseline = 'top';
-        let fs = 56;
+        let fs = 66;
         g.font = `900 ${fs}px "NSC", sans-serif`;
-        while (fs > 40 && g.measureText(title).width > maxW) {
+        while (fs > 44 && g.measureText(title).width > maxW) {
           fs -= 2;
           g.font = `900 ${fs}px "NSC", sans-serif`;
         }
         g.fillStyle = PAL.ivory;
-        g.shadowColor = 'rgba(0,0,0,0.78)'; g.shadowBlur = 16;
-        g.fillText(title, dx, 18);
+        g.shadowColor = 'rgba(0,0,0,0.84)'; g.shadowBlur = 16;
+        g.fillText(title, dx, 12);
         if (sub) {
           g.shadowBlur = 10;
-          let sfs = 30;
+          let sfs = 34;
           g.font = `700 ${sfs}px "NSC", sans-serif`;
           while (sfs > 26 && g.measureText(sub).width > maxW) {
             sfs -= 1;
             g.font = `700 ${sfs}px "NSC", sans-serif`;
           }
-          g.fillStyle = PAL.slate;
-          g.fillText(sub, dx, 90);
+          g.fillStyle = '#C8C6C0';
+          g.fillText(sub, dx, 94);
         }
         g.restore();
       },
@@ -1009,7 +1010,7 @@
         g.restore();
       },
 
-      // 3. 开放式左右对峙（对齐 f05：无外框大字 + 居中动态橘黄双向/单向箭头）
+      // 3. 开放式左右对峙（对齐 f05：无外框大字 + 居中动态橘黄双向/单向箭头，内置防重叠限宽）
       drawOpenVersus(leftItems, rightItems, p = 1, opts = {}) {
         const { y = 330, arrow = '⇄', centerLabel = '', leftColor = PAL.slate, rightColor = PAL.orange } = opts;
         p = cl(p);
@@ -1017,13 +1018,17 @@
         g.save();
         const lArr = Array.isArray(leftItems) ? leftItems : [leftItems];
         const rArr = Array.isArray(rightItems) ? rightItems : [rightItems];
+        const xL = 14, xR = W - 14, colMaxW = 320;
         // 左列
         g.globalAlpha = snap(cl(p / 0.45));
         g.textAlign = 'left'; g.textBaseline = 'middle';
         lArr.forEach((txt, i) => {
-          g.font = i === 0 ? '900 44px "NSC", sans-serif' : '800 36px "NSC", sans-serif';
+          let fs = i === 0 ? 44 : 32;
+          const wt = i === 0 ? '900' : '700';
+          g.font = `${wt} ${fs}px "NSC", sans-serif`;
+          while (fs > 24 && g.measureText(txt).width > colMaxW) { fs -= 2; g.font = `${wt} ${fs}px "NSC", sans-serif`; }
           g.fillStyle = i === 0 ? PAL.ivory : leftColor;
-          g.fillText(txt, 0, y + i * 64);
+          g.fillText(txt, xL, y + i * 64);
         });
         // 右列
         const rp = cl((p - 0.25) / 0.45);
@@ -1031,9 +1036,12 @@
           g.globalAlpha = snap(rp);
           g.textAlign = 'right';
           rArr.forEach((txt, i) => {
-            g.font = i === 0 ? '900 44px "NSC", sans-serif' : '800 36px "NSC", sans-serif';
+            let fs = i === 0 ? 44 : 32;
+            const wt = i === 0 ? '900' : '700';
+            g.font = `${wt} ${fs}px "NSC", sans-serif`;
+            while (fs > 24 && g.measureText(txt).width > colMaxW) { fs -= 2; g.font = `${wt} ${fs}px "NSC", sans-serif`; }
             g.fillStyle = i === 0 ? rightColor : PAL.ivory;
-            g.fillText(txt, W, y + i * 64);
+            g.fillText(txt, xR, y + i * 64);
           });
         }
         // 中央动态能量线与箭头
@@ -1042,13 +1050,15 @@
           g.globalAlpha = snap(ap);
           const cy = y + Math.max(lArr.length, rArr.length) * 32 - 32;
           g.strokeStyle = PAL.orange; g.lineWidth = 3.5;
-          const half = 90 * eo(ap);
+          const half = 72 * eo(ap);
           g.beginPath(); g.moveTo(W / 2 - half, cy); g.lineTo(W / 2 + half, cy); g.stroke();
-          g.textAlign = 'center'; g.font = '900 46px "NSC", sans-serif';
-          g.fillStyle = PAL.orange; g.fillText(arrow, W / 2, cy - 36);
+          g.textAlign = 'center'; g.font = '900 44px "NSC", sans-serif';
+          g.fillStyle = PAL.orange; g.fillText(arrow, W / 2, cy - 34);
           if (centerLabel) {
-            g.font = '800 30px "NSC", sans-serif';
-            g.fillStyle = PAL.accentBright; g.fillText(centerLabel, W / 2, cy + 44);
+            let cfs = 28;
+            g.font = `800 ${cfs}px "NSC", sans-serif`;
+            while (cfs > 22 && g.measureText(centerLabel).width > 168) { cfs -= 2; g.font = `800 ${cfs}px "NSC", sans-serif`; }
+            g.fillStyle = PAL.accentBright; g.fillText(centerLabel, W / 2, cy + 38);
           }
         }
         g.restore();
