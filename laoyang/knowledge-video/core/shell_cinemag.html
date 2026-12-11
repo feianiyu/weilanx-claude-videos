@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>老杨魔方 · __T1__</title>
+<style>
+/* =====================================================================
+   老杨魔方 · 4号 / 影图轨 Cinemag Track v1 (1080×1920)
+   暗调黑金纪录片画报 × 防露边电影运镜 × 6 大图码融合镜头
+   ===================================================================== */
+@font-face{font-family:"NSC";src:url(__FONT__) format("truetype");font-weight:800 900}
+@font-face{font-family:"NSC";src:url(font_b.ttf) format("truetype");font-weight:100 700}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cm-bg:#090B10;
+  --cm-panel:#121620;
+  --cm-ink:#F5F2EB;
+  --cm-ink2:#C9C5BC;
+  --cm-muted:#8C909C;
+  --cm-gold:#F59B23;
+  --cm-gold-bright:#FFD07A;
+  --cm-accent:#6CCAD8;
+  --cm-border:rgba(245,155,35,0.28);
+  --cm-line:rgba(255,255,255,0.14);
+  --mono:"SF Mono","Menlo","JetBrains Mono","Consolas",ui-monospace,monospace;
+  --sans:"NSC",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+html,body{background:var(--cm-bg);height:100%;overflow:hidden;font-family:var(--sans);color:var(--cm-ink)}
+#wrap{position:absolute;left:50%;top:0;transform-origin:top center}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--cm-bg);color:var(--cm-ink)}
+
+/* 主舞台（qc.py --liveness 检测 #anim-stage） */
+#anim-stage{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:var(--cm-bg)}
+#cm-stage{position:absolute;inset:0;width:1080px;height:1920px;display:block;pointer-events:none;z-index:2}
+
+/* 顶部与底部电影暗角护底（保证眉标、声波与字幕高对比度） */
+#cm-scrim{
+  position:absolute;inset:0;pointer-events:none;z-index:16;
+  background:
+    linear-gradient(180deg,
+      rgba(9,11,16,0.92) 0%,
+      rgba(9,11,16,0.68) 9.5%,
+      rgba(9,11,16,0.0) 17%,
+      rgba(9,11,16,0.0) 69%,
+      rgba(9,11,16,0.72) 77%,
+      rgba(9,11,16,0.93) 87%,
+      rgba(9,11,16,0.98) 100%);
+}
+/* 电影胶片微颗粒层 */
+#cm-grain{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none;z-index:18;opacity:0.045;mix-blend-mode:screen}
+
+/* 顶部黑金眉标（严格锁定老杨魔方 IP Logo #3EF09A 与 36px 品牌字号） */
+#cm-bar{
+  position:absolute;left:88px;right:88px;top:46px;height:54px;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:0.08em;
+  color:var(--cm-ink2);text-transform:uppercase;
+  border-bottom:1.5px solid var(--cm-line);padding-bottom:8px;
+}
+#cm-bar .left{display:flex;align-items:center;gap:14px;min-width:0;overflow:hidden;white-space:nowrap}
+#cm-bar .brand-logo{display:inline-flex;align-items:center;gap:12px;flex:none}
+#cm-bar .brand-badge{
+  width:46px;height:46px;border-radius:50%;flex:none;
+  background:rgba(14,14,14,.92);border:2px solid #2a2a2a;
+  display:flex;align-items:center;justify-content:center;
+}
+#cm-bar .brand-logo svg{display:block;flex:none}
+#cm-bar .brand{color:var(--cm-ink);font-family:var(--sans);font-weight:900;font-size:36px;letter-spacing:1px;line-height:1}
+#cm-bar .col{color:var(--cm-ink2);font-family:var(--sans);font-weight:800;letter-spacing:0.04em}
+#cm-bar .sep{color:rgba(255,255,255,0.28)}
+#cm-bar .ep{
+  background:rgba(245,155,35,0.16);color:var(--cm-gold-bright);
+  border:1px solid rgba(245,155,35,0.55);padding:2px 10px;border-radius:3px;
+  font-size:18px;font-weight:800;letter-spacing:0.06em;
+}
+#cm-bar .tc{font-variant-numeric:tabular-nums;color:var(--cm-muted);font-size:19px;letter-spacing:0.06em;flex:none}
+
+/* 顶部章节进度条 */
+#cm-stages{
+  position:absolute;left:88px;right:88px;top:114px;height:42px;z-index:30;
+  display:flex;align-items:center;gap:10px;
+}
+.cm-stage-pill{
+  position:relative;flex:1;min-width:0;height:38px;padding:0 12px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  background:rgba(18,22,32,0.72);
+  border:1px solid rgba(255,255,255,0.14);
+  border-radius:3px;
+  color:var(--cm-muted);
+  font-family:var(--sans);font-size:18px;font-weight:800;letter-spacing:0.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cm-stage-pill .snum{font-family:var(--mono);font-size:15px;font-weight:800;opacity:0.75;flex:none}
+.cm-stage-pill.done{
+  background:rgba(18,22,32,0.88);
+  color:var(--cm-ink2);
+  border-color:rgba(108,202,216,0.42);
+}
+.cm-stage-pill.active{
+  background:rgba(245,155,35,0.20);
+  color:#FFF6E5;
+  border-color:var(--cm-gold);
+  border-width:1.5px;
+  font-weight:900;
+  box-shadow:0 0 18px rgba(245,155,35,0.28);
+}
+.cm-stage-pill.active .snum{color:var(--cm-gold-bright);opacity:1}
+
+/* 老杨魔方声波条（严格锁定原 IP 一致性：104px 深黑圆底 + #3EF09A 绿魔方 + #DFB668 金色声波 + 28px 老杨魔方） */
+#cm-voice{
+  position:absolute;left:0;width:1080px;top:1378px;height:104px;z-index:34;
+  display:flex;justify-content:center;align-items:center;gap:22px;pointer-events:none;
+}
+#cm-av{
+  width:104px;height:104px;border-radius:50%;flex:none;
+  background:rgba(14,14,14,.92);
+  border:3px solid #2a2a2a;
+  display:flex;align-items:center;justify-content:center;
+}
+#cm-voice-r{display:flex;flex-direction:column;justify-content:center}
+#wave{display:flex;gap:7px;align-items:center;height:64px}
+#wave i{display:block;width:8px;height:6px;border-radius:4px;background:#DFB668}
+#cm-who{
+  font-family:var(--sans);font-size:28px;font-weight:900;margin-top:4px;
+  color:var(--cm-ink);line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,0.85);
+}
+
+/* 悬浮关键词高亮字幕（无底框大字 · y:1528） */
+#sub{
+  position:absolute;left:88px;width:904px;padding:0 12px;top:1528px;z-index:35;
+  text-align:center;font-weight:900;line-height:1.28;color:var(--cm-ink);
+  letter-spacing:0.04em;white-space:nowrap;overflow:hidden;
+  text-shadow:0 3px 18px rgba(5,7,10,0.98),0 0 8px rgba(5,7,10,0.95);
+}
+#sub .sw{color:rgba(245,242,235,0.86);transition:color 0.08s linear}
+#sub .sw.on{color:#FFFFFF;text-shadow:0 0 18px rgba(108,202,216,0.38),0 3px 16px rgba(5,7,10,0.98)}
+#sub .sw.kw{color:var(--cm-gold);text-shadow:0 0 22px rgba(245,155,35,0.52),0 3px 16px rgba(5,7,10,0.98)}
+#sub .sw.kw.on{color:var(--cm-gold-bright)}
+
+/* 底部黑金细进度丝 */
+#cm-prog{position:absolute;left:88px;right:88px;top:1674px;z-index:35}
+#cm-prog .track{position:relative;height:4px;background:rgba(255,255,255,0.16);border-radius:2px;overflow:visible}
+#cm-prog .fill{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--cm-accent),var(--cm-gold));border-radius:2px;width:0%}
+#cm-prog .head{position:absolute;top:50%;width:12px;height:12px;border-radius:2px;background:var(--cm-gold-bright);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 12px rgba(245,155,35,0.85)}
+#cm-prog .ticks{position:absolute;inset:0;pointer-events:none}
+#cm-prog .tick{position:absolute;top:-3px;width:2px;height:10px;background:rgba(255,255,255,0.32)}
+#cm-prog .meta{margin-top:11px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:18px;font-weight:700;color:var(--cm-muted);letter-spacing:0.06em}
+#cm-prog .meta .sec{color:var(--cm-ink2);font-family:var(--sans);font-weight:800}
+
+/* 预览播放器控件（?capture=1 时隐藏） */
+#ui{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(14,17,24,0.96);border-top:1px solid var(--cm-line);display:flex;gap:10px;align-items:center;color:var(--cm-ink);font:14px var(--mono);z-index:99}
+#ui button{background:var(--cm-gold);color:#090B10;border:0;border-radius:5px;padding:8px 14px;font-weight:900;font-size:14px;cursor:pointer}
+#ui input{flex:1;accent-color:var(--cm-gold)}
+.cap #ui{display:none}
+/*@EP_CSS*/
+</style>
+</head>
+<body>
+<div id="wrap"><div id="v">
+  <div id="anim-stage">
+    <canvas id="cm-stage" width="1080" height="1920"></canvas>
+  </div>
+  <div id="cm-scrim"></div>
+  <canvas id="cm-grain" width="270" height="480"></canvas>
+
+  <div id="cm-bar">
+    <div class="left">
+      <span class="brand-logo" id="cm-dot">
+        <span class="brand-badge">
+          <svg width="28" height="28" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg>
+        </span>
+        <span class="brand">老杨魔方</span>
+      </span>
+      <span class="sep">/</span>
+      <span class="col">__COLUMN__</span>
+      <span class="ep">__EPNO__</span>
+    </div>
+    <div class="tc" id="cm-tc">00:00.0 / 00:00.0</div>
+  </div>
+
+  <div id="cm-stages"></div>
+
+  <div id="cm-voice">
+    <div id="cm-av">
+      <svg width="58" height="58" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg>
+    </div>
+    <div id="cm-voice-r">
+      <div id="wave"></div>
+      <div id="cm-who">老杨魔方</div>
+    </div>
+  </div>
+
+  <div id="sub"></div>
+
+  <div id="cm-prog">
+    <div class="track">
+      <div class="fill" id="cm-pfill"></div>
+      <div class="ticks" id="cm-pticks"></div>
+      <div class="head" id="cm-phead"></div>
+    </div>
+    <div class="meta">
+      <span class="sec" id="cm-psec">CINEMAG TRACK v1</span>
+      <span id="cm-ppct">00%</span>
+    </div>
+  </div>
+  <canvas id="ip-stinger" width="1080" height="1920" style="position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:60;pointer-events:none;display:none"></canvas>
+</div></div>
+
+<div id="ui">
+  <button id="pp">▶ 播放</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <span id="tc">0:00.0</span>/<span id="dur">0.0s</span>
+  <audio id="au" src="__AUDIO__" preload="auto"></audio>
+</div>
+
+<script>
+const D = __DATA__;
+window.DATA = D;
+</script>
+<script>
+//@CINEMAG_STAGE
+</script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const cap = location.search.includes('capture=1');
+  if (cap) document.body.classList.add('cap');
+
+  function fit(){
+    const w = $('wrap');
+    if (cap) { w.style.transform = 'translateX(-50%) scale(1)'; w.style.top = '0px'; return; }
+    const s = Math.min(innerWidth / 1080, (innerHeight - 54) / 1920);
+    w.style.transform = `translateX(-50%) scale(${s.toFixed(5)})`;
+    w.style.top = Math.max(0, (innerHeight - 54 - 1920 * s) / 2).toFixed(1) + 'px';
+  }
+  fit();
+  addEventListener('resize', fit);
+
+  // 确定性电影胶片颗粒层
+  const grainC = $('cm-grain'), gCtx = grainC.getContext('2d');
+  const gImg = gCtx.createImageData(270, 480);
+  (function initGrain(){
+    let s = 20261211;
+    const d = gImg.data;
+    for (let i = 0; i < d.length; i += 4) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      const v = (s >>> 24) & 255;
+      d[i] = v; d[i+1] = Math.max(0, v - 4); d[i+2] = Math.max(0, v - 10); d[i+3] = 255;
+    }
+    gCtx.putImageData(gImg, 0, 0);
+  })();
+
+  // 顶部章节进度条
+  const stagesEl = $('cm-stages');
+  const rawSecs = (D.secs || []).slice(0, 6);
+  const stagePills = [];
+  if (stagesEl && rawSecs.length) {
+    stagesEl.innerHTML = rawSecs.map((s, idx) => {
+      const lbl = String(s.label || ('章节' + (idx + 1))).slice(0, 6).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<div class="cm-stage-pill" data-idx="${idx}"><span class="snum">0${idx + 1}</span><span class="slbl">${lbl}</span></div>`;
+    }).join('');
+    stagePills.push(...stagesEl.querySelectorAll('.cm-stage-pill'));
+  }
+
+  // 底部章节刻度
+  const ticksEl = $('cm-pticks');
+  const cards = D.cards || [];
+  if (ticksEl && D.dur > 0) {
+    ticksEl.innerHTML = cards.slice(1).map(c => {
+      const pct = Math.max(0, Math.min(100, (c.t0 / D.dur) * 100));
+      return `<div class="tick" style="left:${pct.toFixed(2)}%"></div>`;
+    }).join('');
+  }
+
+  const subEl = $('sub');
+  let lastSub = -2, subSpans = [];
+  const NB = 18, wv = $('wave');
+  if (wv) wv.innerHTML = '<i></i>'.repeat(NB);
+  const bars = wv ? [...wv.children] : [];
+  const WS = D.wave || '';
+  const wEnv = [...Array(NB)].map((_, i) => 0.45 + 0.55 * Math.sin(Math.PI * (i + 0.5) / NB));
+  const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+  function fmtTC(sec){
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = (s - m * 60).toFixed(1).padStart(4, '0');
+    return String(m).padStart(2, '0') + ':' + r;
+  }
+
+  const pfill = $('cm-pfill'), phead = $('cm-phead'), psec = $('cm-psec'), ppct = $('cm-ppct');
+  const dotEl = $('cm-dot'), tcTop = $('cm-tc');
+  const totalTC = fmtTC(D.dur || 0);
+
+  function render(t) {
+    t = cl(Number(t) || 0, 0, D.dur || 0);
+    const f = Math.round(t * 30);
+    const tt = f / 30;
+    const step12 = Math.floor(t * 12);
+
+    const pulseA = 0.88 + 0.12 * (0.5 + 0.5 * Math.sin(t * 3.0));
+    if (dotEl) dotEl.style.opacity = pulseA.toFixed(3);
+    tcTop.textContent = `${fmtTC(t)} / ${totalTC}`;
+
+    const lv = WS.length ? parseInt(WS[Math.min(WS.length - 1, Math.max(0, f))], 36) / 35 : 0;
+    for (let i = 0; i < bars.length; i++) {
+      const j = 0.62 + 0.38 * Math.abs(Math.sin(f * 0.37 + i * 1.93) * Math.cos(f * 0.21 + i * 0.71));
+      bars[i].style.height = (6 + 52 * lv * wEnv[i] * j).toFixed(1) + 'px';
+    }
+
+    const gx = ((step12 * 13) % 17) - 8;
+    const gy = ((step12 * 19) % 17) - 8;
+    grainC.style.transform = `translate(${gx}px,${gy}px) scale(1.05)`;
+
+    const pct = D.dur > 0 ? cl(t / D.dur, 0, 1) * 100 : 0;
+    pfill.style.width = pct.toFixed(3) + '%';
+    phead.style.left = pct.toFixed(3) + '%';
+    ppct.textContent = String(Math.round(pct)).padStart(2, '0') + '%';
+
+    let curCard = cards[0] || null;
+    for (let i = 0; i < cards.length; i++) {
+      if (t >= cards[i].t0 - 0.01) curCard = cards[i];
+    }
+    if (curCard) {
+      const idx = cards.indexOf(curCard) + 1;
+      const lbl = (curCard.data && (curCard.data.title || curCard.data.kicker)) || curCard.type;
+      psec.textContent = `${String(idx).padStart(2, '0')}/${String(cards.length).padStart(2, '0')} · ${String(lbl).replace(/<[^>]+>/g, '').slice(0, 18)}`;
+    }
+
+    let curSecIdx = 0;
+    for (let i = 0; i < rawSecs.length; i++) {
+      if (t >= rawSecs[i].start - 0.02) curSecIdx = i;
+    }
+    for (let i = 0; i < stagePills.length; i++) {
+      const p = stagePills[i];
+      p.classList.toggle('active', i === curSecIdx);
+      p.classList.toggle('done', i < curSecIdx);
+    }
+
+    let waitPromise = null;
+    if (typeof window.renderCinemag === 'function') {
+      waitPromise = window.renderCinemag(t, D, curCard, curSecIdx);
+    }
+
+    // 4-8字意群悬浮高亮字幕
+    const subs = D.subs || [];
+    let si = -1;
+    for (let i = 0; i < subs.length; i++) {
+      const s = subs[i];
+      if (tt >= s.s - 0.04 && tt < s.e + 0.14) { si = i; break; }
+    }
+    if (si !== lastSub) {
+      subSpans = [];
+      if (si >= 0) {
+        const s = subs[si];
+        if (s.wl && s.wl.length) {
+          subEl.innerHTML = s.wl.map(row => row.map(tok => {
+            const tx = String(tok[0]).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const isKw = !!tok[3];
+            return `<span class="sw${isKw ? ' kw' : ''}" data-a="${tok[1]}" data-b="${tok[2]}">${tx}</span>`;
+          }).join('')).join('<br>');
+          subSpans = [...subEl.querySelectorAll('.sw')];
+        } else {
+          subEl.innerHTML = (s.lines || []).map(x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br>');
+        }
+        let fs = Math.min(52, s.fs || 50);
+        subEl.style.fontSize = fs + 'px';
+        while (fs > 30 && subEl.scrollWidth > subEl.clientWidth - 4) {
+          fs -= 2;
+          subEl.style.fontSize = fs + 'px';
+        }
+      } else {
+        subEl.innerHTML = '';
+      }
+      lastSub = si;
+    }
+    if (subSpans.length) {
+      for (const sp of subSpans) {
+        const a = +sp.dataset.a, b = +sp.dataset.b;
+        sp.classList.toggle('on', tt >= a - 0.02 && tt < b + 0.05);
+      }
+    }
+    if (si >= 0) {
+      const s = subs[si];
+      const fadeIn = cl((tt - s.s + 0.04) / 0.10);
+      const fadeOut = cl((s.e + 0.14 - tt) / 0.12);
+      subEl.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+    } else {
+      subEl.style.opacity = '0';
+    }
+
+    if (D.ipStinger && typeof window.renderIpStinger === 'function') {
+      window.renderIpStinger(t);
+    }
+    const stWait = D.ipStinger && typeof window.IP_STINGER_WAIT === 'function' ? window.IP_STINGER_WAIT() : null;
+    const waits = [waitPromise, stWait].filter(p => p && typeof p.then === 'function');
+    if (waits.length) {
+      return Promise.all(waits).then(() => {
+        if (waitPromise && typeof window.renderCinemag === 'function') {
+          window.renderCinemag(t, D, curCard, curSecIdx);
+        }
+        if (D.ipStinger && typeof window.renderIpStinger === 'function') {
+          window.renderIpStinger(t);
+        }
+      });
+    }
+  }
+
+  window.render = render;
+  window.seek = render;
+  window.DUR = D.dur;
+  render(0);
+
+  if (!cap) {
+    const au = $('au'), pp = $('pp'), sk = $('seek'), tcl = $('tc');
+    $('dur').textContent = (D.dur || 0).toFixed(1) + 's';
+    const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+    pp.onclick = () => { if (au.paused) au.play(); else au.pause(); };
+    au.onplay = () => { pp.textContent = '❚❚ 暂停'; };
+    au.onpause = () => { pp.textContent = '▶ 播放'; };
+    let drag = false;
+    sk.oninput = () => { drag = true; const t = sk.value / 1000 * D.dur; au.currentTime = t; render(t); tcl.textContent = fmt(t); };
+    sk.onchange = () => { drag = false; };
+    (function loop() {
+      const t = au.currentTime;
+      if (!au.paused) render(t);
+      if (!drag && D.dur > 0) sk.value = t / D.dur * 1000;
+      tcl.textContent = fmt(t);
+      requestAnimationFrame(loop);
+    })();
+    document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); pp.onclick(); } });
+  }
+})();
+</script>
+</body></html>

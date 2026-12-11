@@ -88,6 +88,12 @@
 
 ## 老杨魔方 · 知识分享版（独立管线，`laoyang/knowledge-video/`）
 
+- **轨道编号速查（所有 AI 统一调用，详见 `laoyang/knowledge-video/TRACKS.md`）**：
+  - **1号 / 咨询轨**（默认主力，`layout: "anim_v2"`）：黑底橙字麦肯锡/高盛图表，适合读研报、商业逻辑、企业经营；已内置融合版 NYT 动态数据图 `nyt_chart`（`line`/`bar`/`band` + 滚动大数 + 防碰撞标注，严格保持原生黑金风格）。
+  - **2号 / 档案轨**（主力，`layout: "dossier_v1"`）：深蓝机构调查简报 + 专属配乐，适合政策、化债财政、宏观与区域数据；已内置融合版 NYT 动态数据图 `dossier_nyt_chart`（继承当前深色/黑金色板）。
+  - **3号 / 拼贴轨**（可用，`layout: "collage_v1"`）：浅纸财经报纸剪贴 + 翻纸拟音，适合热点拆解、外贸消费、轻快反差选题。
+  - **4号 / 影图轨**（主力新增，`layout: "cinemag_v1"`）：黑金摄影杂志 × 代码混合运镜舞台（`shell_cinemag.html` + `cinemag_stage.js` + `dossier_audio.py`），内置 `cinemag_mask`/`cinemag_spotlight`/`cinemag_parallax`/`cinemag_flash`/`cinemag_split`/`cinemag_quote` 6 大图×代码原语，适合产业现场、能源算力、地标纪实与重磅叙事。
+  - 以上 4 轨均默认开启 **3.0s 半开门 IP 过门**（`ip_stinger.js` v3.1）；`observatory_v1` 与 `cine3d_v1` 已雪藏，禁止主动选用。
 - **深度拆解版（当前主力）按 `STANDARD_DEEP_V3.md` 做**：`lines.json` 写 `"v": 3`，配音走 v3（表现力增强版、按气口组、每句 `emo`），画面默认降饱和底图和留人套件；画面按 `STANDARD_DEEP_V5.md`（逻辑图谱版，2026-11-12 起新期默认）：先给每段标逻辑关系，再从识别表选图（飞轮、拆解树、漏斗、单位图、金字塔、时间轴、阶梯、交集、分流、构成环、冰山、新旧对照、力场，及 v4 的 `map` / `stack`），知识卡还是逻辑图按每张卡的 `rel`（内容关系）选，没有固定模板，`"layout": "v5"` 时 build 硬查选得对不对、单不单调；新期默认 `STANDARD_DEEP_V6.md`（`"layout": "v6", "morph": true`：粒子接力转场 + 方块地图 / 流向图 / 气泡图 / 排名赛跑，确认文案时用 `core/storyboard.py` 附分镜联系表）；2026-11-14 起 `STANDARD_DEEP_V7.md`（`"layout": "v7"`：在 v6 上加版式层 8 种 + 标注层 7 种，写在卡片 `data` 里，代码 `core/layers.js`）；2026-11-21 起新期默认 `STANDARD_DEEP_V8.md`（`"layout": "v8"`：媒体层——`photo` 图片 / 原件卡、`clip` 视频镜头卡（build 时抽帧）、任何卡的 `data.bleed` 整屏动态底图、`play` 试玩卡并导出 H5 小游戏；AI 生成媒体在 Mac 上用 `core/gen_media.py`，代码 `core/media.js` / `media.py` / `game.py`）；v1 / v2 标准是背景规则。选题是转述智库 / 机构报告时，写稿按 `STANDARD_REPORT_DIGEST.md`（智库报告摘要体）。5 分钟以上的长片再叠 `STANDARD_DEEP_LONG.md`（开场直给谁 + 核心观点、3–5 章 fxtext 章节卡、章末钩下一章；出片机配音后自动语速统一 `core/pace.py`）。
 - **新接手先读 `laoyang/knowledge-video/PLAYBOOK.md`**（一期怎么做、故障表、交接约定、哪些事必须老杨决定）和 `ENVIRONMENT.md`（机器、密钥、缺了会怎样）。
 - **文案先过留存六拍**：任何主题都按 `STANDARD_RETENTION_SCRIPT.md` 写稿（入口卡四个空 → 钩、证、约、推、破、落），`core/lint_retention.py` 在 build 时给提示。

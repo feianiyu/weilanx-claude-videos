@@ -1,0 +1,38 @@
+# 老杨魔方 · 视频轨道编号速查表（所有 AI 统一调用规范）
+
+> 本表为 **老杨魔方（`laoyang/knowledge-video/`）** 各视频轨道的唯一权威编号与别名映射。无论使用 Claude Code、Codex、Gemini 或其他 AI 助手，当老杨下达「用 1号 / 2号 / 3号 / 4号」或「咨询轨 / 档案轨 / 拼贴轨 / 影图轨」指令时，均严格按此表路由。
+
+## 现役主力轨道（4 条）
+
+| 编号 / 简称 | 状态 | 视觉特征 | 最适用选题 | `brief.json` (`track`) | `lines.json` (`layout`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1号 / 咨询轨** | **主力（默认）** | 黑底橙字 · 麦肯锡/高盛图表（58+ 组件） | 读研报、商业逻辑、企业经营 | `"1号"` / `"咨询轨"` / 省略 | `anim_v2` |
+| **2号 / 档案轨** | **主力** | 深蓝底 · 机构调查简报（5 套色温 + 专属配乐） | 政策文件、化债财政、宏观与区域数据 | `"2号"` / `"档案轨"` / `"dossier"` | `dossier_v1` |
+| **3号 / 拼贴轨** | **可用** | 浅纸底 · 财经报纸剪贴（4 套纸艺 + 翻纸拟音） | 热点拆解、外贸消费、轻快反差选题 | `"3号"` / `"拼贴轨"` / `"collage"` | `collage_v1` |
+| **4号 / 影图轨** | **主力（新增）** | 黑金底 · 高清摄影/AI 图 × 电影运镜 × 代码标注 | 产业现场、能源算力、人物/地标纪实、重磅叙事 | `"4号"` / `"影图轨"` / `"cinemag"` | `cinemag_v1` |
+
+## 统一调用约定
+
+1. **老杨口令路由**：
+   - 说「**1号**」/「**咨询轨**」→ `layout: "anim_v2"`（`shell_deep.html` + `anim_stage.js`）
+   - 说「**2号**」/「**档案轨**」→ `layout: "dossier_v1"`（`shell_dossier.html` + `dossier_stage.js` + `dossier_audio.py`）
+   - 说「**3号**」/「**拼贴轨**」→ `layout: "collage_v1"`（`shell_collage.html` + `collage_stage.js` + `collage_audio.py`）
+   - 说「**4号**」/「**影图轨**」→ `layout: "cinemag_v1"`（`shell_cinemag.html` + `cinemag_stage.js` + `dossier_audio.py`）
+   - 说「**你选轨**」或未指定 → 按题材在 1号/2号/3号/4号 之间轮换，默认优先 1号，相邻两期尽量错开。
+2. **统一 3.0 秒半开门 IP 过门（v3.1）**：
+   - `build.py` 已对上述 4 条轨道默认开启 `"ipStinger": true`（在 `v01` 钩子后自动插入 3.0s 半开门暖金光束过门 + `ip_stinger_audio.py` 空灵声景）。如需某期关闭，在 `brief.json` 写 `"ip_stinger": false`（或在 `lines.json` 写 `"ipStinger": false`）。
+3. **本机编译器**：
+   - `~/.agents/skills/laoyang-video-factory/scripts/produce_ep.py`（镜像：`laoyang/mac-render/produce_ep.py`）已原生支持 `"track"` 填写 `"1号"` / `"2号"` / `"3号"` / `"4号"` / `"咨询轨"` / `"档案轨"` / `"拼贴轨"` / `"影图轨"`。
+4. **NYT 动态数据图融合组件（黑金风格内置，不改整体视觉）**：
+   - 借鉴 `nexu-io/html-video`（`frame-data-chart-nyt`）交互动画能力，已原生融合进 **1号 / 咨询轨**（`kind: "nyt_chart"`，`anim_stage.js` 的 `viz.drawNytChart`）与 **2号 / 档案轨**（`kind: "dossier_nyt_chart"`，`dossier_stage.js` 的 `mountNytChart`）。
+   - 支持三种图表模式：`chart_type: "line"`（单/双折线渐进绘制 + 大号滚动计数器）、`"bar"`（错峰柱状图 + 数值标签 + 拐点标注）、`"band"`（多序列/区间带填充）；均内置相邻标注自动防碰撞排布与 `source` 脚注。
+   - **视觉铁律**：始终继承老杨魔方原生黑金/深色配色（严禁切浅色报刊底色覆盖原轨道风格）。
+5. **4号 / 影图轨（`cinemag_v1`）6 大图×代码混合原语**：
+   - `cinemag_mask`（镜 01 必选：电影文字遮罩透图开场）｜`cinemag_spotlight`（镜头推拉聚光聚焦 + 工程标注引线）｜`cinemag_parallax`（2.5D 前后景分层视差推进 + 要点列）｜`cinemag_flash`（节奏频闪多裁切微镜头）｜`cinemag_split`（双图上下/左右对照撕裂）｜`cinemag_quote`（暗幕摄影金句收口 + 评论区提问）。
+
+## 已雪藏轨道（禁止主动选用）
+
+| 底层 `layout` | 原名 | 雪藏原因 |
+| :--- | :--- | :--- |
+| `observatory_v1` | 极地光学观测轨 | `observatory_stage.js` 存在旧期写死兜底文案导致跨期串台，且切卡文字偶发重影，修复前停用 |
+| `cine3d_v1` | Cine-Brief 3D 轨 | 未接入 `produce_ep.py` 与 `cover.py`，零实战成片，性价比低 |
