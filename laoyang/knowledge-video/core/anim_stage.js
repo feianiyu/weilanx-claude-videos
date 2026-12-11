@@ -1780,16 +1780,16 @@
       },
 
       // ==================== Editorial Consulting v5.0 国际顶级咨询旗舰图谱 ====================
-      // 共用微磨砂护字底板（分区透光背景下保证数据100%锐利可读）
+      // 共用开放式无框画布锚定线（彻底去黑框，元素直接悬浮于分区透光实景之上）
       _drawGlassPanel(x, y, w, h, alpha = 1) {
         g.save();
         g.globalAlpha *= alpha;
-        g.fillStyle = 'rgba(15,14,12,0.56)';
-        g.strokeStyle = 'rgba(255,255,255,0.12)';
-        g.lineWidth = 1.5;
+        // 仅保留极克制的顶部与底部 1px 细标尺线，绝不画黑色/深灰底框
+        g.strokeStyle = 'rgba(255,255,255,0.14)';
+        g.lineWidth = 1;
         g.beginPath();
-        g.roundRect(x, y, w, h, 14);
-        g.fill();
+        g.moveTo(x, y); g.lineTo(x + w, y);
+        g.moveTo(x, y + h); g.lineTo(x + w, y + h);
         g.stroke();
         g.restore();
       },
@@ -2292,12 +2292,10 @@
         };
 
         g.save();
-        // 精装黑曜石展示框（与 Nano Banana #131210 纯底无缝融合，同时在分区透光背景上立出清晰景深）
-        g.fillStyle = 'rgba(19,18,16,0.92)';
-        g.strokeStyle = 'rgba(232,166,60,0.32)'; g.lineWidth = 1.8;
-        g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill(); g.stroke();
+        // 彻底去黑框：3D 雕塑透明底直接悬浮于分区透光实景上，仅保留极细上下标尺线
+        this._drawGlassPanel(x, y, w, h, 0.75);
         g.save();
-        g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, h - 4, 12); g.clip();
+        g.beginPath(); g.rect(x, y, w, h); g.clip();
         // 未扫描区显示 A（表象）
         g.save();
         if (scanDir === 'vertical') {
