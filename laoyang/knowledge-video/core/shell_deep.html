@@ -408,6 +408,7 @@ svg.ann .an-tx{font-weight:900;font-family:inherit}
  <div id="voice" class="abs"><div id="av">__CUBE58__</div><div><div id="wave"></div><div id="who">老杨魔方</div></div></div>
  <div id="sub" class="abs"></div>
  <div id="foot" class="abs"><span>__COLUMN__</span><span>__EPNO__</span></div>
+ <canvas id="ip-stinger" class="abs" width="1080" height="1920" style="left:0;top:0;width:1080px;height:1920px;z-index:40;pointer-events:none;display:none"></canvas>
 </div></div>
 <div id="ui"><button id="pp">▶ 播放</button><span id="tc">0:00.0</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="dur"></span></div>
 <audio id="au" src="__AUDIO__" preload="auto"></audio>
@@ -495,10 +496,12 @@ function render(t){
   for(const sp of subSpans){const a=+sp.dataset.a,b=+sp.dataset.b;const on=tt>=a-0.02&&tt<b+0.04;const past=tt>=b+0.04;sp.classList.toggle('on',on);sp.classList.toggle('past',past);}
  }
  subEl.style.opacity=si>=0?cl((tt-D.subs[si].s+0.05)/0.12):0;
+ if(D.ipStinger&&typeof window.renderIpStinger==='function'){window.renderIpStinger(t);}
  const _mw1=typeof MEDIA_WAIT!=='undefined'?MEDIA_WAIT():null;
  const _mw2=typeof window.ANIM_IMG_WAIT==='function'?window.ANIM_IMG_WAIT():null;
- if(_mw1&&_mw2)return Promise.all([_mw1,_mw2]);
- if(_mw1||_mw2)return _mw1||_mw2;   // 深度 v8 + v5.0 Canvas 图片：解码完再截图
+ const _mw3=typeof window.IP_STINGER_WAIT==='function'?window.IP_STINGER_WAIT():null;
+ const _mws=[_mw1,_mw2,_mw3].filter(Boolean);
+ if(_mws.length)return _mws.length===1?_mws[0]:Promise.all(_mws);   // 深度 v8 + v5.0 Canvas + IP 过场实拍板：解码完再截图
 }
 window.render=render;window.DUR=D.dur;
 render(0);

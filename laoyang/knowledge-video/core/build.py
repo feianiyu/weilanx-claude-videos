@@ -45,6 +45,12 @@ OBSERVATORY = D.get("layout") == "observatory_v1"   # Observatory Track v1（极
 CINE3D = D.get("layout") == "cine3d_v1"   # Cine-Brief 3D 旗舰轨道：shell_cine3d.html + vendor/three.min.js + cine3d_stage.js + dossier_audio.py
 COLLAGE = D.get("layout") == "collage_v1"   # Collage Track v1（财经杂志纸艺拼贴轨）：shell_collage.html + collage_stage.js + collage_audio.py
 DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
+_RAW_STINGER = D.get("ipStinger", D.get("layout") == "anim_v2")
+IP_STINGER = bool(DEEP and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE and _RAW_STINGER)
+STINGER_CFG = _RAW_STINGER if isinstance(_RAW_STINGER, dict) else {}
+STINGER_DUR = float(STINGER_CFG.get("dur", 3.0))
+STINGER_AFTER = STINGER_CFG.get("after", keys[0] if keys else None)
+STINGER_T0 = None; STINGER_T1 = None
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("fx") is None:
     D["fx"] = {"mist": 0}   # 深度 v3 默认只带文字出场；暖色烟带默认关（老杨 11-11：不要黄色颗粒，保留照片清晰度）。要烟带写 "fx": {"mist": 0.8}
 
@@ -59,17 +65,22 @@ def snap(t, lo):
 t = LEAD; tl = {}; prev = None
 for k in keys:
     if prev:
-        if L[prev]["sec"] != L[k]["sec"]:
-            lo = t + 0.12; t = snap(t + SECGAP, lo)
-            if k == REST: t = snap(t + BEAT["period"], t + BEAT["period"] - 0.01)
-        else: t += GAP
-        # 配音 v3：同一气口组里的句子是一次合成后切开的，停顿已经在音频里，时间轴上紧接上一句（vo/<句>.meta.json → gap）
-        _mj = f"vo/{k}.meta.json"
-        if os.path.exists(_mj):
-            _g = json.load(open(_mj)).get("gap")
-            if _g is not None: t = tl[prev][1] + float(_g)
-        if OBSERVATORY and L[prev]["sec"] != L[k]["sec"]:
-            t = max(t, tl[prev][1] + float(D.get("secGap", 0.30)))
+        if IP_STINGER and prev == STINGER_AFTER and STINGER_T0 is None:
+            STINGER_T0 = round(tl[prev][1] + 0.12, 3)
+            STINGER_T1 = round(STINGER_T0 + STINGER_DUR, 3)
+            t = STINGER_T1 + 0.15
+        else:
+            if L[prev]["sec"] != L[k]["sec"]:
+                lo = t + 0.12; t = snap(t + SECGAP, lo)
+                if k == REST: t = snap(t + BEAT["period"], t + BEAT["period"] - 0.01)
+            else: t += GAP
+            # 配音 v3：同一气口组里的句子是一次合成后切开的，停顿已经在音频里，时间轴上紧接上一句（vo/<句>.meta.json → gap）
+            _mj = f"vo/{k}.meta.json"
+            if os.path.exists(_mj):
+                _g = json.load(open(_mj)).get("gap")
+                if _g is not None: t = tl[prev][1] + float(_g)
+            if OBSERVATORY and L[prev]["sec"] != L[k]["sec"]:
+                t = max(t, tl[prev][1] + float(D.get("secGap", 0.30)))
     elif BEAT: t = snap(t, t)
     tl[k] = (round(t, 3), round(t + L[k]["dur"], 3)); t += L[k]["dur"]; prev = k
 TAIL = float(D.get("tailSec", TAIL))   # 留存 v1.3：新期写 "tailSec": 0.8，最后一句说完不留空尾巴（Jenny Hoyos：最后 1 秒空白让留存从 70% 掉到 45%）
@@ -218,7 +229,7 @@ elif DEEP:
                  "rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${Math.max(0,a)})`;};\n"
                  + "\n".join(open(f"{CORE}/{f}", encoding="utf-8").read() for f in ("fx.js", "fx_particles.js", "fx_text.js", "fx_mist.js"))
                  + "\n$('mist').style.display='block';$('fxo').style.display='block';\n")
-    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("/*@THEME_CSS*/", THEME_CSS).replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
+    tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("/*@THEME_CSS*/", THEME_CSS).replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/ip_stinger.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
            .replace("/*@EP_CSS*/", ep_css).replace("__CUBE64__", svg_cube(64)).replace("__CUBE58__", svg_cube(58))
            .replace("__T1__", D["series"]["title"]).replace("__SERIES__", FR.get("seriesLine", D["series"]["title"]))
            .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE")).replace("__EPNO__", FR.get("ep", "")))
@@ -962,7 +973,33 @@ for _ei, e in enumerate(sfx):
     else: s_, hit = SYN[e["kind"]], 0.0
     i = int((e["t"] - hit) * SR); j0 = max(0, -i); i = max(0, i)
     if i < N:
+        if IP_STINGER and STINGER_T0 is not None and (STINGER_T0 - 0.15 <= e["t"] <= STINGER_T1 + 0.10):
+            continue
         seg = s_[j0:j0 + N - i]; fx[i:i + len(seg)] += seg
+if IP_STINGER and STINGER_T0 is not None and not REGRESS:
+    sys.path.insert(0, CORE); import ip_stinger_audio as _ip_stinger_aud
+    _st_wav = _ip_stinger_aud.synth_ip_stinger(dur=STINGER_DUR, sr=SR, seed=int(STINGER_CFG.get("seed", 1)), tail=0.25)
+    _st_body = _st_wav[:int(STINGER_DUR * SR)]
+    _st_active = np.abs(_st_body) > 1e-4
+    if speech.any() and _st_active.any():
+        _st_rms = wrms(_st_body, _st_active)
+        _st_target = vo_ref - float(STINGER_CFG.get("underVoDb", 4.5))
+        _st_wav = (_st_wav * float(np.clip(10 ** ((_st_target - _st_rms) / 20), 0.12, 1.5))).astype(np.float32)
+    _st_pcm = (np.clip(_st_wav, -1, 1) * 32767).astype(np.int16)
+    with wave.open("build/ip_stinger.wav", "wb") as _wf:
+        _wf.setnchannels(1); _wf.setsampwidth(2); _wf.setframerate(SR); _wf.writeframes(_st_pcm.tobytes())
+    _si0, _si1 = int(STINGER_T0 * SR), min(N, int(STINGER_T1 * SR))
+    if np.abs(bg).max() > 0 and _si1 > _si0:
+        _fz = int(0.18 * SR)
+        _env = np.ones(N, np.float32)
+        _env[_si0:_si1] = 0.0
+        if _si0 > _fz: _env[_si0 - _fz:_si0] = np.linspace(1.0, 0.0, _fz)
+        if _si1 + _fz < N: _env[_si1:_si1 + _fz] = np.linspace(0.0, 1.0, _fz)
+        bg = bg * _env
+    if _si0 < N:
+        _seg = _st_wav[:N - _si0]
+        fx[_si0:_si0 + len(_seg)] += _seg
+    print(f"IP 过场：{STINGER_T0:.2f}s–{STINGER_T1:.2f}s（{STINGER_DUR:.1f}s，空灵声景已混入并导出 build/ip_stinger.wav）")
 mix = vo + bg + fx
 def write(path, x):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype(np.int16)
@@ -1020,6 +1057,8 @@ if DEEP:
     cdat = []
     for i, c in enumerate(CARDS):
         at = c["at"]; t0 = 0.0 if i == 0 else (A[at] - 0.15 if "|" in at else tl[at][0] - 0.3)
+        if IP_STINGER and STINGER_T0 is not None and i > 0 and STINGER_T0 < t0 < STINGER_T1 + 0.15:
+            t0 = round(STINGER_T1 - 0.36, 3)
         cdat.append({"id": c.get("id", f"k{i}"), "type": c["type"], "data": c.get("data", {}), "t0": round(t0, 3), "first": i == 0,
                      "st": [round(A[x] - 0.1, 3) for x in c.get("steps", [])], **({"morph": c["morph"]} if "morph" in c else {}), **({"tr": c["tr"]} if "tr" in c else {})})
     for i, c in enumerate(cdat):
@@ -1091,14 +1130,38 @@ if RETAIN:
     sys.path.insert(0, CORE); import lint_opening
     data["retain"] = {"lift": RETAIN["lift"]}
     if RETAIN["feel"]: data["subHi"] = lint_opening.FEEL_SUB
+STINGER_DATA = None
+_STINGER_IMGS = {}
+if IP_STINGER and STINGER_T0 is not None:
+    _st_title = STINGER_CFG.get("title") or D["series"]["title"]
+    STINGER_DATA = {
+        "t0": STINGER_T0,
+        "t1": STINGER_T1,
+        "dur": STINGER_DUR,
+        "title": _st_title,
+        "ep": D.get("frame", {}).get("ep", ""),
+        "brand": STINGER_CFG.get("brand", "老杨魔方"),
+        "tagline": STINGER_CFG.get("tagline", "企业经营观察"),
+        "en": STINGER_CFG.get("en", "LAOYANG CUBE"),
+    }
+    _st_dir = os.path.join(CORE, "assets", "ip_stinger")
+    for _sk, _fn in (("imgSlit", "door_slit.jpg"), ("imgOpen", "door_open.jpg")):
+        _src_p = os.path.join(_st_dir, _fn)
+        if not REGRESS and os.path.exists(_src_p):
+            _dst_n = f"ip_{_fn}"
+            shutil.copy(_src_p, "build/" + _dst_n)
+            STINGER_DATA[_sk] = _dst_n
+            _STINGER_IMGS[_sk] = "build/" + _dst_n
+    data["ipStinger"] = STINGER_DATA
 meta = {"intro": INTRO, "trans": TRANS, "audio_missing": MISSING, "bgm_offset": BGM_OFF, "dur": DUR, "timeline": tl, "secs": secs, "sfx": sfx, "bgm_gain": g, "lufs": LU,
         "bgm_vs_vo_db": float(round(wrms(bg, speech) - wrms(vo, speech), 2)) if g else None,
+        **({"ip_stinger": {"t0": STINGER_T0, "t1": STINGER_T1, "dur": STINGER_DUR, "title": STINGER_DATA["title"]}} if STINGER_DATA else {}),
         **({"dossier_preset": _DOSSIER_PRESET["id"]} if (DOSSIER and _DOSSIER_PRESET) else {}),
         **({"cine3d_preset": _CINE3D_PRESET} if (CINE3D and _CINE3D_PRESET) else {}),
         **({"collage_preset": _COLLAGE_PRESET["id"]} if (COLLAGE and _COLLAGE_PRESET) else {})}
 json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
-chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
+chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + (json.dumps(STINGER_DATA, ensure_ascii=False) if STINGER_DATA else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
 open("build/chars.txt", "w").write(chars)
 subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
                 "--output-file=build/font.ttf", "--layout-features=*"], check=True)
@@ -1242,7 +1305,7 @@ elif DEEP:
         R_err = []
         if D.get("layout") not in ("anim_v1", "anim_v2") and (not cdat or cdat[0]["type"] != "hook"): R_err.append("第 1 张卡必须是 hook（钩子大字卡），0 秒就把开口那句冲突砸在屏上。")
         W = round(0.2 * DUR, 2)
-        ev = sorted({0.0, W, *[c["t0"] for c in cdat], *[x for c in cdat for x in c["st"]], *[b["t0"] for b in BGL]})
+        ev = sorted({0.0, W, *[c["t0"] for c in cdat], *[x for c in cdat for x in c["st"]], *[b["t0"] for b in BGL], *([STINGER_T0, round(STINGER_T0 + STINGER_DUR * 0.5, 3), STINGER_T1] if STINGER_DATA else [])})
         ev = [x for x in ev if x <= W]; gaps = [(round(b - a, 1), round(a, 1)) for a, b in zip(ev, ev[1:])]
         big = [g for g in gaps if g[0] > RETAIN["maxGap"]]
         if big: R_err.append(f"前 20%（0–{W}s）画面有 {len(big)} 段超过 {RETAIN['maxGap']}s 没变化：" + "、".join(f"{a}s 起 {g}s" for g, a in big) + "。加一个 step / 换卡 / 换底图。")
@@ -1287,7 +1350,10 @@ elif DEEP and COLLAGE:
                 _cd[_pk] = _mime + b64(_COLLAGE_IMGS[_pv])
     djp = json.dumps(cpre, ensure_ascii=False)
 elif DEEP:
-    dpre = dict(data, bgs=[dict(b, src=("data:image/png;base64," if b["src"].endswith(".png") else "data:image/jpeg;base64,") + b64("build/" + b["src"])) for b in BGL]); djp = json.dumps(dpre, ensure_ascii=False)
+    dpre = dict(data, bgs=[dict(b, src=("data:image/png;base64," if b["src"].endswith(".png") else "data:image/jpeg;base64,") + b64("build/" + b["src"])) for b in BGL])
+    if _STINGER_IMGS and isinstance(dpre.get("ipStinger"), dict):
+        dpre["ipStinger"] = dict(dpre["ipStinger"], **{_sk: "data:image/jpeg;base64," + b64(_sp) for _sk, _sp in _STINGER_IMGS.items()})
+    djp = json.dumps(dpre, ensure_ascii=False)
 else: djp = dj
 pre = tpl.replace("__BG__", "data:image/jpeg;base64," + b64("build/bg.jpg") if not DEEP else "").replace("__FONT__", "data:font/ttf;base64," + b64("build/font.ttf")) \
          .replace("__AUDIO__", "data:audio/mpeg;base64," + b64("build/mix.mp3")).replace("__DATA__", djp)
