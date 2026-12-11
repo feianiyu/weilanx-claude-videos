@@ -1039,7 +1039,7 @@ if DEEP:
     sl = D.get("frame", {}).get("seriesLine", D["series"]["title"])
 data = {"anchors": A, "secs": secs, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "beat": BEAT, "series": D["series"], "sfx": sfx,
         "progress": D["progress"], "transitions": D.get("transitions", {}), "rest": REST_D, "lastLine": keys[-1], "endNext": D.get("endNext", ""), "heads": HEADS, **({"endFollow": D["endFollow"]} if "endFollow" in D else {})} if not DEEP else \
-       {"anchors": A, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "series": D["series"], "cards": cdat, "seriesFs": int(min(56, 872 / max(1, max(cw(line) for line in sl.replace("<br>", "\n").split("\n")))))}
+       {"anchors": A, "subs": subs, "dur": DUR, "wave": wave_s, "tl": tl, "series": D["series"], "cards": cdat, "seriesFs": int(min(45, 700 / max(1, max(cw(line) for line in sl.replace("<br>", "\n").split("\n")))))}
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("stage", True):
     data["stage"] = True
 if DEEP and D.get("morph"):
