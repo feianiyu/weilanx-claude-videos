@@ -71,10 +71,11 @@ def build_runtime_env() -> dict[str, str]:
         env.setdefault("NO_PROXY", "127.0.0.1,localhost")
     return env
 
-# Track B Canvas 组件（编译进 scenes.js）
+# Track B Canvas 组件（编译进 scenes.js，含 v5.0 麦肯锡/高盛顶级咨询图谱与 Nano Banana 透视解剖）
 CANVAS_KINDS = {
     "open_number", "open_scissor", "open_meter", "open_myth",
     "hero_slam", "report_quote", "news_photo",
+    "waterfall", "quadrant", "scissors", "heatmap", "marimekko", "scenario_fan", "balance_sheet", "diorama_reveal",
     "versus", "flow", "bar", "scale", "trend", "photo",
     "icon_stat", "ladder", "timeline", "gauge", "anchor",
 }
@@ -128,14 +129,14 @@ def is_observatory_brief(brief: dict) -> bool:
 def is_collage_brief(brief: dict) -> bool:
     return brief.get("track") == "collage" or brief.get("layout") == "collage_v1"
 
-# 6 套咨询级题材轨道预设（供参考与多样性引导）
+# 6 套国际顶级咨询视觉原型（v5.0：每期强制轮换，禁止与上一期复用同一原型与开场钩子）
 TRACK_PRESETS = {
-    "thinktank_brief": ["open_number", "report_quote", "sankey", "iceberg", "dots", "hero_slam", "news_photo", "anchor"],
-    "fiscal_map":      ["open_number", "tilemap", "metaphor", "sankey", "iceberg", "news_photo", "actors", "anchor"],
-    "macro_game":      ["open_scissor", "actors", "forces", "cycle", "hero_slam", "report_quote", "ladder", "anchor"],
-    "global_flow":     ["open_number", "flowmap", "bubble", "race", "diverge", "news_photo", "timeline", "anchor"],
-    "industry_chain":  ["open_meter", "metaphor", "tree", "pnbar", "photo", "flow", "trend", "anchor"],
-    "boss_ledger":     ["open_myth", "pnbar", "iceberg", "scale", "gauge", "news_photo", "hero_slam", "anchor"],
+    "fiscal_ledger":    ["open_number", "waterfall", "balance_sheet", "sankey", "diorama_reveal", "news_photo", "anchor"],
+    "macro_divergence": ["open_scissor", "scissors", "quadrant", "tilemap", "diorama_reveal", "hero_slam", "anchor"],
+    "global_geoflow":   ["open_number", "flowmap", "marimekko", "diorama_reveal", "news_photo", "timeline", "anchor"],
+    "industry_cycle":   ["open_meter", "scenario_fan", "heatmap", "metaphor", "diorama_reveal", "photo", "anchor"],
+    "policy_anatomy":   ["open_myth", "diorama_reveal", "waterfall", "report_quote", "news_photo", "actors", "anchor"],
+    "crisis_stress":    ["open_scissor", "heatmap", "scissors", "balance_sheet", "hero_slam", "report_quote", "anchor"],
 }
 
 
@@ -372,6 +373,80 @@ def compile_scene_fn(idx: int, sh: dict, resolved_photo: str = "") -> str:
             f"    const {{ viz, localT }} = ctx;\n"
             f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
             f"    viz.drawNewsPhoto('../assets/{resolved_photo}', {js_str(sh.get('source', '政策现场'))}, {js_str(sh.get('headline', ''))}, {js_str(sh.get('note', ''))}, span(ctx, 0.05, 0.86), localT, {{ y: 185, h: 480 }});\n"
+            f"  }}\n"
+        )
+
+    if kind == "waterfall":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawWaterfallBridge({js_str(sh.get('items', []))}, span(ctx, 0.05, 0.88), {{ unit: {js_str(sh.get('unit', ''))}, footnote: {js_str(sh.get('footnote', ''))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "quadrant":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawQuadrantMatrix({js_str(sh.get('items', []))}, span(ctx, 0.05, 0.88), {{ xAxis: {js_str(sh.get('x_axis', '流动性 →'))}, yAxis: {js_str(sh.get('y_axis', '↑ 现金流回报'))}, quads: {js_str(sh.get('quads', ['高回报·低流动', '核心压舱石', '双低陷阱区', '高流动·薄利']))}, focusQuad: {int(sh.get('focus_quad', 1))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "scissors":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawScissorsChart({js_str(sh.get('series_a', []))}, {js_str(sh.get('series_b', []))}, span(ctx, 0.05, 0.88), {{ xLabels: {js_str(sh.get('x_labels', []))}, labelA: {js_str(sh.get('label_a', '核心指标'))}, labelB: {js_str(sh.get('label_b', '对照指标'))}, gapNote: {js_str(sh.get('gap_note', ''))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "heatmap":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawRiskHeatmap({js_str(sh.get('rows', []))}, {js_str(sh.get('cols', []))}, {js_str(sh.get('values', []))}, span(ctx, 0.05, 0.88), {{ legendLow: {js_str(sh.get('legend_low', '冷清/承压'))}, legendHigh: {js_str(sh.get('legend_high', '强承接/高韧性'))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "marimekko":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawMarimekkoBar({js_str(sh.get('columns', []))}, span(ctx, 0.05, 0.88));\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "scenario_fan":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawScenarioFan({js_str(sh.get('hist', []))}, {js_str(sh.get('scenarios', {}))}, span(ctx, 0.05, 0.88), {{ xLabels: {js_str(sh.get('x_labels', []))}, unit: {js_str(sh.get('unit', ''))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "balance_sheet":
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawBalanceSheet({js_str(sh.get('left_items', []))}, {js_str(sh.get('right_items', []))}, span(ctx, 0.05, 0.88), {{ leftTitle: {js_str(sh.get('left_title', '资产与进账'))}, rightTitle: {js_str(sh.get('right_title', '刚性负债与成本'))}, gapText: {js_str(sh.get('gap_text', ''))} }});\n"
+            f"{foot_call}  }}\n"
+        )
+
+    if kind == "diorama_reveal":
+        img_a = sh.get("img_a", "diorama_a.jpg")
+        img_b = sh.get("img_b", "diorama_b.jpg")
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ viz, localT }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawDioramaReveal('../assets/{img_a}', '../assets/{img_b}', {js_str(sh.get('callouts', []))}, span(ctx, 0.05, 0.90), localT, {{ scanDir: {js_str(sh.get('scan_dir', 'vertical'))}, tagA: {js_str(sh.get('tag_a', '表象结构'))}, tagB: {js_str(sh.get('tag_b', '内部透视'))} }});\n"
             f"  }}\n"
         )
 

@@ -551,16 +551,30 @@
 
   // ---------- anim_v2.2 富动效与物理图形共享库（移植自 fx.js & cards_vivid.js，三轨复用） ----------
   const _imgCache = {};
+  const _pendingImgs = new Set();
   function getImg(src) {
     if (!src) return null;
     if (!_imgCache[src]) {
       const im = new Image();
+      const pr = new Promise(res => {
+        im.onload = () => { _pendingImgs.delete(pr); res(); };
+        im.onerror = () => { _pendingImgs.delete(pr); res(); };
+      });
+      _pendingImgs.add(pr);
       im.src = src;
       _imgCache[src] = im;
     }
     const im = _imgCache[src];
     return (im && im.complete && im.naturalWidth > 0) ? im : null;
   }
+  window.ANIM_IMG_WAIT = function () {
+    if (!_pendingImgs.size) return null;
+    return Promise.all([..._pendingImgs]).then(() => {
+      if (typeof window._lastAnimT === 'number' && typeof window.ANIM_FRAME === 'function') {
+        window.ANIM_FRAME(window._lastAnimT);
+      }
+    });
+  };
 
   function makeFx(g) {
     return {
@@ -1764,11 +1778,604 @@
         }
         g.restore();
       },
+
+      // ==================== Editorial Consulting v5.0 国际顶级咨询旗舰图谱 ====================
+      // 共用微磨砂护字底板（分区透光背景下保证数据100%锐利可读）
+      _drawGlassPanel(x, y, w, h, alpha = 1) {
+        g.save();
+        g.globalAlpha *= alpha;
+        g.fillStyle = 'rgba(15,14,12,0.56)';
+        g.strokeStyle = 'rgba(255,255,255,0.12)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.roundRect(x, y, w, h, 14);
+        g.fill();
+        g.stroke();
+        g.restore();
+      },
+
+      // 1. 麦肯锡瀑布拆解桥（Waterfall Bridge：起点→正负增减阶梯→虚线桥→净剩余）
+      drawWaterfallBridge(items, p = 1, opts = {}) {
+        const { x = 14, y = 178, w = 872, h = 540, unit = '', footnote = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !items || !items.length) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 34, padR = 34, padT = 56, padB = 92;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        // 计算累计阶梯区间
+        let run = 0;
+        const bars = items.map((it, idx) => {
+          const kind = it.kind || (idx === 0 || idx === items.length - 1 ? 'total' : (it.v >= 0 ? 'pos' : 'neg'));
+          let lo, hi;
+          if (kind === 'total') {
+            lo = Math.min(0, it.v); hi = Math.max(0, it.v);
+            run = it.v;
+          } else {
+            const nxt = run + it.v;
+            lo = Math.min(run, nxt); hi = Math.max(run, nxt);
+            run = nxt;
+          }
+          return { ...it, kind, lo, hi, endVal: run };
+        });
+        const minV = Math.min(0, ...bars.map(b => b.lo));
+        const maxV = Math.max(1, ...bars.map(b => b.hi));
+        const rawSpan = Math.max(1e-6, maxV - minV);
+        const minPad = minV < 0 ? minV - rawSpan * 0.14 : 0;
+        const maxPad = maxV + rawSpan * 0.16;
+        const span = Math.max(1e-6, maxPad - minPad);
+        const yOf = v => py + ph - ((v - minPad) / span) * ph;
+        // 极细水平工程参考线 + 零轴
+        g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1;
+        for (let k = 0; k <= 4; k++) {
+          const gy = py + (ph * k) / 4;
+          g.beginPath(); g.moveTo(px, gy); g.lineTo(px + pw, gy); g.stroke();
+        }
+        const y0 = yOf(0);
+        g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(px, y0); g.lineTo(px + pw, y0); g.stroke();
+
+        const n = bars.length;
+        const slotW = pw / n;
+        const barW = Math.min(92, slotW * 0.62);
+        bars.forEach((b, i) => {
+          const bp = expo(cl((p - i * 0.09) / 0.32));
+          if (bp <= 0.01) return;
+          const bx = px + i * slotW + (slotW - barW) / 2;
+          const yTop = yOf(b.hi), yBot = yOf(b.lo);
+          const bh = Math.max(6, (yBot - yTop) * bp);
+          const drawY = b.kind === 'neg' ? yTop : yBot - bh;
+          // 配色：起点=钛银，扣减=暖铜/冷钢灰，净结果=暖金橘
+          let fill = 'rgba(143,168,188,0.82)';
+          if (b.kind === 'total' && i === 0) fill = 'rgba(200,208,216,0.86)';
+          else if (b.kind === 'total' || b.highlight) fill = PAL.orange;
+          else if (b.kind === 'neg') fill = 'rgba(192,130,83,0.86)';
+          else fill = 'rgba(143,168,188,0.88)';
+
+          g.save();
+          g.globalAlpha = bp;
+          g.fillStyle = fill;
+          g.beginPath(); g.roundRect(bx, drawY, barW, bh, 5); g.fill();
+          // 连接虚线桥到下一根柱子
+          if (i < n - 1) {
+            const bridgeY = yOf(b.endVal);
+            const nextBx = px + (i + 1) * slotW + (slotW - barW) / 2;
+            g.strokeStyle = 'rgba(255,255,255,0.26)';
+            g.setLineDash([4, 4]); g.lineWidth = 1.5;
+            g.beginPath(); g.moveTo(bx + barW, bridgeY); g.lineTo(nextBx, bridgeY); g.stroke();
+            g.setLineDash([]);
+          }
+          // 顶部数值标注
+          const valStr = b.text || `${b.kind !== 'total' && b.v > 0 ? '+' : ''}${b.v}${unit}`;
+          g.textAlign = 'center'; g.textBaseline = 'bottom';
+          const vCol = (b.kind === 'total' && i === n - 1) || b.highlight ? PAL.orange : PAL.ivory;
+          const lblY = (b.kind === 'total' && b.v < 0) ? Math.min(y0 - 12, drawY - 10) : drawY - 8;
+          this.fitText(valStr, bx + barW / 2, lblY, slotW - 4, 900, 28, vCol, { align: 'center', minFs: 20 });
+          // 底部类目标签
+          g.textBaseline = 'top';
+          this.fitText(b.label || '', bx + barW / 2, py + ph + 16, slotW - 4, 700, 24, '#C8C6C0', { align: 'center', minFs: 18 });
+          g.restore();
+        });
+        if (footnote) {
+          g.textAlign = 'left'; g.textBaseline = 'bottom';
+          this.fitText(footnote, px, y + h - 16, pw, 700, 22, PAL.slate, { minFs: 18 });
+        }
+        g.restore();
+      },
+
+      // 2. BCG 四象限战略矩阵（Quadrant Matrix：双轴+象限分区+体量气泡+暖金锁定）
+      drawQuadrantMatrix(items, p = 1, opts = {}) {
+        const {
+          x = 14, y = 178, w = 872, h = 540,
+          xAxis = '流动性 / 出手难易 →', yAxis = '↑ 现金流回报',
+          quads = ['高回报 · 低流动', '核心压舱石', '双低陷阱区', '高流动 · 薄利'],
+          focusQuad = 1, // 0=左上, 1=右上, 2=左下, 3=右下
+        } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 62, padR = 32, padT = 44, padB = 62;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        const mx = px + pw / 2, my = py + ph / 2;
+
+        // 高亮目标象限
+        const qRects = [
+          [px, py, pw / 2, ph / 2],
+          [mx, py, pw / 2, ph / 2],
+          [px, my, pw / 2, ph / 2],
+          [mx, my, pw / 2, ph / 2],
+        ];
+        if (focusQuad >= 0 && focusQuad < 4) {
+          const [qx, qy, qw, qh] = qRects[focusQuad];
+          g.fillStyle = 'rgba(232,166,60,0.10)';
+          g.fillRect(qx, qy, qw, qh);
+          g.strokeStyle = 'rgba(232,166,60,0.45)'; g.lineWidth = 2;
+          g.strokeRect(qx + 1, qy + 1, qw - 2, qh - 2);
+        }
+        // 细网格与中心十字轴
+        g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1;
+        for (let k = 1; k < 4; k++) {
+          if (k === 2) continue;
+          g.beginPath(); g.moveTo(px + pw * k / 4, py); g.lineTo(px + pw * k / 4, py + ph); g.stroke();
+          g.beginPath(); g.moveTo(px, py + ph * k / 4); g.lineTo(px + pw, py + ph * k / 4); g.stroke();
+        }
+        const axP = eo(cl(p / 0.35));
+        g.strokeStyle = 'rgba(255,255,255,0.34)'; g.lineWidth = 2; g.setLineDash([6, 6]);
+        g.beginPath(); g.moveTo(px, my); g.lineTo(px + pw * axP, my); g.stroke();
+        g.beginPath(); g.moveTo(mx, py + ph); g.lineTo(mx, py + ph * (1 - axP)); g.stroke();
+        g.setLineDash([]);
+
+        // 象限角标
+        const qPos = [
+          [px + 14, py + 12, 'left', 'top'],
+          [px + pw - 14, py + 12, 'right', 'top'],
+          [px + 14, py + ph - 12, 'left', 'bottom'],
+          [px + pw - 14, py + ph - 12, 'right', 'bottom'],
+        ];
+        quads.forEach((ql, qi) => {
+          const [qx, qy, al, bl] = qPos[qi];
+          g.textAlign = al; g.textBaseline = bl;
+          g.font = qi === focusQuad ? '900 24px "NSC", sans-serif' : '700 22px "NSC", sans-serif';
+          g.fillStyle = qi === focusQuad ? PAL.orange : 'rgba(200,198,192,0.55)';
+          g.fillText(ql, qx, qy);
+        });
+        // 坐标轴标题
+        g.textAlign = 'right'; g.textBaseline = 'top'; g.font = '700 24px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+        g.fillText(xAxis, px + pw, py + ph + 16);
+        g.textAlign = 'left'; g.textBaseline = 'bottom';
+        g.fillText(yAxis, px, py - 10);
+
+        // 气泡依次弹出
+        (items || []).forEach((it, i) => {
+          const bp = spring(cl((p - 0.18 - i * 0.10) / 0.38));
+          if (bp <= 0.01) return;
+          const cx = px + cl(it.x) * pw;
+          const cy = py + (1 - cl(it.y)) * ph;
+          const r = (it.r || 28) * bp;
+          const isHot = !!it.hot;
+          g.save();
+          if (isHot) {
+            g.strokeStyle = 'rgba(232,166,60,0.45)'; g.lineWidth = 2;
+            g.beginPath(); g.arc(cx, cy, r + 9, 0, Math.PI * 2); g.stroke();
+          }
+          g.fillStyle = isHot ? 'rgba(232,166,60,0.88)' : 'rgba(143,168,188,0.68)';
+          g.strokeStyle = isHot ? '#FFF5DC' : 'rgba(243,242,238,0.55)';
+          g.lineWidth = 2;
+          g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.stroke();
+          // 气泡标签（智能防撞边缘）
+          const lblY = cy + r + 14 > py + ph - 26 ? cy - r - 14 : cy + r + 18;
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          this.fitText(it.label || '', cx, lblY, 190, isHot ? 900 : 700, isHot ? 26 : 24, isHot ? PAL.orange : PAL.ivory, { align: 'center', minFs: 18 });
+          g.restore();
+        });
+        g.restore();
+      },
+
+      // 3. 高盛双线剪刀差面积图（Scissors Chart：两条趋势线交叉+剪刀差阴影+拐点标注）
+      drawScissorsChart(seriesA, seriesB, p = 1, opts = {}) {
+        const {
+          x = 14, y = 178, w = 872, h = 540,
+          xLabels = [], labelA = '系列A', labelB = '系列B', gapNote = '',
+        } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !seriesA || !seriesB) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 56, padR = 44, padT = 68, padB = 72;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        const n = Math.min(seriesA.length, seriesB.length);
+        const allV = [...seriesA, ...seriesB];
+        const minV = Math.min(...allV) * 0.9;
+        const maxV = Math.max(...allV) * 1.1;
+        const xOf = i => px + (i / Math.max(1, n - 1)) * pw;
+        const yOf = v => py + ph - ((v - minV) / Math.max(1e-6, maxV - minV)) * ph;
+
+        // 网格
+        g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1;
+        for (let k = 0; k <= 4; k++) {
+          const gy = py + (ph * k) / 4;
+          g.beginPath(); g.moveTo(px, gy); g.lineTo(px + pw, gy); g.stroke();
+        }
+        // 顶部图例
+        g.textBaseline = 'middle';
+        g.fillStyle = PAL.orange; g.fillRect(px, y + 26, 28, 6);
+        g.textAlign = 'left'; g.font = '800 26px "NSC", sans-serif'; g.fillStyle = PAL.orange;
+        g.fillText(labelA, px + 38, y + 29);
+        g.fillStyle = PAL.accent; g.fillRect(px + 280, y + 26, 28, 6);
+        g.fillStyle = PAL.accentBright; g.fillText(labelB, px + 318, y + 29);
+
+        // 动态裁剪实现从左向右平滑生长
+        const drawP = eo(cl(p / 0.72));
+        g.save();
+        g.beginPath(); g.rect(px - 8, py - 24, (pw + 20) * drawP, ph + 48); g.clip();
+        // 剪刀差阴影填充
+        g.beginPath();
+        for (let i = 0; i < n; i++) {
+          if (i === 0) g.moveTo(xOf(i), yOf(seriesA[i]));
+          else g.lineTo(xOf(i), yOf(seriesA[i]));
+        }
+        for (let i = n - 1; i >= 0; i--) g.lineTo(xOf(i), yOf(seriesB[i]));
+        g.closePath();
+        const grad = g.createLinearGradient(px, py, px + pw, py);
+        grad.addColorStop(0, 'rgba(143,168,188,0.12)');
+        grad.addColorStop(1, 'rgba(232,166,60,0.28)');
+        g.fillStyle = grad; g.fill();
+        // 曲线 B（冷钛蓝）
+        g.strokeStyle = PAL.accent; g.lineWidth = 4; g.lineJoin = 'round';
+        g.beginPath();
+        seriesB.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+        g.stroke();
+        // 曲线 A（暖金橘主线）
+        g.strokeStyle = PAL.orange; g.lineWidth = 5;
+        g.beginPath();
+        seriesA.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+        g.stroke();
+        g.restore();
+
+        // X 轴年份刻度
+        xLabels.forEach((xl, i) => {
+          if (i >= n) return;
+          g.textAlign = 'center'; g.textBaseline = 'top';
+          g.font = '700 22px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(xl, xOf(i), py + ph + 14);
+        });
+        // 终点差值双向箭头标注
+        const endP = snap(cl((p - 0.65) / 0.30));
+        if (endP > 0.01 && gapNote) {
+          const ex = xOf(n - 1), yA = yOf(seriesA[n - 1]), yB = yOf(seriesB[n - 1]);
+          g.save();
+          g.globalAlpha = endP;
+          g.fillStyle = PAL.orange; g.beginPath(); g.arc(ex, yA, 7, 0, Math.PI * 2); g.fill();
+          g.fillStyle = PAL.accent; g.beginPath(); g.arc(ex, yB, 7, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = PAL.orange; g.lineWidth = 2.5; g.setLineDash([4, 3]);
+          g.beginPath(); g.moveTo(ex, yA); g.lineTo(ex, yB); g.stroke();
+          g.setLineDash([]);
+          const midY = (yA + yB) / 2;
+          g.fillStyle = 'rgba(20,19,17,0.92)'; g.strokeStyle = PAL.orange; g.lineWidth = 2;
+          g.beginPath(); g.roundRect(ex - 250, midY - 26, 232, 52, 8); g.fill(); g.stroke();
+          this.fitText(gapNote, ex - 134, midY, 212, 900, 26, PAL.orange, { align: 'center', minFs: 18 });
+          g.restore();
+        }
+        g.restore();
+      },
+
+      // 4. 顶级机构风险/流动性热力矩阵（Risk Heatmap：M×N 逐格点亮）
+      drawRiskHeatmap(rows, cols, values, p = 1, opts = {}) {
+        const { x = 14, y = 178, w = 872, h = 540, legendLow = '冷清/滞销', legendHigh = '强承接/高流动' } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !rows || !cols) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 170, padR = 30, padT = 74, padB = 64;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        const rn = rows.length, cn = cols.length;
+        const cw = (pw - (cn - 1) * 8) / cn;
+        const ch = (ph - (rn - 1) * 8) / rn;
+
+        cols.forEach((c, ci) => {
+          g.textAlign = 'center'; g.textBaseline = 'bottom';
+          this.fitText(c, px + ci * (cw + 8) + cw / 2, py - 14, cw + 4, 800, 24, PAL.ivory, { align: 'center', minFs: 18 });
+        });
+        rows.forEach((r, ri) => {
+          g.textAlign = 'right'; g.textBaseline = 'middle';
+          this.fitText(r, px - 16, py + ri * (ch + 8) + ch / 2, padL - 28, 800, 24, '#D6D4CE', { align: 'right', minFs: 18 });
+          cols.forEach((_, ci) => {
+            const cellP = snap(cl((p - (ri * cn + ci) * 0.03) / 0.25));
+            if (cellP <= 0.01) return;
+            const raw = (values[ri] && values[ri][ci]) || { v: 0, text: '' };
+            const score = cl(typeof raw === 'number' ? raw / 100 : (raw.v || 0) / 100);
+            const txt = typeof raw === 'number' ? `${raw}` : (raw.text || `${raw.v}`);
+            const cx = px + ci * (cw + 8), cy = py + ri * (ch + 8);
+            const bg = score >= 0.72
+              ? `rgba(232,166,60,${(0.32 + score * 0.56).toFixed(2)})`
+              : score >= 0.42
+                ? `rgba(143,168,188,${(0.22 + score * 0.36).toFixed(2)})`
+                : `rgba(60,64,72,${(0.35 + (1 - score) * 0.25).toFixed(2)})`;
+            g.save();
+            g.globalAlpha = cellP;
+            g.fillStyle = bg;
+            g.strokeStyle = score >= 0.72 ? 'rgba(232,166,60,0.8)' : 'rgba(255,255,255,0.12)';
+            g.lineWidth = score >= 0.72 ? 2 : 1;
+            g.beginPath(); g.roundRect(cx, cy, cw, ch, 8); g.fill(); g.stroke();
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            this.fitText(txt, cx + cw / 2, cy + ch / 2, cw - 12, 900, 26, score >= 0.78 ? '#151412' : PAL.ivory, { align: 'center', minFs: 18 });
+            g.restore();
+          });
+        });
+        // 底部色阶图例
+        const ly = y + h - 28;
+        const lg = g.createLinearGradient(px, ly, px + 260, ly);
+        lg.addColorStop(0, 'rgba(60,64,72,0.75)');
+        lg.addColorStop(0.5, 'rgba(143,168,188,0.65)');
+        lg.addColorStop(1, PAL.orange);
+        g.fillStyle = lg; g.beginPath(); g.roundRect(px, ly - 7, 260, 14, 7); g.fill();
+        g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '700 20px "NSC", sans-serif'; g.fillStyle = PAL.slate;
+        g.fillText(legendLow, px - 12, ly);
+        g.textAlign = 'left'; g.fillStyle = PAL.orange;
+        g.fillText(legendHigh, px + 272, ly);
+        g.restore();
+      },
+
+      // 5. 麦肯锡不等宽结构占比图（Marimekko Bar：宽=体量，高=内部结构比例）
+      drawMarimekkoBar(columns, p = 1, opts = {}) {
+        const { x = 14, y = 178, w = 872, h = 540 } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !columns || !columns.length) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 32, padR = 32, padT = 76, padB = 74;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        const totalW = columns.reduce((s, c) => s + (c.weight || 1), 0);
+        const gap = 10;
+        const availW = pw - gap * (columns.length - 1);
+        let curX = px;
+        columns.forEach((col, ci) => {
+          const cp = expo(cl((p - ci * 0.12) / 0.35));
+          const colW = availW * ((col.weight || 1) / totalW);
+          if (cp > 0.01) {
+            g.save(); g.globalAlpha = cp;
+            // 列顶体量与名称
+            this.fitText(col.label || '', curX + colW / 2, py - 42, colW + 4, 900, 26, PAL.ivory, { align: 'center', minFs: 18 });
+            this.fitText(col.sub || '', curX + colW / 2, py - 14, colW + 4, 700, 22, PAL.orange, { align: 'center', minFs: 16 });
+            let curY = py;
+            const segs = col.segments || [];
+            const segSum = segs.reduce((s, sg) => s + (sg.v || 0), 0) || 1;
+            segs.forEach((sg, si) => {
+              const sh = ph * ((sg.v || 0) / segSum) * cp;
+              g.fillStyle = sg.hot ? 'rgba(232,166,60,0.88)' : (si % 2 === 0 ? 'rgba(143,168,188,0.45)' : 'rgba(72,78,88,0.62)');
+              g.strokeStyle = 'rgba(16,15,13,0.9)'; g.lineWidth = 2;
+              g.beginPath(); g.roundRect(curX, curY, colW, Math.max(4, sh - 3), 5); g.fill(); g.stroke();
+              if (sh > 36) {
+                this.fitText(sg.label || `${sg.v}%`, curX + colW / 2, curY + sh / 2, colW - 10, 800, 24, sg.hot ? '#141311' : PAL.ivory, { align: 'center', minFs: 16 });
+              }
+              curY += sh;
+            });
+            g.restore();
+          }
+          curX += colW + gap;
+        });
+        g.restore();
+      },
+
+      // 6. IMF/高盛多情景预测扇形图（Scenario Fan：历史实线 + 三情景扇形置信区间）
+      drawScenarioFan(hist, scenarios, p = 1, opts = {}) {
+        const { x = 14, y = 178, w = 872, h = 540, xLabels = [], splitIdx = 3, unit = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !hist || !scenarios) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const padL = 52, padR = 160, padT = 52, padB = 64;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+        const high = scenarios.high || [], base = scenarios.base || [], low = scenarios.low || [];
+        const totalN = hist.length + Math.max(high.length, base.length, low.length);
+        const allV = [...hist, ...high, ...base, ...low];
+        const minV = Math.min(...allV) * 0.9, maxV = Math.max(...allV) * 1.08;
+        const xOf = i => px + (i / Math.max(1, totalN - 1)) * pw;
+        const yOf = v => py + ph - ((v - minV) / Math.max(1e-6, maxV - minV)) * ph;
+
+        // 网格 + 历史/预测分界线
+        g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1;
+        for (let k = 0; k <= 4; k++) { const gy = py + ph * k / 4; g.beginPath(); g.moveTo(px, gy); g.lineTo(px + pw, gy); g.stroke(); }
+        const sx = xOf(hist.length - 1);
+        g.strokeStyle = 'rgba(232,166,60,0.45)'; g.setLineDash([5, 5]); g.lineWidth = 2;
+        g.beginPath(); g.moveTo(sx, py); g.lineTo(sx, py + ph); g.stroke(); g.setLineDash([]);
+
+        const histP = eo(cl(p / 0.35));
+        const fanP = eo(cl((p - 0.30) / 0.55));
+        // 历史实线
+        g.save(); g.beginPath(); g.rect(px - 6, py - 10, (sx - px + 12) * histP, ph + 20); g.clip();
+        g.strokeStyle = PAL.ivory; g.lineWidth = 4.5;
+        g.beginPath();
+        hist.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+        g.stroke(); g.restore();
+
+        // 预测扇形区间
+        if (fanP > 0.01) {
+          g.save(); g.beginPath(); g.rect(sx, py - 20, (px + pw - sx + 16) * fanP, ph + 40); g.clip();
+          const lastH = hist[hist.length - 1], startI = hist.length - 1;
+          g.beginPath(); g.moveTo(xOf(startI), yOf(lastH));
+          high.forEach((v, i) => g.lineTo(xOf(startI + 1 + i), yOf(v)));
+          for (let i = low.length - 1; i >= 0; i--) g.lineTo(xOf(startI + 1 + i), yOf(low[i]));
+          g.closePath();
+          g.fillStyle = 'rgba(232,166,60,0.18)'; g.fill();
+
+          const drawPath = (arr, col, lw, dash) => {
+            g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []);
+            g.beginPath(); g.moveTo(xOf(startI), yOf(lastH));
+            arr.forEach((v, i) => g.lineTo(xOf(startI + 1 + i), yOf(v)));
+            g.stroke(); g.setLineDash([]);
+          };
+          drawPath(high, PAL.accentBright, 3, [6, 5]);
+          drawPath(base, PAL.orange, 4.5, []);
+          drawPath(low, PAL.bronze, 3, [6, 5]);
+          g.restore();
+
+          if (fanP > 0.7) {
+            const ex = xOf(totalN - 1) + 12;
+            const tags = [
+              { v: high[high.length - 1], t: `乐观 ${high[high.length - 1]}${unit}`, c: PAL.accentBright },
+              { v: base[base.length - 1], t: `基准 ${base[base.length - 1]}${unit}`, c: PAL.orange },
+              { v: low[low.length - 1], t: `承压 ${low[low.length - 1]}${unit}`, c: PAL.bronze },
+            ];
+            tags.forEach(tg => {
+              this.fitText(tg.t, ex, yOf(tg.v), padR - 20, 800, 24, tg.c, { align: 'left', minFs: 18 });
+            });
+          }
+        }
+        xLabels.forEach((xl, i) => {
+          g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '700 22px "DIN Alternate","NSC",sans-serif'; g.fillStyle = PAL.slate;
+          g.fillText(xl, xOf(i), py + ph + 14);
+        });
+        g.restore();
+      },
+
+      // 7. 复式资产负债表天平（Balance Sheet Split：左资产/现金流 vs 右刚性负债/成本）
+      drawBalanceSheet(leftItems, rightItems, p = 1, opts = {}) {
+        const { x = 14, y = 178, w = 872, h = 540, leftTitle = '月度进账', rightTitle = '刚性抽血', gapText = '' } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        g.save();
+        this._drawGlassPanel(x, y, w, h, snap(cl(p / 0.2)));
+        const colW = (w - 88) / 2;
+        const lx = x + 28, rx = x + w - 28 - colW, topY = y + 34;
+        this.fitText(leftTitle, lx, topY, colW, 900, 30, PAL.accentBright);
+        this.fitText(rightTitle, rx, topY, colW, 900, 30, PAL.orange);
+        const drawCol = (items, bx, isRight) => {
+          let cy = topY + 46;
+          const maxH = h - 180;
+          const sum = items.reduce((s, it) => s + (it.v || 1), 0) || 1;
+          items.forEach((it, i) => {
+            const ip = snap(cl((p - i * 0.08) / 0.30));
+            const bh = Math.max(46, (maxH * (it.v || 1) / sum) - 8);
+            if (ip > 0.01) {
+              g.save(); g.globalAlpha = ip;
+              g.fillStyle = isRight ? 'rgba(232,166,60,0.20)' : 'rgba(143,168,188,0.18)';
+              g.strokeStyle = isRight ? 'rgba(232,166,60,0.65)' : 'rgba(143,168,188,0.52)';
+              g.lineWidth = 1.5;
+              g.beginPath(); g.roundRect(bx, cy, colW * ip, bh, 8); g.fill(); g.stroke();
+              this.fitText(it.label || '', bx + 16, cy + bh / 2, colW - 110, 800, 24, PAL.ivory, { minFs: 18 });
+              this.fitText(it.val || '', bx + colW - 14, cy + bh / 2, 100, 900, 26, isRight ? PAL.orange : PAL.accentBright, { align: 'right', minFs: 18 });
+              g.restore();
+            }
+            cy += bh + 8;
+          });
+        };
+        drawCol(leftItems || [], lx, false);
+        drawCol(rightItems || [], rx, true);
+        if (gapText) {
+          const gp = snap(cl((p - 0.55) / 0.35));
+          g.save(); g.globalAlpha = gp;
+          g.fillStyle = 'rgba(232,166,60,0.16)'; g.strokeStyle = PAL.orange; g.lineWidth = 2;
+          g.beginPath(); g.roundRect(lx, y + h - 78, w - 56, 54, 10); g.fill(); g.stroke();
+          this.fitText(gapText, x + w / 2, y + h - 51, w - 88, 900, 28, PAL.orange, { align: 'center', minFs: 20 });
+          g.restore();
+        }
+        g.restore();
+      },
+
+      // 8. Nano Banana 同机位 A→B 3D 透视解剖组件（Diorama X-Ray Reveal + 动态工程标注引线）
+      drawDioramaReveal(srcA, srcB, callouts = [], p = 1, localT = 0, opts = {}) {
+        const { x = 14, y = 166, w = 872, h = 560, scanDir = 'vertical', tagA = '表象', tagB = '内部结构透视' } = opts;
+        p = cl(p);
+        if (p <= 0.01) return;
+        const imgA = getImg(srcA);
+        const imgB = getImg(srcB);
+        const revealP = io(cl((p - 0.16) / 0.52)); // 0->1 暖金扫描线切开 A 露出 B
+        const breathe = 1 + 0.015 * Math.sin(localT * 1.4);
+
+        const drawContain = (img) => {
+          if (!img || !img.complete || !img.naturalWidth) return;
+          const sc = Math.min(w / img.naturalWidth, h / img.naturalHeight) * breathe;
+          const dw = img.naturalWidth * sc, dh = img.naturalHeight * sc;
+          g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        };
+
+        g.save();
+        // 精装黑曜石展示框（与 Nano Banana #131210 纯底无缝融合，同时在分区透光背景上立出清晰景深）
+        g.fillStyle = 'rgba(19,18,16,0.92)';
+        g.strokeStyle = 'rgba(232,166,60,0.32)'; g.lineWidth = 1.8;
+        g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill(); g.stroke();
+        g.save();
+        g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, h - 4, 12); g.clip();
+        // 未扫描区显示 A（表象）
+        g.save();
+        if (scanDir === 'vertical') {
+          g.beginPath(); g.rect(x, y + h * revealP, w, h * (1 - revealP)); g.clip();
+        } else {
+          g.beginPath(); g.rect(x + w * revealP, y, w * (1 - revealP), h); g.clip();
+        }
+        drawContain(imgA);
+        g.restore();
+        // 已扫描区显示 B（暖金透视剖面）
+        if (revealP > 0.005) {
+          g.save();
+          if (scanDir === 'vertical') {
+            g.beginPath(); g.rect(x, y, w, h * revealP); g.clip();
+          } else {
+            g.beginPath(); g.rect(x, y, w * revealP, h); g.clip();
+          }
+          drawContain(imgB || imgA);
+          g.restore();
+        }
+        g.restore();
+
+        // 发光暖金 X 光扫描线
+        if (revealP > 0.01 && revealP < 0.99) {
+          g.save();
+          if (scanDir === 'vertical') {
+            const sy = y + h * revealP;
+            const gr = g.createLinearGradient(0, sy - 36, 0, sy + 6);
+            gr.addColorStop(0, 'rgba(232,166,60,0)');
+            gr.addColorStop(1, 'rgba(232,166,60,0.42)');
+            g.fillStyle = gr; g.fillRect(x + 4, sy - 36, w - 8, 36);
+            g.strokeStyle = PAL.orange; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(x + 4, sy); g.lineTo(x + w - 4, sy); g.stroke();
+          } else {
+            const sx = x + w * revealP;
+            const gr = g.createLinearGradient(sx - 36, 0, sx + 6, 0);
+            gr.addColorStop(0, 'rgba(232,166,60,0)');
+            gr.addColorStop(1, 'rgba(232,166,60,0.42)');
+            g.fillStyle = gr; g.fillRect(sx - 36, y + 4, 36, h - 8);
+            g.strokeStyle = PAL.orange; g.lineWidth = 3;
+            g.beginPath(); g.moveTo(sx, y + 4); g.lineTo(sx, y + h - 4); g.stroke();
+          }
+          g.restore();
+        }
+
+        // 左上角模式状态胶囊
+        const curTag = revealP > 0.45 ? tagB : tagA;
+        g.fillStyle = 'rgba(18,17,15,0.82)'; g.strokeStyle = revealP > 0.45 ? PAL.orange : 'rgba(255,255,255,0.28)'; g.lineWidth = 1.5;
+        g.beginPath(); g.roundRect(x + 18, y + 18, 220, 42, 8); g.fill(); g.stroke();
+        this.fitText(curTag, x + 128, y + 39, 198, 800, 22, revealP > 0.45 ? PAL.orange : PAL.ivory, { align: 'center', minFs: 16 });
+
+        // 工程折线标注引线（Callouts: [{ fx, fy, tx, ty, title, val }]，坐标为 0..1 相对比例）
+        (callouts || []).forEach((co, i) => {
+          const cp = snap(cl((p - 0.34 - i * 0.08) / 0.24));
+          if (cp <= 0.01) return;
+          const ax = x + cl(co.fx) * w, ay = y + cl(co.fy) * h;
+          const bx = x + cl(co.tx) * w, by = y + cl(co.ty) * h;
+          g.save(); g.globalAlpha = cp;
+          g.fillStyle = PAL.orange; g.beginPath(); g.arc(ax, ay, 6, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(232,166,60,0.85)'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+          const boxW = 240, boxH = 66;
+          const rx = bx > x + w / 2 ? Math.min(x + w - boxW - 12, bx) : Math.max(x + 12, bx - boxW);
+          const ry = by - boxH / 2;
+          g.fillStyle = 'rgba(16,15,13,0.88)'; g.strokeStyle = PAL.orange; g.lineWidth = 1.8;
+          g.beginPath(); g.roundRect(rx, ry, boxW, boxH, 8); g.fill(); g.stroke();
+          this.fitText(co.title || '', rx + 14, ry + 22, boxW - 28, 700, 20, '#C8C6C0', { minFs: 15 });
+          this.fitText(co.val || '', rx + 14, ry + 48, boxW - 28, 900, 24, PAL.orange, { minFs: 16 });
+          g.restore();
+        });
+        g.restore();
+      },
     };
   }
 
   window.ANIM_PAL = PAL;
   window.ANIM_FRAME = function (t) {
+    window._lastAnimT = t;
     _syncThemePal();
     _init();
     if (!_g) return;

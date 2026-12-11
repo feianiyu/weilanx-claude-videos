@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
-"""老杨魔方 · Editorial Track v4.4 视觉引擎（core/_themes.py）。
+"""老杨魔方 · Editorial Consulting Track v5.0 视觉引擎（core/_themes.py）。
 
-严格像素级对标国际顶级编辑风（@宏观棱镜深黑曜石标杆实测基准：BG mean RGB=(22.2,21.5,19.7), p10=9.3, p50=21.3, p90=27.7, 橘黄 #ED9E2B, 纯白 #F3F2EE）：
-- 绝不使用 grayscale 洗成纯灰！保留每期定制主题实景底图原本的微暖色相与纹理层次。
-- 通过「低饱和度（saturate 0.38）+ 低对比度（contrast 0.76）+ 深压亮度（brightness 0.46）」搭配深暖炭遮罩，
-  使底图稳重深邃、纹理隐约可见且绝不抢字，完美衬托 900 重黑纯白大标题与暖金橘系列标题。
-- 全局统一暖金橘 #ED9E2B（零色差对标样板），搭配纯白 #F3F2EE 与暖钛灰辅色。
+国际顶级咨询公司（麦肯锡 / 高盛精算派 × 《经济学人》视觉锚点）光学分区透光标准：
+- 绝不使用 grayscale 洗成纯灰！保留每期定制主题实景底图原本的微暖低饱和质感。
+- 分区透光（Zoned Visibility）：
+  * 顶部标题区（0–360px）与底部字幕区（1420–1920px）保持深暗渐变护字；
+  * 中段主舞台（420–1260px）大幅放开底图透光（中段 shade 仅 0.24–0.30，bg_filter brightness 0.66），
+    目标实测中段 BG mean RGB ≈ 36–46，让主题实景建筑/场景纹理清晰可辨、具备电影空间纵深。
+- 全局统一暖金橘 #E8A63C + 纯白 #F3F2EE + 拉丝钛蓝 #8FA8BC。
 """
 
 SMOKY_EDITORIAL = {
     "id": "smoky_editorial",
-    "name": "深邃暖曜石",
-    "bg": "#131210",
-    "bg_deep": "#0C0B0A",
+    "name": "咨询分区透光炭",
+    "bg": "#151412",
+    "bg_deep": "#0D0C0B",
     "accent": "#8FA8BC",
     "accent_bright": "#C8D0D8",
     "accent_rgb": "143,168,188",
-    "aura": "radial-gradient(ellipse 80% 58% at 50% 46%, rgba(220,205,180,0.025) 0%, rgba(180,170,155,0.01) 48%, rgba(19,18,16,0) 80%)",
-    "shade": "linear-gradient(180deg, rgba(10,9,8,0.86) 0px, rgba(14,13,11,0.68) 340px, rgba(16,15,13,0.62) 900px, rgba(14,13,11,0.68) 1320px, rgba(10,9,8,0.84) 1560px, rgba(8,8,7,0.94) 1920px)",
+    "aura": "radial-gradient(ellipse 76% 52% at 50% 48%, rgba(232,166,60,0.035) 0%, rgba(143,168,188,0.015) 48%, rgba(21,20,18,0) 78%)",
+    "shade": "linear-gradient(180deg, rgba(12,11,10,0.84) 0px, rgba(14,13,11,0.58) 340px, rgba(16,15,13,0.26) 560px, rgba(16,15,13,0.24) 960px, rgba(16,15,13,0.30) 1260px, rgba(12,11,10,0.70) 1500px, rgba(10,9,8,0.90) 1920px)",
     "cover_shade": "linear-gradient(180deg, #100F0D 0%, rgba(18,17,15,0.78) 20%, rgba(24,23,20,0.48) 38%, rgba(20,19,17,0.18) 54%, rgba(20,19,17,0.08) 64%, rgba(16,15,13,0.42) 74%, rgba(12,11,10,0.82) 84%, #0E0D0B 94%)",
-    "card_bg": "linear-gradient(155deg, rgba(24,23,20,0.86), rgba(14,13,11,0.94))",
-    "bg_filter": "saturate(0.36) contrast(0.76) brightness(0.35)",
+    "card_bg": "linear-gradient(155deg, rgba(22,21,19,0.76), rgba(14,13,11,0.88))",
+    "bg_filter": "saturate(0.46) contrast(0.84) brightness(0.58)",
     "cover_filter": "saturate(0.55) contrast(0.80) brightness(0.86)",
     "mist_color": "#C8D0D8",
-    "seedance_cue": "deep obsidian low-saturation low-contrast warm charcoal editorial atmosphere with soft diffused lighting, subtle antique bronze and brushed titanium textures, vivid warm amber orange focal highlights",
-    "ffmpeg_tint": "eq=contrast=0.76:brightness=-0.10:saturation=0.38",
+    "seedance_cue": "McKinsey and Economist editorial dark obsidian atmosphere with clear low-saturation architectural depth, brushed titanium and warm amber gold focal highlights",
+    "ffmpeg_tint": "eq=contrast=0.86:brightness=-0.04:saturation=0.48",
 }
 
 THEMES = [SMOKY_EDITORIAL]

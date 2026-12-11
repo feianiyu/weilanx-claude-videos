@@ -495,7 +495,10 @@ function render(t){
   for(const sp of subSpans){const a=+sp.dataset.a,b=+sp.dataset.b;const on=tt>=a-0.02&&tt<b+0.04;const past=tt>=b+0.04;sp.classList.toggle('on',on);sp.classList.toggle('past',past);}
  }
  subEl.style.opacity=si>=0?cl((tt-D.subs[si].s+0.05)/0.12):0;
- if(typeof MEDIA_WAIT!=='undefined')return MEDIA_WAIT();   // 深度 v8：图片 / 视频帧没解码完时返回 Promise，截图前等它
+ const _mw1=typeof MEDIA_WAIT!=='undefined'?MEDIA_WAIT():null;
+ const _mw2=typeof window.ANIM_IMG_WAIT==='function'?window.ANIM_IMG_WAIT():null;
+ if(_mw1&&_mw2)return Promise.all([_mw1,_mw2]);
+ if(_mw1||_mw2)return _mw1||_mw2;   // 深度 v8 + v5.0 Canvas 图片：解码完再截图
 }
 window.render=render;window.DUR=D.dur;
 render(0);
