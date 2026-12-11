@@ -78,13 +78,13 @@ def render_plate(open_frac, mist_field, floor_tex, dust_specs):
     """
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
-    x_left = 636.0
-    door_w = 164.0 * float(open_frac)
+    x_left = 684.0
+    door_w = 98.0 * float(open_frac)  # 半开门意境比例（峰值宽 98px，克制留白、深邃空灵）
     x_right = x_left + door_w
-    y_top_l = 804.0
-    y_top_r = 796.0  # 轻微透视高差，门洞锚定在冷蓝方框右下方，为框内左上标题留出纯净暗区
+    y_top_l = 808.0
+    y_top_r = 802.0  # 轻微透视高差，门洞锚定在冷蓝方框右下方，为框内左上标题留出纯净暗区
     y_bot_l = 1216.0
-    y_bot_r = 1226.0
+    y_bot_r = 1222.0
 
     # 按 x 插值门顶与门底 y
     u_door = np.clip((xx - x_left) / max(1.0, door_w), 0.0, 1.0)
@@ -106,10 +106,11 @@ def render_plate(open_frac, mist_field, floor_tex, dust_specs):
     )
     door_mask = in_x * in_y
 
-    # 门内雾光亮度分布：中上部略亮、底部轻雾、内部有层次感
+    # 门内雾光亮度分布：左侧开门边最亮、向右侧门扇内侧自然渐暗，呈现真实半开门深邃层次
     v_norm = np.clip((yy - y_top) / (y_bot - y_top + 1e-6), 0.0, 1.0)
-    portal_grad = 0.72 + 0.34 * (1.0 - v_norm * 0.55) + 0.22 * mist_field
-    portal_core = door_mask * portal_grad * (0.94 if open_frac > 0.5 else 0.88)
+    h_fade = 1.0 - 0.34 * (u_door ** 1.35)
+    portal_grad = (0.64 + 0.36 * (1.0 - v_norm * 0.50) + 0.24 * mist_field) * h_fade
+    portal_core = door_mask * portal_grad * (0.90 if open_frac > 0.5 else 0.86)
 
     # 3. 门芯多尺度光学辉晕（Halation & Bloom：近雾 + 远雾）
     bloom_near = box_blur_sep(portal_core, 18)
@@ -232,15 +233,15 @@ def main():
     mist_field = fbm(H, W, seed=2026)
     floor_tex = fbm(H, W, seed=9091)
 
-    # 生成 160 颗像素锁定的悬浮微尘（集中在光门左侧 230..620, 820..1205 的雾气光锥里）
+    # 生成 160 颗像素锁定的悬浮微尘（集中在半开门左侧 250..668, 820..1205 的雾气光锥里）
     rng = np.random.default_rng(31415)
     dust_specs = []
     for _ in range(160):
         t = rng.random() ** 0.72  # 越靠近光门微尘越密
-        px = 620.0 - t * 380.0
+        px = 668.0 - t * 410.0
         # 落在斜射光锥上下边界内
-        y_lo = 815.0 + (636.0 - px) * 0.34
-        y_hi = 1198.0 + (636.0 - px) * 0.05
+        y_lo = 820.0 + (684.0 - px) * 0.32
+        y_hi = 1198.0 + (684.0 - px) * 0.05
         py = y_lo + rng.random() * max(20.0, y_hi - y_lo)
         rad = float(rng.choice([0.75, 1.05, 1.4, 2.0], p=[0.45, 0.32, 0.17, 0.06]))
         inten = float((0.22 + 0.58 * (1.0 - t * 0.7)) * (0.5 + 0.5 * rng.random()))

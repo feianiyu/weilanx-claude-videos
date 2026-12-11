@@ -177,14 +177,15 @@
     g.fillStyle = '#010204';
     g.fillRect(0, 0, W, H);
 
-    // 2. 缓慢电影推轨镜头（Dolly-In：1.00 -> 1.055）
+    // 2. 缓慢电影推轨镜头（Dolly-In：1.00 -> 1.045，克制沉稳）
     const dollyP = eo(cl(lt / dur));
-    const dolly = lerp(1.0, 1.055, dollyP);
-    const panX = lerp(0, -8, dollyP);
-    const panY = lerp(4, -4, dollyP);
+    const dolly = lerp(1.0, 1.045, dollyP);
+    const panX = lerp(0, -6, dollyP);
+    const panY = lerp(3, -3, dollyP);
 
-    // 开门融合（0.14s -> 1.18s）
-    const openMix = io(cl((lt - 0.14) / 1.04));
+    // 真实缓慢半开门物理轨迹（0.14s -> 2.10s，历时 1.96s，S 型缓入缓出：重门缓缓推开并停在半开意境态）
+    const openP = io(cl((lt - 0.14) / 1.96));
+    // 门缝从 6px 极细一线缓慢推开至半开门峰值（98px），绝非整块淡入“消失”
     const imSlit = loadPlate(cfg.imgSlit);
     const imOpen = loadPlate(cfg.imgOpen);
 
@@ -193,23 +194,61 @@
       drawCover(g, imSlit, dolly, panX, panY);
       hasPlates = true;
     }
-    if (imOpen && imOpen.complete && imOpen.naturalWidth && openMix > 0.002) {
+    if (imOpen && imOpen.complete && imOpen.naturalWidth && openP > 0.002) {
+      // 随门扇开启角度渐次释放左向体积雾光与地面反光
       g.save();
-      g.globalAlpha = masterA * openMix;
+      g.globalAlpha = masterA * cl(Math.pow(openP, 0.85));
       drawCover(g, imOpen, dolly, panX, panY);
       g.restore();
       hasPlates = true;
     }
 
+    // 2.5 真实物理门扇遮罩（黑门由左向右缓慢推开，向右无缝延展至画右边界，彻底杜绝门右溢光与黑块轮廓）
+    if (hasPlates) {
+      const toScreen = (px, py) => [
+        W * 0.5 + (px - W * 0.5) * dolly + panX,
+        H * 0.5 + (py - H * 0.5) * dolly + panY,
+      ];
+      // 底图门洞：x=684..782（宽 98px 半开门），y=808..1216
+      const revealW = lerp(7.0, 98.0, openP);
+      const leafLeftX = 684.0 + revealW;
+      if (openP < 0.995) {
+        const [x0, yTop] = toScreen(leafLeftX, 792);
+        const [, yBot] = toScreen(leafLeftX, 1234);
+
+        g.save();
+        g.globalAlpha = masterA;
+        // 右侧无缝黑墙 + 门扇本体（延展至右侧画面边缘，底部柔和过渡不切地面光带）
+        const wallGr = g.createLinearGradient(0, yBot - 12, 0, yBot + 64);
+        wallGr.addColorStop(0, '#010204');
+        wallGr.addColorStop(0.65, 'rgba(1, 2, 4, 0.92)');
+        wallGr.addColorStop(1, 'rgba(1, 2, 4, 0)');
+        g.fillStyle = '#010204';
+        g.fillRect(x0, 0, W - x0, yBot - 10);
+        g.fillStyle = wallGr;
+        g.fillRect(x0, yBot - 12, W - x0, 76);
+
+        // 门扇左侧被门缝光打亮的极细立面边沿（让观众清晰感知“实木/暗门在缓慢推开”）
+        const rimA = cl(0.16 + 0.44 * Math.sin(openP * Math.PI * 0.9));
+        const rimGr = g.createLinearGradient(x0, 0, x0 + 5 * dolly, 0);
+        rimGr.addColorStop(0, `rgba(195, 224, 245, ${(rimA * 0.85).toFixed(3)})`);
+        rimGr.addColorStop(0.5, `rgba(110, 158, 194, ${(rimA * 0.30).toFixed(3)})`);
+        rimGr.addColorStop(1, 'rgba(1, 2, 4, 0)');
+        g.fillStyle = rimGr;
+        g.fillRect(x0, yTop + 14 * dolly, 5 * dolly, (yBot - yTop) - 28 * dolly);
+        g.restore();
+      }
+    }
+
     // 3. 门芯月光呼吸与斜射微尘
-    const lightPower = cl(0.28 + 0.72 * openMix);
+    const lightPower = cl(0.24 + 0.76 * openP);
     const breath = 0.94 + 0.06 * Math.sin(lt * 2.4);
 
     if (!hasPlates) {
       g.save();
       g.globalCompositeOperation = 'lighter';
       const coreX = 720, coreY = 960;
-      const g1 = g.createRadialGradient(coreX, coreY, 10, coreX - 110, coreY + 40, lerp(220, 580, openMix));
+      const g1 = g.createRadialGradient(coreX, coreY, 10, coreX - 110, coreY + 40, lerp(220, 520, openP));
       g1.addColorStop(0, `rgba(218,236,248,${(0.32 * lightPower).toFixed(3)})`);
       g1.addColorStop(0.38, `rgba(120,170,210,${(0.14 * lightPower).toFixed(3)})`);
       g1.addColorStop(1, 'rgba(0,0,0,0)');
@@ -220,12 +259,12 @@
 
     g.save();
     g.globalCompositeOperation = 'screen';
-    const glowX = lerp(690, 706, openMix) + panX;
-    const glowY = 955 + panY;
-    const bloomR = lerp(180, 480, openMix) * breath;
-    const bloom = g.createRadialGradient(glowX, glowY, 8, glowX - 95, glowY + 50, bloomR);
-    bloom.addColorStop(0, `rgba(220,238,252,${(0.13 * lightPower).toFixed(3)})`);
-    bloom.addColorStop(0.42, `rgba(120,175,215,${(0.065 * lightPower).toFixed(3)})`);
+    const glowX = lerp(688, 718, openP) + panX;
+    const glowY = 1005 + panY;
+    const bloomR = lerp(160, 420, openP) * breath;
+    const bloom = g.createRadialGradient(glowX, glowY, 8, glowX - 90, glowY + 45, bloomR);
+    bloom.addColorStop(0, `rgba(215,235,250,${(0.11 * lightPower).toFixed(3)})`);
+    bloom.addColorStop(0.42, `rgba(120,175,215,${(0.055 * lightPower).toFixed(3)})`);
     bloom.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = bloom;
     g.fillRect(0, 0, W, H);
@@ -235,9 +274,9 @@
       const r1 = rnd(i * 3.71 + 0.8);
       const r2 = rnd(i * 6.93 + 2.4);
       const r3 = rnd(i * 11.47 + 5.1);
-      const life = ((r1 + lt * (0.06 + r2 * 0.08)) % 1 + 1) % 1;
-      const px = lerp(660 - r2 * 410, 620 - r2 * 430, life) + Math.sin(lt * (0.9 + r3) + i) * 10;
-      const py = lerp(1140 - r1 * 320, 1050 - r1 * 340, life) + Math.cos(lt * 0.7 + i * 1.7) * 8;
+      const life = ((r1 + lt * (0.05 + r2 * 0.07)) % 1 + 1) % 1;
+      const px = lerp(672 - r2 * 400, 636 - r2 * 420, life) + Math.sin(lt * (0.9 + r3) + i) * 9;
+      const py = lerp(1155 - r1 * 300, 1075 - r1 * 320, life) + Math.cos(lt * 0.7 + i * 1.7) * 7;
       const twinkle = 0.35 + 0.65 * Math.sin(lt * (1.8 + r3 * 2.2) + i * 2.3);
       const pa = Math.sin(life * Math.PI) * twinkle * lightPower * (0.28 + r3 * 0.42);
       if (pa <= 0.02) continue;
@@ -253,8 +292,8 @@
     }
     g.restore();
 
-    // 4. 框外左上品牌徽标（严守 104px 左对齐，0.50s -> 0.98s 浮现）
-    const ipP = eo(cl((lt - 0.50) / 0.48));
+    // 4. 框外左上品牌徽标（严守 104px 左对齐，0.65s -> 1.15s 浮现）
+    const ipP = eo(cl((lt - 0.65) / 0.50));
     if (ipP > 0.01 && uiOutA > 0.01) {
       const cy = lerp(528, 520, ipP);
       g.save();
@@ -268,16 +307,16 @@
       g.restore();
     }
 
-    // 5. 开门后套上 100% 透明冷蓝发光方框（0.92s -> 1.48s 顺时针勾勒，精准包住右侧光门与左侧微尘）
-    const boxX = 186, boxY = 608, boxW = 626, boxH = 632;
-    const frameP = cl((lt - 0.92) / 0.56);
+    // 5. 半开门展开过程中套上 100% 透明冷蓝发光方框（1.12s -> 1.72s 顺时针勾勒）
+    const boxX = 186, boxY = 608, boxW = 616, boxH = 632;
+    const frameP = cl((lt - 1.12) / 0.60);
     if (frameP > 0.005 && uiOutA > 0.01) {
       g.save();
       g.globalAlpha = masterA * uiOutA;
       drawLuminousPortalBox(g, boxX, boxY, boxW, boxH, frameP);
 
-      // 6. 框内左上左对齐纯白两行短标题（1.12s -> 1.60s 浮现）
-      const titleP = eo(cl((lt - 1.12) / 0.48));
+      // 6. 框内左上左对齐纯白两行短标题（1.30s -> 1.80s 浮现）
+      const titleP = eo(cl((lt - 1.30) / 0.50));
       const padX = 34;
       const padTop = 44;
       if (titleP > 0.01) {
@@ -306,8 +345,8 @@
         g.restore();
       }
 
-      // 7. 框内左下微距签名（1.28s -> 1.70s 浮现）
-      const sigP = eo(cl((lt - 1.28) / 0.42));
+      // 7. 框内左下微距签名（1.44s -> 1.86s 浮现）
+      const sigP = eo(cl((lt - 1.44) / 0.42));
       if (sigP > 0.01) {
         const en = (cfg.en || 'LAOYANG CUBE').toUpperCase();
         const sigText = cfg.ep ? `${en} · ${cfg.ep}` : en;
