@@ -2,6 +2,70 @@
 
 规则：外框结构变动 +1.0；同一版式内的尺寸 / 配置调整、新效果 / 新规则 / 新工具 +0.1；修 bug 不升号，只记一行。有意改了画面（`regress.py --update`）必须在这里写明。
 
+## 知识动画版 anim_v2 · 2026-11-28 · 离线 Three.js WebGL 真 3D PBR + 3D→2D 追踪 HUD
+- 来源（老杨 11-28 审片反馈）：`anim_v1` 手搓方块精度不足、每幕停太久，升级为真 3D 工业解剖 × 4–6 秒精密镜头导演体系。
+- 新增 `core/vendor/three.min.js`（离线 r147 UMD，零外网依赖）；重构 `core/anim_stage.js` 为双层舞台（`#anim-gl` Three.js PBR 金属/玻璃/自发光 + 三点影视布光 + 精密工业构件工厂 `gear / dbCylinder / lockRing / terminal / edgedBox`；`#anim-stage` 2× Retina HUD 实时 `pin3D` 3D 坐标追踪引线）。
+- `core/build.py` & `core/shell_deep.html`：支持 `layout: "anim_v2"` 自动内联 `three.min.js`。
+
+## 知识动画版 anim_v1 · 2026-11-28 · Vibe-Coding 混合 2.5D/3D 动画引擎底座
+- 来源（老杨 11-28）：将 v12.3 定稿为「知识卡片版」，同时在其基础上新增并行的「知识动画版（`layout: "anim_v1"`）」，100% 沿用品牌外框、钛金魔方底图、4.1s 开场片头、0 转场、0 BGM 与火山引擎老杨原声，中段舞台改为每期 Vibe-Coding 定制编写的 2.5D/3D 具象物理与立体动画（85% 纯动画 + 15% 极简标尺标注）。
+- 新增 `core/anim_stage.js`（2× Retina `900×1000` 舞台 + 内置 2.5D 光流/标尺工具 `hud` + 内置零依赖 3D 金属透视渲染器 `g3d`）与 `STANDARD_ANIM_V1.md`。
+- `core/build.py` & `core/shell_deep.html`：接入 `"layout": "anim_v1"`，自动内联注入期目录 `scenes.js` 并由 `window.ANIM_FRAME(t)` 驱动逐帧渲染；不影响任何现有「知识卡片版」与旧期回归基准。
+
+## 深度 v12.3 · 2026-11-28 · 只留开场、去转场、去 BGM、自然原声与 6 套差异化卡片动效
+- 来源（老杨 11-28 审片反馈）：只保留开场动画、去掉所有转场动画、删除背景音乐、修复配音机械感、丰富知识卡片与动画组合。
+- `core/build.py`：`chapterTrans` 默认改为 `False`（只留 4.1s 电影开场片头 `intro_v2.mp4`）；支持 `"bgm": null` 纯净无配乐模式。
+- `core/canvas_v12.js`：关闭甩镜/漏光/运动模糊转场，幕间干脆利落直切，保留安全边距与幕内微呼吸。
+- `core/cards.js`：在 v12 模式下新增 6 套差异化入场动效（`scan / split / snap / wipe / slide / focus`）与 3 套单元步进轨迹，相邻卡片自动轮换不重样（不影响 v2–v10 回归基准）。
+- `mac-render/render_job.py`：`kv_pace()` 对 `voicestudio` / `indextts2` 自动跳过 `pace.py` 的 `atempo` 强行变速，完整保留 G 版真人自然原声。
+
+## 深度 v12.2 · 2026-11-28 · 统一钛金魔方图库（14 张，底图 + 封面共用）
+- 合并 Claude 的 8 张 Flowith 2K 机械魔方原图（`A`–`H`，重出 `1152×2048` 并调色去琥珀偏橙 → 统一黑曜石 × 拉丝钛银 × 香槟金）与 6 张钛金魔方渲染图（`I`–`N`）为统一图库 `core/assets/cube_lib/`（共 14 张 + `manifest.json`），移除拆分目录 `core/assets/cover_cube/` 与 `core/assets/bgs_cube/`。
+- 新增 `core/_cube_lib.py` 共用确定性挑图模块：`cover.py`、`build.py` 与手机端 `produce.py` 共用同一套按期目录名哈希 + 避开前 3 期逻辑，相邻期不重复、同一期重出结果不变；正片自动配 2 张叠化切换并与封面同源。
+- `cover_cube.html` 调色同步香槟金并加强上方暗部标题安全区。
+- 同步更新 `STANDARD_DEEP_V2/V3/V10/V12.md`、`PLAYBOOK.md`、`ENVIRONMENT.md`，将旧规则「每期手找新底图」改为「从统一钛金魔方图库轮换」。
+- `LY_REGRESS=1` 维持占位底图，回归基准零变动。
+
+## 深度 v10.4 · 2026-11-28 · 章节魔方转场 + 真实金属音效
+- 来源（老杨 11-28 同意方案）：卡片动画加电影感转场；卡片里程序合成的「叮、咚、嗖」换成真实金属声。文字和数据仍由代码画，AI 只管质感。
+- `core/assets/trans/`：Flowith 可灵生成的转场镜头（6 段：魔方墙横扫 `wall`、光缝劈开 `seam`、整面翻转 `flip`、能量冲击波 `shock`、方块洪流 `stream`、层面旋转 `twist`），`brand_intro/make_trans.py` 切成 1.4s 素材并登记 `manifest.json`。
+- `build.py`：深度版在章节交界放转场（两次至少隔 25s，最多 5 处，按期目录名轮换镜头），转场原声混进音效轨、附近的自动音效让位；`"chapterTrans": false` 关。
+- `render.py`：`compose()` 一次编码完成转场叠加（淡入淡出各 0.3s，最满一刻对准章节交界）和片头。
+- `core/assets/sfx_metal/`：从镜头原声剪的 thud / stamp / chime / swoosh / riser，深度版 autoSfx 默认用它；lines.json 的 `sfxlib` 同名项优先，`"metalSfx": false` 关。
+- 不改单帧画面，回归基准不变。
+
+## 深度 v10.3 · 2026-11-28 · 机械魔方封面（图库随机）
+- 来源（老杨 11-28）：用 Flowith 重做封面，带机械魔方的科幻感；三版都要，随机换，不固定一版。
+- 新增 `core/cover_cube.html` 和 `core/assets/cover_cube/`（8 张 Flowith · Seedream 5.5 底图 + `manifest.json`）。
+- `cover.py`：深度版默认用机械魔方封面，按期目录名挑图、避开前 3 期；`cover.look: "classic"` 用回老模板，`cover.bg` 指定底图。
+- 标准见 `STANDARD_DEEP_V2.md` §5.5。
+
+## 深度 v10.2 · 2026-11-28 · 电影片头接入正片
+- 来源（老杨 11-27 / 11-28）：不要 logo 和文字，要电影画面感的专属片头——碎片从四面八方飞来拼成旋转的金属魔方世界，好莱坞式立体音效、有节奏，和知识卡片无缝衔接；看过 v2 预览后确认接入正片。
+- `brand_intro/edit_v2.py --asset` 出片头素材 `core/assets/intro/intro_v2.mp4`（Flowith 可灵两段镜头，80 BPM 硬切，镜头同步音效 + 低频重击 + 反向吸气 + 混响尾，无旋律）。
+- `render.py final`：`meta.intro` 为真时把片头接到最前面，3.6s 起 0.5s 溶进正片，正片声音淡入后移 3.6s，叠加后限幅；颗粒在接片时加。
+- `build.py`：深度版每期默认开片头（不论 layout；老杨 11-28：后续每一期都加）（`"intro": false` 关），开着时自动去掉第 1 张卡的程序化魔方和它的拧动音效。
+- 不改单帧画面，回归基准不变（`_demo_v7` 的 9 帧差异在本次改动前就存在）。
+
+## 深度 v10.1 · 2026-11-25 · 永动引擎（全时微动 + 声画呼吸 + 3.5s 节奏体检）
+- 来源（老杨 11-25 看 EP.39 反馈）：部分画面停留超过 3 秒导致观赏性下降，要求画面要素不停动起来，保持连贯性与逻辑性。
+- `shell_deep.html` / `cards.js`：把实时人声能量 `lv` 注入 `--lv` 与 `window._LV`，驱动聚焦卡片边框与当前步实时呼吸发光；每 2.4 秒暖金流光自动扫过主体卡片（`--sh`）；已出场要素带微幅相位悬浮。
+- `cards_vivid.js`：`actors` 新增左右实时能量对撞粒子束与中心碰撞火花；`chip` 新增双层旋转扫描环、4×4 跳动算力单元与核心激光扫描；`squeeze` 新增滚动警示斜纹与受压火星；`domino` 新增底部传导波与扩散涟漪；`social` 新增热议数实时递增。
+- `build.py`：v10 默认开启克制版背景光尘微动（`mist: 0.42`），并新增全片 3.5 秒静止间隔节奏体检提示。
+
+## 深度 v10 · 2026-11-25 · 具象场景与视觉隐喻引擎
+- 来源（老杨 11-25）：希望根据口播文案，让视频内容展示更形象、更有丰富表现手段，告别抽象方框 PPT 感。
+- 新增 `core/cards_vivid.js`（4 大具象舞台，全程序化纯函数）：`ticker`（金融行情剧变终端）、`social`（社媒/官宣/热搜拟真卡）、`metaphor`（6 大物理隐喻舞台：`pipe` 管道阀门 / `squeeze` 液压挤压 / `reservoir` 蓄水池水位 / `gears` 齿轮咬合 / `domino` 多米诺连锁 / `chip` 算力芯片脉冲）、`actors`（棋盘博弈群像卡）。
+- `build.py` / `shell_deep.html` / `morph.js` / `lint_visual.py`：接入 `"layout": "v10"`（完整继承 v9 动感物理、自动音效、律动配乐、逐词字幕、进度条与 WebGL2 3D 魔方片头），新增 v10 专属自动音效与「口播语义 → 具象视觉」识别表。
+- `PLAYBOOK.md`：新期默认配置升级至 `v10` + 3D 魔方开场 + `pulse` 律动配乐。标准见 `STANDARD_DEEP_V10.md`。
+
+## 深度 v9 · 2026-11-24 · 动感与留存引擎 + 电影级 WebGL2 3D 魔方专属开场
+- 来源（老杨 11-24）：针对「动画效果过于单一、流量/留存不高、开场缺少老杨魔方专属质感」进行全面升级；全部通过 `"layout": "v9"`（或独立开关）启用，旧期画面逐像素不变。
+- `cards.js` / `cards_logic.js` / `shell_deep.html`：新增弹性过冲曲线 `backOut`、5 种语义卡片转场（`cut` / `zoom` / `slide` / `wipe` / `rise`）、停留期镜头微呼吸、多步卡片焦点压暗，以及 HTML+SVG 双端语义色（`!红!` / `+绿+` / `~青~`）。
+- `build.py`：新增零配置 `autoSfx` 自动排点与 10 种程序化无版权音效（`thud / stamp / chime / swoosh / riser` + 魔方片头 6 连机械节奏音效）；新增 `bgm.synth: "pulse"` 100 BPM 低频律动配乐；输出 `subs[].wl` 词级时间戳与章节进度条数据。
+- `shell_deep.html` / `_checks.py`：新增逐词卡拉 OK 高亮字幕（`karaoke`）与顶部视频号安全区内极简章节进度条（`progressBar`）。
+- `media.js` / `media.py` / `lint_visual.py`：新增 **2.8 秒 WebGL2 光线步进 PBR 3D 装甲魔方片头**（`bleed: {"brand": "cube"}`，倒角黑曜石金属 + 熔金核心 + 翡翠冷光轮廓 + 撞击色散/冲击波 + 同步机械快拧音效），并预留本机自定义 `.mp4` 片头库槽位（`bleed: {"preset": "..."}` → `~/laoyang-render/intros/`）。标准见 `STANDARD_DEEP_V9.md`。
+
 ## 留存脚本 v1.3 · 2026-11-24 · 吸收短视频爆款法则
 - 来源：老杨转来 Jenny Hoyos（YouTube Shorts）的爆款法则总结，定的口径是「片长不变，只吸收规则」。逐条对照写在 `STANDARD_RETENTION_SCRIPT.md` §3.2。
 - `build.py`：`lines.json` 新字段 `tailSec`（最后一句之后画面停多久，默认仍是 2.6 秒，老期数不变；新期写 0.8）。

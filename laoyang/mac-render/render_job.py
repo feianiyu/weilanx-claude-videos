@@ -118,6 +118,11 @@ def voice_hash(L, k):
 def voice_hashes(job, L, keys):
     """每句的缓存指纹。配音 v3（按气口组合成）的指纹由 gen_vo_volc.py 自己算：组里任何一句改了，整组都要重配。"""
     v = L.get("voice", {})
+    force_eng = CFG.get("FORCE_VOICE_ENGINE", "")
+    if force_eng in ("voicestudio", "local") or v.get("engine") in ("voicestudio", "local"):
+        m = CFG.get("VOICESTUDIO_MODEL") or v.get("model") or "cosyvoice"
+        vn = CFG.get("VOICESTUDIO_VOICE") or v.get("name") or "老杨"
+        return {k: "vs" + hashlib.sha1(json.dumps([L["lines"][k].get("tts", L["lines"][k]["sub"]), m, vn, v.get("speed"), L["lines"][k].get("emo")], ensure_ascii=False).encode()).hexdigest()[:12] for k in keys}
     if int(v.get("v", 0)) >= 3 and v.get("engine") in ("volc", "volcano", "本人"):
         out = subprocess.run([py(), os.path.join(kv_core(), "gen_vo_volc.py"), job.ep, "--hashes"], capture_output=True, text=True, timeout=60)
         hs = json.loads(out.stdout.strip().splitlines()[-1]) if out.returncode == 0 and out.stdout.strip() else {}
@@ -136,7 +141,7 @@ def kv_voice(job: Job):
         job.sh([py(), os.path.join(kv_core(), "fake_vo.py"), job.ep])
         job.warn.append("用的是静音占位配音（voice=fake），只能看画面")
         return "静音占位配音"
-    engine = L.get("voice", {}).get("engine", "edge-tts") if mode == "auto" else mode
+    engine = CFG.get("FORCE_VOICE_ENGINE") or (L.get("voice", {}).get("engine", "edge-tts") if mode == "auto" else mode)
     # 配音缓存：按「读法 + 声音参数」算指纹存在仓库外面。台词没改的句子直接拿缓存（本人声音按字收费，能省就省），
     # mp3、逐字时间戳、时长三样一起恢复——仓库里的时间戳可能是 Claude 的占位版，不能和真配音混用。
     cache = os.path.join(CFG["WORK"], "cache", "voice")
@@ -168,7 +173,14 @@ def kv_voice(job: Job):
         job.warn.append(f"缓存句尾检查没做成：{e}")
     job.facts["配音"] = f"{engine}，新配 {len(todo)} 句，沿用缓存 {len(keys) - len(todo)} 句"
     if todo:
-        if engine in ("volc", "volcano", "本人"):
+        if engine in ("voicestudio", "local"):
+            env = dict(os.environ)
+            if CFG.get("VOICESTUDIO_URL"): env["VOICESTUDIO_URL"] = CFG["VOICESTUDIO_URL"]
+            if CFG.get("VOICESTUDIO_MODEL"): env["VOICESTUDIO_MODEL"] = CFG["VOICESTUDIO_MODEL"]
+            if CFG.get("VOICESTUDIO_VOICE"): env["VOICESTUDIO_VOICE"] = CFG["VOICESTUDIO_VOICE"]
+            if CFG.get("VOICESTUDIO_REF_AUDIO"): env["VOICESTUDIO_REF_AUDIO"] = CFG["VOICESTUDIO_REF_AUDIO"]
+            job.sh([py(), os.path.join(kv_core(), "gen_vo_local.py"), job.ep, *todo], env=env, timeout=3600)
+        elif engine in ("volc", "volcano", "本人"):
             env = dict(os.environ)
             env.update(read_env(CFG["TTS_ENV"]))
             if not env.get("VOLC_API_KEY"):
@@ -380,7 +392,19 @@ def publish_version(job: Job):
 
 
 def kv_pace(job: Job):
-    """语速统一（深度长视频 v1）：比全片中位语速慢太多的句子、比中位慢的开场句，不变调提速到接近中位（单句最多 1.15 倍）。"""
+    """语速统一（深度长视频 v1）：仅对非 IndexTTS/VoiceStudio 引擎生效；IndexTTS 2.5 G 版自带自然语速，不做 atempo 变速防失真。"""
+    lp = os.path.join(job.ep, "lines.json")
+    L = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
+    veng = (L.get("voice") or {}).get("engine", "") if isinstance(L.get("voice"), dict) else ""
+    force_eng = os.environ.get("FORCE_VOICE_ENGINE", "").strip().lower()
+    if force_eng in ("voicestudio", "indextts2") or veng in ("voicestudio", "indextts2"):
+        msg = "已跳过（保留 IndexTTS 2.5 自然原声，不做 atempo 变速）"
+        job.facts["语速"] = msg
+        return msg
+    if L.get("pace") is False:
+        msg = "已跳过（lines.json 显式关闭 pace=false）"
+        job.facts["语速"] = msg
+        return msg
     out = job.sh([py(), os.path.join(kv_core(), "pace.py"), job.ep, "--fresh"], timeout=600)
     line = [x for x in out.strip().splitlines() if x.startswith("语速统一")]
     msg = line[-1].replace("语速统一：", "") if line else "已跑"
@@ -504,6 +528,19 @@ def write_report(job: Job, failed=None):
     return v, text
 
 
+def sync_to_gdrive_ready(job: Job):
+    """脱离 publish-hub：成片就绪后自动通过 rclone 同步 3 件套（MP4 + 封面 + 发布文案）到 Google Drive 03_待发布/。"""
+    sync_py = "/Users/yangfan/laoyang-render/console/sync_ready_to_publish.py"
+    if not job.out or not os.path.exists(sync_py):
+        return "未找到 sync_ready_to_publish.py，跳过"
+    out = job.sh([py(), sync_py, job.out], timeout=360)
+    for ln in out.splitlines():
+        if ln.startswith("SYNC_RESULT_JSON:"):
+            info = json.loads(ln.split("SYNC_RESULT_JSON:", 1)[1])
+            return f"已同步至 03_待发布/{info.get('bundle_name', '')}（{len(info.get('files') or [])} 个文件）"
+    return "已同步至 03_待发布/"
+
+
 def push_report(job: Job):
     """把报告、缩小的联系表、封面、真实配音的时间戳推到 render-report/<名字>，Claude 用 git 就能读到，不用你转述。"""
     if not CFG["PUSH_REPORTS"] or not job.branch:
@@ -565,6 +602,7 @@ def main():
         else:
             raise StepFail(f"暂不支持的管线：{job.job['pipeline']}")
         job.step("放进待审文件夹", lambda: deliver(job))
+        job.step("同步至 Google Drive 03_待发布", lambda: sync_to_gdrive_ready(job), fatal=False)
     except StepFail as e:
         failed = str(e)
         try:

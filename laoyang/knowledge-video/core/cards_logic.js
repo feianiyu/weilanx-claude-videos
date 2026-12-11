@@ -8,23 +8,26 @@
 // 纯函数：每帧由 CARD_RENDER[type](k,t) 按时间算样子；不用真实时间、不用 Math.random。
 // 动画单元：SVG 里的 <g class="lu" data-ls="step" data-fx="fade|pop|grow|draw" data-o="原点" data-hot data-dim data-out data-delay>
 //   （用 data-ls 而不是 data-s，避免被 cards.js 的通用单元逻辑接管）
-// 颜色纪律同 v4：白线是常态；橙 #F5A623 只给重点；红 #E8553A 只给断点 / 冲突 / 阻力。
+// 颜色纪律同 v4：白线是常态；橙 #F59B23 只给重点；红 #E07A47 只给断点 / 冲突 / 阻力。
 // =====================================================================
-const LG={o:'#F5A623',r:'#E8553A',w:'#F4F1EA',l:'rgba(244,241,234,.6)',g:'#8E8A82',bg:'rgba(10,10,10,.72)'};
+const LG={o:'#F59B23',r:'#E07A47',w:'#F2F3F5',l:'rgba(244,241,234,.6)',g:'#8FA8BC',bg:'rgba(30,32,36,.36)'};
 // ---------- 文字工具 ----------
-const _lgLen=s=>[...String(s).replace(/\*/g,'')].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?0.56:1),0);
+const _lgLen=s=>{let x=String(s).replace(/\*/g,'');if(window.DATA&&window.DATA.motion)x=x.replace(/!([^!\s][^!]*)!/g,'$1').replace(/\+([^+\s][^+]*)\+/g,'$1').replace(/~([^~\s][^~]*)~/g,'$1');return [...x].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?0.56:1),0);};
 const _lgFit=(s,size,maxW)=>{const L=Math.max(...String(s).split('|').map(_lgLen),1);return Math.max(22,Math.min(size,Math.floor(maxW/L)));};
-const _lgSpan=s=>esc(s).replace(/\*([^*]+)\*/g,'<tspan class="lgem">$1</tspan>');
-// 多行文字：| 换行；*词* 橙色；自动缩字号到 maxW
-function LT(x,y,s,o={}){if(s==null||s==='')return '';const size=o.fit===false?(o.size||36):_lgFit(s,o.size||36,o.w||800),ls=String(s).split('|'),lh=size*1.22,y0=y-(ls.length-1)*lh/2+size*0.36;
+const _lgSpan=s=>{let r=esc(s).replace(/\*([^*]+)\*/g,'<tspan class="lgem">$1</tspan>');
+ if(window.DATA&&window.DATA.motion){r=r.replace(/!([^!\s][^!]*)!/g,'<tspan class="lgem-r">$1</tspan>').replace(/\+([^+\s][^+]*)\+/g,'<tspan class="lgem-g">$1</tspan>').replace(/~([^~\s][^~]*)~/g,'<tspan class="lgem-c">$1</tspan>');}
+ return r;};
+// 多行文字：| 换行；*词* 橙色；自动缩字号到 maxW，防对象源码渲染
+const _lgTxt=s=>typeof txt==='function'?txt(s):(s==null?'':(typeof s==='object'?String(s.t??s.text??s.label??s.title??s.name??''):String(s)));
+function LT(x,y,s,o={}){const raw=_lgTxt(s);if(!raw)return '';const maxW=o.w||800;const size=o.fit===false?(o.size||36):_lgFit(raw,o.size||36,maxW),ls=raw.split('|'),lh=size*1.22,y0=y-(ls.length-1)*lh/2+size*0.36;
  return `<text class="${o.cls||'lgt'}" x="${x}" y="${y0.toFixed(1)}" font-size="${size}" text-anchor="${o.a||'middle'}"${o.fill?` fill="${o.fill}"`:''}>`+ls.map((l,i)=>`<tspan x="${x}" ${i?`dy="${lh.toFixed(1)}"`:''}>${_lgSpan(l)}</tspan>`).join('')+`</text>`;}
 // 动画单元
 function LU(inner,o={}){const a=[`class="lu${o.cls?' '+o.cls:''}"`,`data-ls="${o.s==null?0:o.s}"`,`data-fx="${o.fx||'fade'}"`];
  ['hot','dim','out','delay'].forEach(k=>{if(o[k]!=null)a.push(`data-${k}="${o[k]}"`);});if(o.o)a.push(`data-o="${o.o}"`);return `<g ${a.join(' ')}>${inner}</g>`;}
 const _lgSvg=(W,H,inner,defs='')=>`<div class="lgx"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>`+
  `<marker id="lgAw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(244,241,234,.8)"/></marker>`+
- `<marker id="lgAo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F5A623"/></marker>`+
- `<marker id="lgAr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E8553A"/></marker>`+
+ `<marker id="lgAo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#F59B23"/></marker>`+
+ `<marker id="lgAr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E07A47"/></marker>`+
  `<filter id="lgGl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>${defs}</defs>${inner}</svg></div>`;
 const _box=(cx,cy,w,h,t,n,o={})=>`<rect class="lgbox${o.k?' k-'+o.k:''}" x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${o.rx==null?12:o.rx}"/>`+
  (n?LT(cx,cy-h*0.13,t,{size:o.size||36,w:w-28,cls:'lgt lgbt'})+LT(cx,cy+h*0.24,n,{size:o.ns||25,w:w-24,cls:'lgn'}):LT(cx,cy,t,{size:o.size||36,w:w-28,cls:'lgt lgbt'}));
@@ -43,7 +46,7 @@ Object.assign(CARD_EXT,{
     arcs+=LU(`<path d="M${mx-20},${my-20} L${mx+20},${my+20} M${mx+20},${my-20} L${mx-20},${my+20}" stroke="${LG.r}" stroke-width="9" stroke-linecap="round"/>`+(d.break.label?LT(mx+(mx>cx?70:-70),my+(my>cy?50:-50),d.break.label,{size:30,w:260,cls:'lgt lgred',a:mx>cx?'start':'end'}):''),{s:d.break.s,fx:'pop'});}});
   const nodes=d.items.map((it,i)=>{const [x,y]=_pol(cx,cy,R,ang(i));return LU(_box(x,y,nw,nh,it.t,it.n,{size:34}),{s:_S(it,i),fx:'pop',hot:it.hot,dim:it.dim});}).join('');
   const orb=d.flow?[0,1,2,3].map(j=>`<circle class="lgorb" r="11" fill="${col}" data-j="${j}"/>`).join(''):'';
-  const ctr=d.center?LU(`<circle cx="${cx}" cy="${cy}" r="118" fill="rgba(245,166,35,.10)" stroke="${col}" stroke-width="3" stroke-dasharray="6 10"/>`+LT(cx,cy,d.center.t,{size:40,w:200,cls:'lgt lgbt'}),{s:_S(d.center,n),fx:'pop'}):'';
+  const ctr=d.center?LU(`<circle cx="${cx}" cy="${cy}" r="118" fill="rgba(245,155,35,.10)" stroke="${col}" stroke-width="3" stroke-dasharray="6 10"/>`+LT(cx,cy,d.center.t,{size:40,w:200,cls:'lgt lgbt'}),{s:_S(d.center,n),fx:'pop'}):'';
   return head(d)+_lgSvg(W,H,`<g class="lgorbs" data-cx="${cx}" data-cy="${cy}" data-r="${R}" data-fs="${d.flow?d.flow.s:''}" data-n="${n}" data-bk="${d.break?d.break.i:''}" data-bs="${d.break?d.break.s:''}">${orb}</g>`+arcs+ctr+nodes);},
 
  // ② 拆解树（金字塔原理）{title,root:{t,n,s},kids:[{t,n,s,hot,dim,kids:[{t,s,hot,dim}]}]}  最多 3 枝 × 3 叶
@@ -80,8 +83,8 @@ Object.assign(CARD_EXT,{
   const defs=C.map((c,i)=>`<clipPath id="lgV${i}"><circle cx="${c[0]}" cy="${c[1]}" r="${r}"/></clipPath>`).join('');
   let g=S.map((s,i)=>{const [x,y]=C[i],lx=three?(i===0?x-90:i===1?x+90:x):(i?x+110:x-110),ly=three?(i===2?y+110:y-90):y;
    return LU(`<circle class="lgvc" cx="${x}" cy="${y}" r="${r}"/>`+LT(lx,ly-(s.n?18:0),s.t,{size:40,w:200,cls:'lgt lgbt'})+(s.n?LT(lx,ly+28,s.n,{size:25,w:200,cls:'lgn'}):''),{s:_S(s,i),fx:'pop'});}).join('');
-  if(d.mid){const inner=three?`<g clip-path="url(#lgV0)"><g clip-path="url(#lgV1)"><circle cx="${C[2][0]}" cy="${C[2][1]}" r="${r}" fill="#F5A623" clip-path="url(#lgV2)"/></g></g>`
-    :`<g clip-path="url(#lgV0)"><circle cx="${C[1][0]}" cy="${C[1][1]}" r="${r}" fill="#F5A623"/></g>`;
+  if(d.mid){const inner=three?`<g clip-path="url(#lgV0)"><g clip-path="url(#lgV1)"><circle cx="${C[2][0]}" cy="${C[2][1]}" r="${r}" fill="#F59B23" clip-path="url(#lgV2)"/></g></g>`
+    :`<g clip-path="url(#lgV0)"><circle cx="${C[1][0]}" cy="${C[1][1]}" r="${r}" fill="#F59B23"/></g>`;
    const mx=three?460:460,my=three?355:310;
    g+=LU(`<g opacity=".92">${inner}</g>`+LT(mx,my,d.mid.t,{size:34,w:three?150:200,cls:'lgt lgdark'}),{s:_S(d.mid,S.length),fx:'pop'});}
   return head(d)+_lgSvg(W,H,g,defs);},
@@ -97,15 +100,16 @@ Object.assign(CARD_EXT,{
   return head(d)+_lgSvg(W,H,g);},
 
  // ⑦ 冰山（表象 vs 本质）{title,above:[{t,s}],below:[{t,s,hot}],wl:"看得见的",bl:"看不见的"}
- iceberg:d=>{const W=920,H=800,wy=230;
+ iceberg:d=>{const W=920,H=800,wy=240;
   let g=`<rect x="0" y="${wy}" width="${W}" height="${H-wy}" fill="rgba(60,110,150,.16)"/>`+
    `<path class="lgwave" d="M0,${wy} ${[...Array(23)].map((_,i)=>`Q${i*40+20},${wy+(i%2?7:-7)} ${i*40+40},${wy}`).join(' ')}" fill="none" stroke="rgba(160,210,240,.7)" stroke-width="3"/>`+
-   LT(24,wy-22,d.wl||'水面上：人人看得见',{size:26,w:420,a:'start',cls:'lgn',fit:false})+LT(24,wy+42,d.bl||'水面下：真正起作用的',{size:26,w:420,a:'start',cls:'lgn',fit:false});
-  g+=`<path d="M380,${wy} L440,70 L500,110 L560,${wy} z" class="lgice"/>`;
-  g+=LU(`<path d="M150,${wy} L790,${wy} L860,520 L700,${H-20} L260,${H-30} L70,500 z" class="lgice lgdeep"/>`,{s:d.deepS??1,fx:'fade'});
-  (d.above||[]).forEach((a,i)=>{g+=LU(LT(650+0,80+i*62,a.t,{size:34,w:260,a:'start',cls:'lgt lgbt'}),{s:_S(a,0),fx:'fade',dim:a.dim});});
-  const B=d.below||[],gap=Math.min(110,(H-wy-120)/Math.max(1,B.length));
-  B.forEach((b,i)=>{g+=LU(LT(460,wy+110+i*gap,b.t,{size:38,w:560,cls:'lgt lgbt'}),{s:_S(b,i+1),fx:'pop',hot:b.hot});});
+   LT(28,wy-26,d.wl||'水面上：人人看得见',{size:26,w:360,a:'start',cls:'lgn',fit:true})+LT(28,wy+44,d.bl||'水面下：真正起作用的',{size:26,w:360,a:'start',cls:'lgn',fit:true});
+  g+=`<path d="M360,${wy} L430,72 L500,114 L560,${wy} z" class="lgice"/>`;
+  g+=LU(`<path d="M150,${wy} L770,${wy} L840,520 L690,${H-24} L230,${H-28} L80,500 z" class="lgice lgdeep"/>`,{s:d.deepS??1,fx:'fade'});
+  const A=d.above||[],agap=Math.min(60,140/Math.max(1,A.length));
+  A.forEach((a,i)=>{const label=_lgTxt(a);g+=LU(LT(585,78+i*agap,label,{size:32,w:305,a:'start',cls:'lgt lgbt'}),{s:_S(a,0),fx:'fade',dim:a&&a.dim});});
+  const B=d.below||[],gap=Math.min(112,(H-wy-140)/Math.max(1,B.length));
+  B.forEach((b,i)=>{const label=_lgTxt(b);g+=LU(LT(460,wy+118+i*gap,label,{size:36,w:520,a:'middle',cls:'lgt lgbt'}),{s:_S(b,i+1),fx:'pop',hot:b&&b.hot});});
   return head(d)+_lgSvg(W,H,g);},
 
  // ⑧ 分流（桑基）{title,unit,from:{t,val},outs:[{t,val,v,s,hot,dim}]}  一个总量往下分成几股，带子宽度按 v
@@ -122,7 +126,7 @@ Object.assign(CARD_EXT,{
 
  // ⑨ 构成环 {title,center:{num,dec,unit,label},parts:[{t,v,val,s,hot}]}  环一段段画出来，下面是图例
  donut:d=>{const W=920,P=d.parts,cx=460,cy=290,r=210,C=2*Math.PI*r,tot=P.reduce((a,b)=>a+b.v,0),H=600+Math.ceil(P.length/2)*70;let acc=0,g=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(244,241,234,.12)" stroke-width="74"/>`;
-  P.forEach((p,i)=>{const f=p.v/tot,col=p.hot?LG.o:['#CFC9BE','#8E8A82','#5E5B55','#B3ADA2','#77736C'][i%5];
+  P.forEach((p,i)=>{const f=p.v/tot,col=p.hot?LG.o:['#CFC9BE','#8FA8BC','#5E5B55','#B3ADA2','#77736C'][i%5];
    g+=LU(`<circle class="dr lgarc" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="74" data-len="${(C*f-4).toFixed(1)}" transform="rotate(${(-90+acc*360).toFixed(2)} ${cx} ${cy})"/>`,{s:_S(p,i+1),fx:'draw',hot:p.hot,dim:p.dim});
    const lx=i%2?490:60,ly=600+Math.floor(i/2)*70;
    g+=LU(`<rect x="${lx}" y="${ly-16}" width="32" height="32" rx="4" fill="${col}"/>`+LT(lx+48,ly,p.t+(p.val?'　'+p.val:''),{size:32,w:360,a:'start',cls:'lgt'+(p.hot?' lgor':'')}),{s:_S(p,i+1),fx:'fade',delay:0.2});acc+=f;});

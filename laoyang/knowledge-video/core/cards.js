@@ -4,8 +4,22 @@
 // 动效只有这几种（STANDARD_DEEP.md §5.3）：淡入上移 / grow 长出 / count 数字滚动 / strike 删除线 /
 // pop 贴纸弹入 / zoom 图表推近。纯函数：每帧由 renderCards(t) 根据时间算样子，不用真实时间和 Math.random。
 // =====================================================================
-const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const hi=s=>esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\|/g,'<br>');   // *词* 橙色强调，| 换行
+const txt=x=>{
+ if(x==null)return '';
+ if(typeof x==='string'||typeof x==='number'||typeof x==='boolean')return String(x);
+ if(Array.isArray(x))return x.map(txt).filter(Boolean).join(' ');
+ if(typeof x==='object'){
+  const main=x.t??x.text??x.label??x.title??x.name??x.k??'';
+  const sub=x.desc??x.n??x.sub??'';
+  if(main&&sub&&String(sub)!==String(main))return `${main}：${sub}`;
+  return main?String(main):(sub?String(sub):'');
+ }
+ return '';
+};
+const esc=s=>txt(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const hi=s=>{let r=esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\|/g,'<br>');
+ if(window.DATA&&window.DATA.motion){r=r.replace(/!([^!\s][^!]*)!/g,'<em class="em-r">$1</em>').replace(/\+([^+\s][^+]*)\+/g,'<em class="em-g">$1</em>').replace(/~([^~\s][^~]*)~/g,'<em class="em-c">$1</em>');}
+ return r;};   // *词* 橙色强调，| 换行；v9 motion 开启时支持 !红! / +绿+ / ~青~ 语义色
 const U=(s,inner,cls='',extra='')=>`<div class="u ${cls}" data-s="${s}" ${extra}>${inner}</div>`;
 const sOf=(x,d)=>x&&x.s!=null?x.s:d;
 const num=(v,dec,unit)=>`<span class="cnt" data-to="${v}" data-dec="${dec==null?(String(v).split('.')[1]||'').length:dec}">${v}</span>${unit?`<span class="unit">${esc(unit)}</span>`:''}`;
@@ -87,8 +101,8 @@ const CARD={
    const X=i=>40+i*(W-80)/Math.max(1,n-1),Y=v=>H-30-(v-mn+pad)/(mx-mn+2*pad)*(H-60);
    const pl=d.pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
    return head(d)+U(sOf(d.line,1),`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><line x1="40" y1="${H-30}" x2="${W-40}" y2="${H-30}" stroke="#4a463f" stroke-width="3"/>`+
-     `<polyline points="${pl}" fill="none" stroke="#F5A623" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`+
-     d.pts.map((p,i)=>(i===0||i===n-1)?`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="12" fill="#F5A623"/>`:'').join('')+
+     `<polyline points="${pl}" fill="none" stroke="#DFB668" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`+
+     d.pts.map((p,i)=>(i===0||i===n-1)?`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="12" fill="#DFB668"/>`:'').join('')+
      `</svg>`,'ln-svg','data-fx="wipe"')+
    `<div class="ln-lab">`+U(0,`<i>${esc(d.pts[0].x)}</i><b>${esc(d.from?d.from.label:d.pts[0].y)}</b>`,'ln-a')+U(sOf(d.end,2),`<i>${esc(d.pts[n-1].x)}</i><b class="o">${esc(d.end&&d.end.label||d.pts[n-1].y)}</b>`,'ln-b')+`</div>`+
    (d.unit?U(0,esc(d.unit),'ch-unit'):'');},
@@ -108,7 +122,7 @@ const CARD={
    d.dots.map((o,i)=>U(sOf(o,i+1),`<i class="${o.on?'on':''}"></i><span>${hi(o.label)}</span>`,'mx-d',`style="left:${(o.x*100).toFixed(1)}%;top:${((1-o.y)*100).toFixed(1)}%"`)).join('')+`</div>`,
  // 决策清单：看完回去重新想的那几件事（桥接段专用）{title,items:[{t,n}],stamp}
  check:d=>head(d)+`<div class="ck-l">`+d.items.map((x,i)=>U(sOf(x,i+1),
-   `<svg class="ck-box" viewBox="0 0 60 60" width="60" height="60"><rect x="4" y="4" width="52" height="52" rx="6" fill="none" stroke="#F5A623" stroke-width="5"/><polyline class="ck-tick" points="14,32 26,44 47,17" fill="none" stroke="#F5A623" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`+
+   `<svg class="ck-box" viewBox="0 0 60 60" width="60" height="60"><rect x="4" y="4" width="52" height="52" rx="6" fill="none" stroke="#DFB668" stroke-width="5"/><polyline class="ck-tick" points="14,32 26,44 47,17" fill="none" stroke="#DFB668" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`+
    `<div class="ck-t"><b>${hi(x.t)}</b>${x.n?`<small>${hi(x.n)}</small>`:''}</div>`,'ck-i','data-fx="tick"')).join('')+`</div>`+
    (d.stamp?U(sOf(d.stamp,d.items.length+1),esc(d.stamp.text||d.stamp),'stamp','data-fx="stamp"'):''),
  // ===== 留人套件（深度 v2.2，2026-11-08，lines.json 写 "retain" 才启用；STANDARD_DEEP_V2 §2.7）=====
@@ -119,6 +133,7 @@ const CARD={
  punch:d=>{const n=Math.max(...String(d.text).replace(/\*/g,'').split('|').map(x=>x.length));return `<div class="pc">`+U(0,'“','pc-q')+U(0,hi(d.text),'pc-t',`data-fx="slam" style="font-size:${Math.min(78,Math.floor(900/n))}px"`)+U(sOf(d.line,1),'<div class="pc-ln" data-fx="grow"></div>','pc-lw')+(d.sub?U(sOf(d.subS,1),hi(d.sub),'pc-s'):'')+`</div>`;},
  // 融合层文字卡（深度 v2.3，需要 lines.json 写 fx）：画在 #fxo 上，见 fx_mist.js
  fxtext:d=>'',
+ anim:d=>'',
  // 纯文字卡 {eyebrow,title,body:[...]}
  text:d=>head(d)+(d.body||[]).map((b,i)=>U(sOf(b,i+1),hi(b.t||b),'tx')).join(''),
 };
@@ -150,27 +165,87 @@ function stageLayout(){if(_STAGED||!window.DATA.stage)return;_STAGED=true;docume
   const lim=k.c.data&&k.c.data.src?1300:1380;   // 有出处行的卡，底边让开出处（y≈1318）
   if(m.bottom>lim){z=Math.max(0.8,Math.min(SAFE_Z,z*(lim-400)/(m.bottom-400)));m=place(z);}   // 内容本来就高的卡：少放大一点，保证不压到出处和署名
   if(['hook','punch'].includes(k.c.type)){const w=el.firstElementChild;if(w){const h=w.getBoundingClientRect().height;w.style.top=(Math.max(0,(910-h)*0.36)/z).toFixed(1)+'px';}}
+  else if(el.querySelector('.ti,.ey,.ch-head')){el.style.top=(400/z).toFixed(1)+'px';}
   else{const off=Math.max(0,(lim-10-m.bottom)*0.5);el.style.top=((400+off)/z).toFixed(1)+'px';}
   el.style.visibility=vis;});}
 function tau(c,s){if(s<=0)return c.t0;const st=c.st||[];return st[s-1]!=null?st[s-1]:c.t0+0.5*s;}
 function fmtNum(v,dec){return dec>0?v.toFixed(dec):Math.round(v).toLocaleString('en-US').replace(/,/g,'');}
+const _bo=x=>{const t=x-1;return 1+2.45*t*t*t+1.45*t*t;};   // backOut 轻微弹性过冲
+const _eo2=x=>x>=1?1:1-Math.pow(2,-10*x);                    // snappy 指数缓出
+const _TR_CUT=new Set(['hook','punch','myth']);
+const _TR_ZOOM=new Set(['bignum','focus','photo','clip','play','duo']);
+const _TR_SLIDE=new Set(['versus','shift','timeline','chain','routes','link','ladder']);
+const _TR_WIPE=new Set(['bars','chart','waterfall','line','sankey','split','tilemap','flowmap','race','pnbar','diverge']);
+const _FOCUS_DIM=new Set(['list','chain','check','routes','focus','timeline','ladder','index','text']);
+const _V12_MODES=['scan','split','snap','wipe','slide','focus'];
+function _trOf(c,idx){
+ if(c.tr)return c.tr;
+ if(window.DATA.infiniteCanvas){
+  if(c.type==='hook'||c.type==='punch')return 'focus';
+  return _V12_MODES[(idx||0)%_V12_MODES.length];
+ }
+ if(_TR_CUT.has(c.type))return 'cut';if(_TR_ZOOM.has(c.type))return 'zoom';if(_TR_SLIDE.has(c.type))return 'slide';if(_TR_WIPE.has(c.type))return 'wipe';return 'rise';
+}
 function renderCards(t){
  if(typeof LY_PRE!=='undefined')LY_PRE(CARDS);stageLayout();if(typeof LY_POST!=='undefined')LY_POST(CARDS);let src='',srcA=0;
- CARDS.forEach(k=>{const c=k.c;
-  if(t<c.t0-0.01||t>c.t1+0.01){k.el.style.visibility='hidden';k.el.style.opacity=0;return;}
-  const pin=c.first?1:eo(cl((t-c.t0)/0.4)),pout=c.last?1:1-cl((t-(c.t1-0.2))/0.2),a=Math.min(pin,pout);
-  k.el.style.visibility=a>0?'visible':'hidden';k.el.style.opacity=a.toFixed(3);k.el.style.transform=`translateY(${(24*(1-pin)).toFixed(1)}px)`;
+ const M2=window.DATA.motion==='v2';
+ if(M2&&!document.body.classList.contains('k2'))document.body.classList.add('k2');
+ CARDS.forEach((k,ci)=>{const c=k.c;
+  if(t<c.t0-0.01||t>c.t1+0.01){k.el.style.visibility='hidden';k.el.style.opacity=0;if(M2){k.el.style.clipPath='';delete k.el.dataset.trin;}return;}
+  let pin,pout,a,trStr='';
+  if(!M2){
+   pin=c.first?1:eo(cl((t-c.t0)/0.4));pout=c.last?1:1-cl((t-(c.t1-0.2))/0.2);a=Math.min(pin,pout);
+   trStr=`translateY(${(24*(1-pin)).toFixed(1)}px)`;
+  }else{
+   const tr=_trOf(c,ci),dur=Math.max(0.5,c.t1-c.t0),age=cl((t-c.t0)/dur);
+   const inDur=tr==='cut'?0.22:(tr==='wipe'||tr==='scan'||tr==='split'?0.44:0.38);
+   const rawIn=c.first?1:cl((t-c.t0)/inDur);
+   pout=c.last?1:1-cl((t-(c.t1-0.16))/0.16);
+   pin=(tr==='cut'||tr==='slide'||tr==='wipe'||tr==='scan'||tr==='split')?_eo2(rawIn):_bo(rawIn);
+   a=Math.min(c.first?1:cl((t-c.t0)/(tr==='cut'||tr==='focus'?0.14:0.24)),pout);
+   if(rawIn<0.98)k.el.dataset.trin='1';else delete k.el.dataset.trin;
+   const drift=(!c.data||(!c.data.focus&&c.type!=='play'&&c.type!=='fxtext'))?(0.988+0.018*age):1;
+   k.el.style.clipPath='';
+   if(tr==='cut'||tr==='focus'){const sc=(1+0.055*(1-pin))*drift;trStr=`perspective(1200px) scale(${sc.toFixed(4)})`;}
+   else if(tr==='zoom'||tr==='snap'){const sc=(0.92+0.08*pin)*drift,rx=(5.2*(1-pin)).toFixed(2);trStr=`perspective(1200px) rotateX(${rx}deg) scale(${sc.toFixed(4)})`;}
+   else if(tr==='slide'){const ry=(-5.0*(1-pin)).toFixed(2);trStr=`perspective(1200px) translateX(${(46*(1-pin)).toFixed(1)}px) rotateY(${ry}deg) scale(${drift.toFixed(4)})`;}
+   else if(tr==='wipe'){k.el.style.clipPath=rawIn<0.999?`inset(0 ${((1-pin)*100).toFixed(2)}% 0 0)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
+   else if(tr==='scan'){k.el.style.clipPath=rawIn<0.999?`inset(0 0 ${((1-pin)*100).toFixed(2)}% 0)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
+   else if(tr==='split'){const h=((1-pin)*50).toFixed(2);k.el.style.clipPath=rawIn<0.999?`inset(0 ${h}% 0 ${h}%)`:'';trStr=`perspective(1200px) scale(${drift.toFixed(4)})`;}
+   else{const rx=(3.5*(1-pin)).toFixed(2);trStr=`perspective(1200px) translateY(${(26*(1-pin)).toFixed(1)}px) rotateX(${rx}deg) scale(${drift.toFixed(4)})`;}
+  }
+  k.el.style.visibility=a>0?'visible':'hidden';k.el.style.opacity=a.toFixed(3);k.el.style.transform=trStr;
   if(c.data&&c.data.src){src=c.data.src;srcA=a;}
-  k.units.forEach(u=>{const T0=tau(c,u.s)+u.delay+(u.s===0&&!c.first?0.08:0);const p=eo(cl((t-T0)/0.35)),pg=eo(cl((t-T0)/0.6));
-   if(u.fx==='wipe'){const q=io(cl((t-T0)/1.2));u.el.style.opacity=t>=T0?1:0;u.el.style.clipPath=`inset(0 ${((1-q)*100).toFixed(2)}% 0 0)`;}
+  let curS=0;
+  if(M2&&_FOCUS_DIM.has(c.type)){k.units.forEach(u=>{if(u.s>0&&t>=tau(c,u.s)+u.delay)curS=Math.max(curS,u.s);});}
+  k.units.forEach((u,ui)=>{const T0=tau(c,u.s)+u.delay+(u.s===0&&!c.first?0.08:0);const pRaw=cl((t-T0)/0.35),p=M2?_bo(pRaw):eo(pRaw),pg=eo(cl((t-T0)/0.6));
+   const dimMul=(M2&&curS>1&&u.s>0&&u.s<curS)?0.58:1;
+   if(M2)u.el.classList.toggle('is-cur',curS>0&&u.s===curS);
+   if(u.fx==='wipe'){const q=io(cl((t-T0)/1.2));u.el.style.opacity=t>=T0?dimMul:0;u.el.style.clipPath=`inset(0 ${((1-q)*100).toFixed(2)}% 0 0)`;}
    else if(u.fx==='mark'){u.el.style.setProperty('--m',eo(cl((t-T0)/0.45)).toFixed(3));}
    else if(u.fx==='tilt'){const q=eo(cl((t-T0)/0.9));u.el.parentElement.style.setProperty('--k',(q*(+u.el.dataset.dir)).toFixed(4));u.el.style.opacity=1;}
-   else if(u.fx==='slam'){const q=cl((t-T0)/0.18);u.el.style.opacity=q.toFixed(3);u.el.style.transform=`scale(${(1+0.28*(1-eo(q))).toFixed(4)})`;}
-   else if(u.fx==='stamp'){const q=cl((t-T0)/0.2);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1+1.3*(1-eo(q))).toFixed(3));}
-   else if(u.fx==='tick'){u.el.style.opacity=eo(cl((t-T0)/0.3)).toFixed(3);u.el.style.setProperty('--tk',eo(cl((t-T0-0.15)/0.35)).toFixed(3));}
-   else if(u.fx==='grow'){u.el.style.opacity=t>=T0?1:0;u.el.style.transform=u.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;}
-   else if(u.fx==='pop'){const q=cl((t-T0)/0.25);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1.45-0.45*eo(q)).toFixed(3));}
-   else{u.el.style.opacity=p.toFixed(3);u.el.style.transform=u.s===0&&!u.cnt?'':`translateY(${(14*(1-p)).toFixed(1)}px)`;}
+   else if(u.fx==='slam'){const q=cl((t-T0)/0.18);const sp=M2?_bo(q):eo(q);u.el.style.opacity=q.toFixed(3);u.el.style.transform=`scale(${(1+0.28*(1-sp)).toFixed(4)})`;}
+   else if(u.fx==='stamp'){const q=cl((t-T0)/0.2);const sp=M2?_bo(q):eo(q);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1+1.3*(1-sp)).toFixed(3));}
+   else if(u.fx==='tick'){u.el.style.opacity=(eo(cl((t-T0)/0.3))*dimMul).toFixed(3);u.el.style.setProperty('--tk',eo(cl((t-T0-0.15)/0.35)).toFixed(3));}
+   else if(u.fx==='grow'){u.el.style.opacity=t>=T0?dimMul:0;u.el.style.transform=u.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;}
+   else if(u.fx==='pop'){const q=cl((t-T0)/0.25);const sp=M2?_bo(q):eo(q);u.el.style.opacity=q.toFixed(3);u.el.style.setProperty('--k',(1.45-0.45*sp).toFixed(3));}
+   else{const opVal=(M2?eo(pRaw):p)*dimMul;u.el.style.opacity=opVal.toFixed(3);
+    const isHdr=u.el.classList.contains('ti')||u.el.classList.contains('ey')||u.el.classList.contains('ch-head');
+    if(isHdr){
+     // 锁定主标题与眉标在顶部安全锚点，严禁随步进或无限画布呼吸上下浮动/倾斜
+     u.el.style.transform='';
+    }else{
+     const fl=(M2&&pRaw>=1&&u.s>0)?(Math.sin(t*2.4+ui*1.3)*2.2):0;
+     const rxu=(M2&&pRaw<1)?(2.5*(1-p)).toFixed(2):'0';
+     if(window.DATA.infiniteCanvas){
+      const um=ci%3;
+      if(um===1)u.el.style.transform=`translateX(${((ui%2?-22:22)*(1-p)).toFixed(1)}px) translateY(${fl.toFixed(1)}px) scale(${(0.97+0.03*p).toFixed(4)})`;
+      else if(um===2)u.el.style.transform=`translateY(${fl.toFixed(1)}px) scale(${(0.90+0.10*p).toFixed(4)})`;
+      else u.el.style.transform=`perspective(900px) translateY(${(18*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`;
+     }else{
+      u.el.style.transform=(u.s===0&&!u.cnt)?'':(M2?`perspective(900px) translateY(${(16*(1-p)+fl).toFixed(1)}px) rotateX(${rxu}deg) scale(${(0.975+0.025*p).toFixed(4)})`:`translateY(${(14*(1-p)).toFixed(1)}px)`);
+     }
+    }}
    if(u.cnt){const to=+u.cnt.dataset.to,dec=+u.cnt.dataset.dec,q=eo(cl((t-T0)/0.6));u.cnt.textContent=fmtNum(to*q,dec);}
    u.grow.forEach(g=>{g.style.transform=g.dataset.dir==='y'?`scaleY(${pg.toFixed(4)})`:`scaleX(${pg.toFixed(4)})`;});});
   if(typeof CARD_RENDER!=='undefined'&&CARD_RENDER[c.type])CARD_RENDER[c.type](k._pa||k,t);
@@ -178,6 +253,7 @@ function renderCards(t){
   if(k.zoom){const T0=tau(c,+k.zoom.dataset.zs),z=+k.zoom.dataset.z,q=io(cl((t-T0)/1.3));k.zoom.style.transform=`scale(${(1+(z-1)*q).toFixed(4)})`;}
  });
  if(typeof MORPH_FRAME!=='undefined')MORPH_FRAME(t,CARDS);   // 深度 v6 粒子接力转场（morph.js）
+ if(typeof V12_FRAME!=='undefined'&&window.DATA&&window.DATA.infiniteCanvas)V12_FRAME(t,CARDS);   // 深度 v12 无边框无限空间运镜
  if(typeof MEDIA_ALL!=='undefined'&&window.DATA.media)MEDIA_ALL(t,CARDS);   // 深度 v8 媒体层（media.js）：图片、视频镜头、试玩卡、整屏动态底图
  const se=document.getElementById('src');if(se.dataset.v!==src){se.dataset.v=src;se.textContent=src;}se.style.opacity=srcA.toFixed(3);
 }
