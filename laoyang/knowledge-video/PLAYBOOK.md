@@ -1,5 +1,11 @@
 # 做一期深度视频的操作手册（给接手的 AI）
 
+> **轨道编号速查（老杨口令 → 底层 `layout`，完整规范见 `TRACKS.md`）**：
+> - **1号 / 咨询轨**（默认主力）→ `anim_v2`（黑底橙字麦肯锡图表，研报/商业/企业经营）
+> - **2号 / 档案轨**（主力）→ `dossier_v1`（深蓝机构调查简报，政策/财政/宏观数据）
+> - **3号 / 拼贴轨**（可用）→ `collage_v1`（浅纸财经报纸剪贴，热点/外贸/消费）
+> - 三轨均默认开启 **3.0s 半开门 IP 过门**；`observatory_v1`、`cine3d_v1` 已雪藏，禁止主动选用。
+
 > 读法：先读本页，再按需读 `STANDARD_DEEP_V3.md`（配音）/ `STANDARD_DEEP_V5.md`（**画面：按内容关系选知识卡或逻辑图**）/ `STANDARD_DEEP_V6.md`（分镜联系表、粒子接力转场、数据图） / `STANDARD_DEEP_V7.md`（版式层 + 标注层：同一张图换摆法、加标注） / `STANDARD_DEEP_V8.md`（媒体层：视频镜头、图片 / 原件、试玩卡 + H5 小游戏） / `STANDARD_DEEP_V9.md`（动感与留存引擎 + WebGL2 3D 魔方专属开场） / `STANDARD_DEEP_V10.md`（**具象场景与视觉隐喻引擎：行情终端、社媒官宣、6 大物理隐喻舞台、博弈群像，2026-11-25 起新期默认**）、`STANDARD_RETENTION_SCRIPT.md`（文案）、`STANDARD_REPORT_DIGEST.md`（转述智库报告时）、`STANDARD_DEEP_LONG.md`（**5 分钟以上的深度长视频：开场直给、分章、语速统一**）。
 > 环境、密钥、机器见 `ENVIRONMENT.md`。出片机细节见 `../mac-render/README.md`。
 > 本页每一条规则都来自真实踩过的坑；「过关标准」都能用命令检查。2026-11-12 整理。
