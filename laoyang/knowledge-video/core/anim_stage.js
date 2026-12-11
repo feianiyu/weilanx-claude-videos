@@ -2368,6 +2368,344 @@
         });
         g.restore();
       },
+
+      // 9. NYT 国际财经编辑部动态数据图（移植自 nexu-io/html-video frame-data-chart-nyt：line / bar / band + 联动计数器 + 错峰引线批注）
+      drawNytChart(cfg, p = 1, localT = 0, opts = {}) {
+        const { x = 14, y = 156, w = 872, h = 576 } = opts;
+        p = cl(p);
+        if (p <= 0.01 || !cfg) return;
+        const mode = String(cfg.mode || 'line').toLowerCase();
+        const series = Array.isArray(cfg.series) && cfg.series.length ? cfg.series.map(Number) : [10, 18, 26, 39, 52];
+        const seriesB = Array.isArray(cfg.series_b) && cfg.series_b.length ? cfg.series_b.map(Number) : null;
+        const bandHi = Array.isArray(cfg.band_high) && cfg.band_high.length === series.length ? cfg.band_high.map(Number) : null;
+        const bandLo = Array.isArray(cfg.band_low) && cfg.band_low.length === series.length ? cfg.band_low.map(Number) : null;
+        const xLabels = Array.isArray(cfg.x_labels) && cfg.x_labels.length ? cfg.x_labels : series.map((_, i) => `T${i + 1}`);
+        const n = series.length;
+        const hiIdx = Number.isFinite(cfg.highlight_idx) ? Math.max(0, Math.min(n - 1, Number(cfg.highlight_idx))) : (n - 1);
+        const anns = Array.isArray(cfg.annotations) ? cfg.annotations : [];
+        const counter = cfg.counter || null;
+
+        const fmtVal = (v, dec = 0, pre = '', suf = '') => {
+          const d = Number.isFinite(dec) ? Math.max(0, dec) : 0;
+          const parts = Number(v).toFixed(d).split('.');
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          return `${pre || ''}${parts.join('.')}${suf || ''}`;
+        };
+
+        const fadeIn = snap(cl(p / 0.16));
+        g.save();
+        g.globalAlpha = fadeIn;
+
+        // 顶部克制 NYT 细标尺线（零厚重黑框）
+        g.strokeStyle = 'rgba(255,255,255,0.24)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(x, y); g.lineTo(x + w, y);
+        g.stroke();
+
+        // 顶部信息带：左侧 kicker + 图例；右侧联动滚动计数器
+        const topY = y + 18;
+        if (cfg.kicker) {
+          this.fitText(String(cfg.kicker).toUpperCase(), x, topY + 12, counter ? w * 0.56 : w, 800, 21, PAL.accentBright, {
+            family: '"SF Mono","Menlo","DIN Alternate",monospace', minFs: 16,
+          });
+        }
+        const legY = topY + (cfg.kicker ? 48 : 18);
+        let legX = x;
+        if (cfg.series_label) {
+          g.fillStyle = PAL.orange;
+          g.fillRect(legX, legY - 3, 24, 5);
+          legX += 32;
+          g.font = '800 23px "NSC", sans-serif';
+          g.fillStyle = PAL.ivory;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillText(cfg.series_label, legX, legY);
+          legX += g.measureText(cfg.series_label).width + 26;
+        }
+        if (seriesB && cfg.series_b_label) {
+          g.strokeStyle = PAL.accentBright;
+          g.lineWidth = 3;
+          g.setLineDash([6, 5]);
+          g.beginPath(); g.moveTo(legX, legY); g.lineTo(legX + 26, legY); g.stroke();
+          g.setLineDash([]);
+          legX += 34;
+          g.font = '700 22px "NSC", sans-serif';
+          g.fillStyle = PAL.slate;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillText(cfg.series_b_label, legX, legY);
+        }
+        if (cfg.unit && !counter) {
+          g.textAlign = 'right'; g.textBaseline = 'middle';
+          g.font = '700 20px "SF Mono","Menlo",monospace';
+          g.fillStyle = PAL.slate;
+          g.fillText(cfg.unit, x + w, legY);
+        }
+
+        // 右上角 NYT 联动大数字计数器（随曲线/柱图绘制进度平滑滚至终值）
+        const drawP = eo(cl((p - 0.04) / 0.68));
+        if (counter) {
+          const cFrom = Number.isFinite(counter.from) ? Number(counter.from) : 0;
+          const cTo = Number.isFinite(counter.to) ? Number(counter.to) : series[hiIdx];
+          const curVal = lerp(cFrom, cTo, drawP);
+          const cStr = fmtVal(curVal, counter.decimals, counter.prefix, counter.suffix);
+          this.fitText(cStr, x + w, topY + 26, w * 0.42, 900, 64, PAL.orange, {
+            align: 'right', family: '"DIN Alternate","SF Mono","NSC",sans-serif', minFs: 36,
+          });
+          const subLbl = counter.label || cfg.unit || '';
+          if (subLbl) {
+            this.fitText(subLbl, x + w, topY + 66, w * 0.44, 700, 20, PAL.slate, {
+              align: 'right', family: '"SF Mono","Menlo","NSC",monospace', minFs: 16,
+            });
+          }
+        }
+
+        // 绘图区坐标
+        const padL = 68, padR = 26, padT = counter ? 108 : 88, padB = 82;
+        const px = x + padL, py = y + padT, pw = w - padL - padR, ph = h - padT - padB;
+
+        const allVals = [...series];
+        if (seriesB) allVals.push(...seriesB);
+        if (bandHi) allVals.push(...bandHi);
+        if (bandLo) allVals.push(...bandLo);
+        const rawMin = Math.min(...allVals);
+        const rawMax = Math.max(...allVals);
+        const rawSpan = Math.max(1e-6, rawMax - rawMin);
+        const vmin = mode === 'bar'
+          ? Math.min(0, rawMin < 0 ? rawMin - rawSpan * 0.12 : 0)
+          : (rawMin >= 0 && rawMin < rawMax * 0.25 ? 0 : rawMin - rawSpan * 0.14);
+        const vmax = rawMax + rawSpan * 0.18;
+        const vspan = Math.max(1e-6, vmax - vmin);
+
+        const xOf = i => (mode === 'bar'
+          ? px + ((i + 0.5) / Math.max(1, n)) * pw
+          : px + (i / Math.max(1, n - 1)) * pw);
+        const yOf = v => py + ph - ((v - vmin) / vspan) * ph;
+
+        // NYT 极细水平标尺线 + 等宽 Y 轴刻度
+        const tickCount = 4;
+        for (let k = 0; k <= tickCount; k++) {
+          const tv = vmin + (vspan * k) / tickCount;
+          const gy = yOf(tv);
+          g.strokeStyle = k === 0 ? 'rgba(255,255,255,0.38)' : 'rgba(255,255,255,0.11)';
+          g.lineWidth = k === 0 ? 1.8 : 1;
+          g.beginPath(); g.moveTo(px, gy); g.lineTo(px + pw, gy); g.stroke();
+          g.textAlign = 'right'; g.textBaseline = 'middle';
+          g.font = '700 19px "SF Mono","Menlo","DIN Alternate",monospace';
+          g.fillStyle = PAL.slate;
+          const tDec = vspan < 8 ? 1 : 0;
+          g.fillText(tv.toFixed(tDec), px - 12, gy);
+        }
+        if (vmin < 0 && vmax > 0) {
+          const yz = yOf(0);
+          g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.6; g.setLineDash([5, 5]);
+          g.beginPath(); g.moveTo(px, yz); g.lineTo(px + pw, yz); g.stroke();
+          g.setLineDash([]);
+        }
+
+        // X 轴等宽刻度
+        const stepX = n > 7 ? Math.ceil(n / 6) : 1;
+        xLabels.forEach((xl, i) => {
+          if (i >= n) return;
+          if (i !== 0 && i !== n - 1 && i !== hiIdx && i % stepX !== 0) return;
+          g.textAlign = 'center'; g.textBaseline = 'top';
+          g.font = i === hiIdx ? '800 22px "SF Mono","Menlo","NSC",monospace' : '700 20px "SF Mono","Menlo","NSC",monospace';
+          g.fillStyle = i === hiIdx ? PAL.ivory : PAL.slate;
+          g.fillText(String(xl), xOf(i), py + ph + 14);
+        });
+
+        // -------- 模式分支渲染 --------
+        if (mode === 'bar') {
+          const slotW = pw / Math.max(1, n);
+          const barW = Math.min(82, slotW * 0.58);
+          const baseY = yOf(Math.max(vmin, 0));
+          series.forEach((v, i) => {
+            const bp = expo(cl((p - 0.05 - i * 0.06) / 0.36));
+            if (bp <= 0.01) return;
+            const cx = xOf(i);
+            const vy = yOf(v);
+            const fullH = Math.abs(baseY - vy);
+            const bh = Math.max(4, fullH * bp);
+            const by = v >= 0 ? baseY - bh : baseY;
+            const isHi = i === hiIdx;
+            g.save();
+            g.fillStyle = isHi ? PAL.orange : 'rgba(200,206,214,0.34)';
+            g.beginPath(); g.roundRect(cx - barW / 2, by, barW, bh, v >= 0 ? [5, 5, 0, 0] : [0, 0, 5, 5]); g.fill();
+            if (isHi) {
+              const glowA = 0.25 + 0.18 * Math.sin(localT * 4.2);
+              g.strokeStyle = rgba(PAL.orange, glowA + 0.45);
+              g.lineWidth = 2.2;
+              g.stroke();
+            }
+            const dec = vspan < 10 ? 1 : 0;
+            const lbl = `${Number(v).toFixed(dec)}${cfg.val_suffix || ''}`;
+            const ty = v >= 0 ? by - 10 : by + bh + 16;
+            this.fitText(lbl, cx, ty, slotW - 4, isHi ? 900 : 700, isHi ? 25 : 21, isHi ? PAL.orange : PAL.ivory, {
+              align: 'center', baseline: v >= 0 ? 'bottom' : 'top', family: '"DIN Alternate","SF Mono",monospace', minFs: 16,
+            });
+            g.restore();
+          });
+        } else {
+          // line 或 band 模式：左到右平滑裁切绘制
+          const clipW = (pw + 24) * drawP;
+          g.save();
+          g.beginPath(); g.rect(px - 10, py - 24, clipW, ph + 44); g.clip();
+
+          // band 置信/区间包络带
+          if (mode === 'band' && bandHi && bandLo) {
+            g.beginPath();
+            for (let i = 0; i < n; i++) {
+              if (i === 0) g.moveTo(xOf(i), yOf(bandHi[i]));
+              else g.lineTo(xOf(i), yOf(bandHi[i]));
+            }
+            for (let i = n - 1; i >= 0; i--) g.lineTo(xOf(i), yOf(bandLo[i]));
+            g.closePath();
+            g.fillStyle = `rgba(${PAL.accentRgb},0.20)`;
+            g.fill();
+            g.strokeStyle = `rgba(${PAL.accentRgb},0.55)`; g.lineWidth = 1.8; g.setLineDash([5, 5]);
+            g.beginPath();
+            bandHi.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+            g.stroke();
+            g.beginPath();
+            bandLo.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+            g.stroke();
+            g.setLineDash([]);
+          } else {
+            // line 模式主线下方极淡编辑部渐变阴影
+            g.beginPath();
+            series.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+            g.lineTo(xOf(n - 1), py + ph);
+            g.lineTo(xOf(0), py + ph);
+            g.closePath();
+            const ag = g.createLinearGradient(0, py, 0, py + ph);
+            ag.addColorStop(0, rgba(PAL.orange, 0.16));
+            ag.addColorStop(1, rgba(PAL.orange, 0));
+            g.fillStyle = ag;
+            g.fill();
+          }
+
+          // 可选对照虚线 series_b
+          if (seriesB) {
+            const nb = Math.min(n, seriesB.length);
+            g.strokeStyle = PAL.accentBright;
+            g.lineWidth = 2.8;
+            g.setLineDash([8, 6]);
+            g.lineJoin = 'round';
+            g.beginPath();
+            for (let i = 0; i < nb; i++) {
+              if (i === 0) g.moveTo(xOf(i), yOf(seriesB[i]));
+              else g.lineTo(xOf(i), yOf(seriesB[i]));
+            }
+            g.stroke();
+            g.setLineDash([]);
+          }
+
+          // 主线（NYT 锐利实线）
+          g.strokeStyle = PAL.orange;
+          g.lineWidth = 4.8;
+          g.lineCap = 'round'; g.lineJoin = 'round';
+          g.beginPath();
+          series.forEach((v, i) => { if (i === 0) g.moveTo(xOf(i), yOf(v)); else g.lineTo(xOf(i), yOf(v)); });
+          g.stroke();
+
+          // 6px 实心圆节点
+          series.forEach((v, i) => {
+            const cx = xOf(i), cy = yOf(v);
+            g.fillStyle = PAL.obsidian;
+            g.beginPath(); g.arc(cx, cy, 6.2, 0, Math.PI * 2); g.fill();
+            g.fillStyle = i === hiIdx ? PAL.orange : PAL.ivory;
+            g.beginPath(); g.arc(cx, cy, i === hiIdx ? 5.5 : 4.2, 0, Math.PI * 2); g.fill();
+          });
+          g.restore();
+
+          // 实时呼吸脉冲环（锚定在 highlight_idx 或当前笔头，确保全程像素活度）
+          const hx = drawP >= 0.96 ? xOf(hiIdx) : px + pw * drawP;
+          const hy = drawP >= 0.96 ? yOf(series[hiIdx]) : (() => {
+            const fIdx = drawP * (n - 1);
+            const i0 = Math.floor(fIdx), i1 = Math.min(n - 1, i0 + 1);
+            return yOf(lerp(series[i0], series[i1], fIdx - i0));
+          })();
+          const pulseR = 10 + 7 * (0.5 + 0.5 * Math.sin(localT * 4.8));
+          const pulseA = 0.55 - 0.35 * (0.5 + 0.5 * Math.sin(localT * 4.8));
+          g.strokeStyle = rgba(PAL.orange, pulseA);
+          g.lineWidth = 2.4;
+          g.beginPath(); g.arc(hx, hy, pulseR, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = PAL.orange;
+          g.beginPath(); g.arc(hx, hy, 5.5, 0, Math.PI * 2); g.fill();
+        }
+
+        // -------- 错峰 NYT 等宽引线批注（含自动防重叠避让） --------
+        const placedBoxes = [];
+        const boxesOverlap = (a, b) => !(a.x2 + 10 < b.x1 || a.x1 - 10 > b.x2 || a.y2 + 8 < b.y1 || a.y1 - 8 > b.y2);
+        anns.slice(0, 3).forEach((an, ai) => {
+          const idx = Math.max(0, Math.min(n - 1, Number(an.idx != null ? an.idx : hiIdx)));
+          const ap = snap(cl((p - 0.32 - ai * 0.16) / 0.24));
+          if (ap <= 0.01) return;
+          const ax = xOf(idx), ay = yOf(series[idx]);
+          const prefDown = ay < py + ph * 0.42;
+          const prefLeft = ax > px + pw * 0.54;
+          const isHot = Boolean(an.hot || idx === hiIdx);
+          const col = isHot ? PAL.orange : PAL.ivory;
+
+          g.save();
+          g.font = '800 20px "SF Mono","Menlo","NSC",monospace';
+          const w1 = an.tag ? g.measureText(String(an.tag)).width : 0;
+          g.font = '700 21px "NSC", sans-serif';
+          const w2 = an.note ? g.measureText(String(an.note)).width : 0;
+          const bw = Math.min(270, Math.max(w1, w2) + 26);
+          const bh = an.note ? 60 : 36;
+
+          const makePos = (down, left, extraY = 0) => {
+            const sy = down
+              ? Math.min(py + ph - bh / 2 - 12, ay + 54 + extraY)
+              : Math.max(py + bh / 2 + 12, ay - 52 - extraY);
+            const bx = Math.max(px + 4, Math.min(px + pw - bw - 4, left ? (ax - 18 - bw) : (ax + 18)));
+            const by = Math.max(py + 6, Math.min(py + ph - bh - 6, sy - bh / 2));
+            return { sy, bx, by, x1: bx, y1: by, x2: bx + bw, y2: by + bh, down, left };
+          };
+          const cands = [
+            makePos(prefDown, prefLeft, 0),
+            makePos(!prefDown, prefLeft, 0),
+            makePos(prefDown, !prefLeft, 0),
+            makePos(!prefDown, !prefLeft, 0),
+            makePos(prefDown, prefLeft, bh + 16),
+            makePos(!prefDown, prefLeft, bh + 16),
+          ];
+          const chosen = cands.find(c => !placedBoxes.some(b => boxesOverlap(c, b))) || cands[0];
+          placedBoxes.push(chosen);
+          const { sy: stemY, bx, by, down: finDown, left: finLeft } = chosen;
+
+          g.globalAlpha = fadeIn * ap;
+          g.strokeStyle = rgba(isHot ? PAL.orange : PAL.ivory, 0.72);
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.moveTo(ax, ay + (finDown ? 7 : -7));
+          g.lineTo(ax, stemY);
+          g.lineTo(finLeft ? (bx + bw) : bx, stemY);
+          g.stroke();
+
+          g.fillStyle = 'rgba(18,17,15,0.90)';
+          g.strokeStyle = isHot ? rgba(PAL.orange, 0.78) : 'rgba(255,255,255,0.24)';
+          g.lineWidth = 1.4;
+          g.beginPath(); g.roundRect(bx, by, bw, bh, 6); g.fill(); g.stroke();
+          if (an.tag) {
+            this.fitText(an.tag, bx + 13, an.note ? by + 19 : by + bh / 2, bw - 24, 800, 20, col, {
+              family: '"SF Mono","Menlo","NSC",monospace', minFs: 15,
+            });
+          }
+          if (an.note) {
+            this.fitText(an.note, bx + 13, by + 44, bw - 24, 700, 20, '#D6D4CE', { minFs: 15 });
+          }
+          g.restore();
+        });
+
+        // 底部 NYT SOURCE 脚注
+        if (cfg.source) {
+          this.fitText(String(cfg.source), x, y + h - 14, w, 700, 19, PAL.slate, {
+            baseline: 'bottom', family: '"SF Mono","Menlo","NSC",monospace', minFs: 15,
+          });
+        }
+        g.restore();
+      },
     };
   }
 

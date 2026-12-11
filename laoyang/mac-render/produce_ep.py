@@ -71,11 +71,12 @@ def build_runtime_env() -> dict[str, str]:
         env.setdefault("NO_PROXY", "127.0.0.1,localhost")
     return env
 
-# Track B Canvas 组件（编译进 scenes.js，含 v5.0 麦肯锡/高盛顶级咨询图谱与 Nano Banana 透视解剖）
+# Track B Canvas 组件（编译进 scenes.js，含 v5.0 麦肯锡/高盛顶级咨询图谱、NYT 动态数据图与 Nano Banana 透视解剖）
 CANVAS_KINDS = {
     "open_number", "open_scissor", "open_meter", "open_myth",
     "hero_slam", "report_quote", "news_photo",
     "waterfall", "quadrant", "scissors", "heatmap", "marimekko", "scenario_fan", "balance_sheet", "diorama_reveal",
+    "nyt_chart",
     "versus", "flow", "bar", "scale", "trend", "photo",
     "icon_stat", "ladder", "timeline", "gauge", "anchor",
 }
@@ -92,6 +93,7 @@ DOSSIER_KINDS = {
     "dossier_cover", "dossier_doc", "dossier_ruler", "dossier_profile",
     "dossier_footage", "dossier_ledger", "dossier_close",
     "dossier_sankey", "dossier_tilemap", "dossier_iceberg", "dossier_actors",
+    "dossier_nyt_chart",
 }
 
 DOSSIER_PRESETS = {
@@ -118,16 +120,32 @@ COLLAGE_PRESETS = {
 VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
 
 
+TRACK_ALIASES = {
+    "1": "anim_v2", "1号": "anim_v2", "1号轨": "anim_v2", "一号": "anim_v2", "一号轨": "anim_v2",
+    "咨询": "anim_v2", "咨询轨": "anim_v2", "editorial": "anim_v2", "anim": "anim_v2", "anim_v2": "anim_v2",
+    "2": "dossier_v1", "2号": "dossier_v1", "2号轨": "dossier_v1", "二号": "dossier_v1", "二号轨": "dossier_v1",
+    "档案": "dossier_v1", "档案轨": "dossier_v1", "dossier": "dossier_v1", "dossier_v1": "dossier_v1",
+    "3": "collage_v1", "3号": "collage_v1", "3号轨": "collage_v1", "三号": "collage_v1", "三号轨": "collage_v1",
+    "拼贴": "collage_v1", "拼贴轨": "collage_v1", "collage": "collage_v1", "collage_v1": "collage_v1",
+    "observatory": "observatory_v1", "observatory_v1": "observatory_v1", "黑金轨": "observatory_v1",
+}
+
+
+def resolve_track_layout(brief: dict) -> str:
+    raw = str(brief.get("track") or brief.get("layout") or "anim_v2").strip().lower()
+    return TRACK_ALIASES.get(raw, raw)
+
+
 def is_dossier_brief(brief: dict) -> bool:
-    return brief.get("track") == "dossier" or brief.get("layout") == "dossier_v1"
+    return resolve_track_layout(brief) == "dossier_v1"
 
 
 def is_observatory_brief(brief: dict) -> bool:
-    return brief.get("track") == "observatory" or brief.get("layout") == "observatory_v1"
+    return resolve_track_layout(brief) == "observatory_v1"
 
 
 def is_collage_brief(brief: dict) -> bool:
-    return brief.get("track") == "collage" or brief.get("layout") == "collage_v1"
+    return resolve_track_layout(brief) == "collage_v1"
 
 # 6 套国际顶级咨询视觉原型（v5.0：每期强制轮换，禁止与上一期复用同一原型与开场钩子）
 TRACK_PRESETS = {
@@ -450,6 +468,32 @@ def compile_scene_fn(idx: int, sh: dict, resolved_photo: str = "") -> str:
             f"  }}\n"
         )
 
+    if kind == "nyt_chart":
+        nyt_cfg = {
+            "mode": sh.get("mode", "line"),
+            "kicker": sh.get("kicker", ""),
+            "counter": sh.get("counter"),
+            "x_labels": sh.get("x_labels", []),
+            "series": sh.get("series", []),
+            "series_label": sh.get("series_label", ""),
+            "series_b": sh.get("series_b"),
+            "series_b_label": sh.get("series_b_label", ""),
+            "band_high": sh.get("band_high"),
+            "band_low": sh.get("band_low"),
+            "highlight_idx": sh.get("highlight_idx"),
+            "annotations": sh.get("annotations", []),
+            "unit": sh.get("unit", ""),
+            "val_suffix": sh.get("val_suffix", ""),
+            "source": sh.get("source", ""),
+        }
+        return (
+            f"  function {sid}(ctx) {{\n"
+            f"    const {{ g, pal, viz, localT }} = ctx;\n"
+            f"    viz.drawEditorialHeader({js_str(title)}, {js_str(sub)}, span(ctx, 0.0, 0.12));\n"
+            f"    viz.drawNytChart({js_str(nyt_cfg)}, span(ctx, 0.04, 0.90), localT);\n"
+            f"{foot_call}  }}\n"
+        )
+
     if kind == "photo":
         return (
             f"  function {sid}(ctx) {{\n"
@@ -624,7 +668,11 @@ def compile_dossier_episode(brief: dict) -> Path:
         }
         anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
         card_data = dict(sh.get("data") or {})
-        for k in ("title", "kicker", "meta", "source", "note", "timestamp", "question", "credit", "variant", "verdict"):
+        for k in (
+            "title", "subtitle", "kicker", "meta", "source", "note", "timestamp", "question", "credit", "variant", "verdict",
+            "mode", "counter", "x_labels", "series", "series_label", "series_b", "series_b_label",
+            "band_high", "band_low", "highlight_idx", "annotations", "unit", "val_suffix", "takeaway",
+        ):
             if k in sh and k not in card_data:
                 card_data[k] = sh[k]
 
@@ -665,6 +713,7 @@ def compile_dossier_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "dossier_v1",
         "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", True),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.22, "secGap": 0.35, "tailSec": 1.0,
@@ -757,6 +806,7 @@ def compile_observatory_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "observatory_v1",
         "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", True),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.18, "secGap": 0.30, "tailSec": 1.0,
@@ -862,6 +912,7 @@ def compile_collage_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "collage_v1",
         "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", True),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.20, "secGap": 0.32, "tailSec": 1.0,
@@ -993,6 +1044,7 @@ def compile_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "anim_v2",
         "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", True),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": None, "cubeBg": use_cube_bg, "bgs": bgs_cfg,
         "gapSec": 0.22, "secGap": 0.35, "tailSec": 0.8,

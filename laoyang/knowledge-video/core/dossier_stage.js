@@ -1879,6 +1879,279 @@
     }
   }
 
+  // ---------- 12. dossier_nyt_chart：NYT 编辑部动态数据图（line / bar / band + 联动计数器 + 错峰引线批注） ----------
+  function mountNytChart(root, card, P) {
+    const d = card.data || {};
+    const mode = String(d.mode || 'line').toLowerCase();
+    const series = Array.isArray(d.series) && d.series.length ? d.series.map(Number) : [4.2, 5.1, 6.8, 8.9, 10.7, 12.6];
+    const seriesB = Array.isArray(d.series_b) && d.series_b.length ? d.series_b.map(Number) : null;
+    const bandHi = Array.isArray(d.band_high) && d.band_high.length === series.length ? d.band_high.map(Number) : null;
+    const bandLo = Array.isArray(d.band_low) && d.band_low.length === series.length ? d.band_low.map(Number) : null;
+    const xLabels = Array.isArray(d.x_labels) && d.x_labels.length ? d.x_labels : series.map((_, i) => `T${i + 1}`);
+    const n = series.length;
+    const hiIdx = Number.isFinite(d.highlight_idx) ? clamp(Number(d.highlight_idx), 0, n - 1) : (n - 1);
+    const anns = Array.isArray(d.annotations) ? d.annotations.slice(0, 3) : [];
+    const counter = d.counter || null;
+
+    const allVals = series.slice();
+    if (seriesB) allVals.push(...seriesB);
+    if (bandHi) allVals.push(...bandHi);
+    if (bandLo) allVals.push(...bandLo);
+    const rawMin = Math.min(...allVals);
+    const rawMax = Math.max(...allVals);
+    const rawSpan = Math.max(1e-6, rawMax - rawMin);
+    const vmin = mode === 'bar'
+      ? Math.min(0, rawMin < 0 ? rawMin - rawSpan * 0.12 : 0)
+      : (rawMin >= 0 && rawMin < rawMax * 0.25 ? 0 : rawMin - rawSpan * 0.14);
+    const vmax = rawMax + rawSpan * 0.18;
+    const vspan = Math.max(1e-6, vmax - vmin);
+
+    const X0 = 86, X1 = 892, Y0 = 42, Y1 = 532;
+    const xOf = i => (mode === 'bar'
+      ? X0 + ((i + 0.5) / Math.max(1, n)) * (X1 - X0)
+      : X0 + (i / Math.max(1, n - 1)) * (X1 - X0));
+    const yOf = v => Y0 + (1 - (v - vmin) / vspan) * (Y1 - Y0);
+
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map(f => vmin + f * vspan);
+    const tDec = vspan < 8 ? 1 : 0;
+    const stepX = n > 7 ? Math.ceil(n / 6) : 1;
+
+    const ptsPrimary = series.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+    const areaPrimary = `${ptsPrimary} ${xOf(n - 1).toFixed(1)},${Y1} ${xOf(0).toFixed(1)},${Y1}`;
+    const ptsSecondary = seriesB
+      ? seriesB.slice(0, n).map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
+      : '';
+    const bandPoly = (mode === 'band' && bandHi && bandLo)
+      ? bandHi.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
+        + ' ' + bandLo.slice().reverse().map((v, ri) => `${xOf(n - 1 - ri).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')
+      : '';
+    const bandHiLine = (mode === 'band' && bandHi) ? bandHi.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ') : '';
+    const bandLoLine = (mode === 'band' && bandLo) ? bandLo.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ') : '';
+
+    const gridStroke = P.light ? 'rgba(26,24,21,0.12)' : rgba(P.inkRgb, 0.12);
+    const axisStroke = P.light ? 'rgba(26,24,21,0.48)' : rgba(P.inkRgb, 0.38);
+    const barMuted = P.light ? 'rgba(26,24,21,0.22)' : rgba(P.inkRgb, 0.22);
+    const annBg = P.light ? 'rgba(250,247,240,0.96)' : rgba(P.bgRgb, 0.92);
+    const cardStyle = P.light
+      ? `background:${P.cardBg};border-top:3px solid ${P.ink};border-bottom:1.5px solid ${P.panelBorder};border-left:none;border-right:none;border-radius:0;`
+      : `background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-top:3px solid ${P.accent};border-radius:14px;box-shadow:${P.shadow};`;
+
+    const slotW = (X1 - X0) / Math.max(1, n);
+    const barW = Math.min(82, slotW * 0.56);
+    const baseY = yOf(Math.max(vmin, 0));
+
+    const barsSvg = mode === 'bar' ? series.map((v, i) => {
+      const cx = xOf(i);
+      const vy = yOf(v);
+      const bh = Math.max(4, Math.abs(baseY - vy));
+      const by = v >= 0 ? baseY - bh : baseY;
+      const isHi = i === hiIdx;
+      const lbl = `${Number(v).toFixed(tDec)}${d.val_suffix || ''}`;
+      return `
+        <g class="ds-nyt-bar" data-i="${i}" style="transform-origin:${cx.toFixed(1)}px ${baseY.toFixed(1)}px;transform:scaleY(0);">
+          <rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${isHi ? P.accent : barMuted}"/>
+          <text x="${cx.toFixed(1)}" y="${(v >= 0 ? by - 12 : by + bh + 24).toFixed(1)}" text-anchor="middle" fill="${isHi ? P.accent : P.ink}" font-family="SF Mono,Menlo,monospace" font-size="${isHi ? 25 : 21}" font-weight="${isHi ? 900 : 700}">${esc(lbl)}</text>
+        </g>
+      `;
+    }).join('') : '';
+
+    const placedAnns = [];
+    const annsOverlap = (a, b) => !(a.x2 + 12 < b.x1 || a.x1 - 12 > b.x2 || a.y2 + 10 < b.y1 || a.y1 - 10 > b.y2);
+    const annsSvg = anns.map((an, ai) => {
+      const idx = clamp(Number(an.idx != null ? an.idx : hiIdx), 0, n - 1);
+      const ax = xOf(idx), ay = yOf(series[idx]);
+      const prefDown = ay < Y0 + (Y1 - Y0) * 0.40;
+      const prefLeft = ax > X0 + (X1 - X0) * 0.54;
+      const isHot = Boolean(an.hot || idx === hiIdx);
+      const col = isHot ? P.accent : P.ink;
+      const tagStr = String(an.tag || '');
+      const noteStr = String(an.note || '');
+      const bw = Math.min(280, Math.max(tagStr.length * 14, noteStr.length * 22, 140) + 32);
+      const bh = noteStr ? 66 : 40;
+      const makePos = (down, left, extraY = 0) => {
+        const sy = down
+          ? Math.min(Y1 - bh / 2 - 12, ay + 62 + extraY)
+          : Math.max(Y0 + bh / 2 + 12, ay - 62 - extraY);
+        const bx = clamp(left ? (ax - 18 - bw) : (ax + 18), X0 + 4, X1 - bw - 4);
+        const by = clamp(sy - bh / 2, Y0 + 6, Y1 - bh - 6);
+        return { sy, bx, by, x1: bx, y1: by, x2: bx + bw, y2: by + bh, down, left };
+      };
+      const cands = [
+        makePos(prefDown, prefLeft, 0),
+        makePos(!prefDown, prefLeft, 0),
+        makePos(prefDown, !prefLeft, 0),
+        makePos(!prefDown, !prefLeft, 0),
+        makePos(prefDown, prefLeft, bh + 18),
+        makePos(!prefDown, prefLeft, bh + 18),
+      ];
+      const chosen = cands.find(c => !placedAnns.some(b => annsOverlap(c, b))) || cands[0];
+      placedAnns.push(chosen);
+      const { sy: stemY, bx, by, down: goDown, left: goLeft } = chosen;
+      return `
+        <g class="ds-nyt-ann" data-i="${ai}" opacity="0">
+          <path d="M${ax.toFixed(1)} ${(ay + (goDown ? 8 : -8)).toFixed(1)} V${stemY.toFixed(1)} H${(goLeft ? (bx + bw) : bx).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.8" opacity="0.82"/>
+          <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="${annBg}" stroke="${isHot ? P.accent : P.panelBorder}" stroke-width="1.6"/>
+          ${tagStr ? `<text x="${(bx + 14).toFixed(1)}" y="${(noteStr ? by + 25 : by + 27).toFixed(1)}" fill="${col}" font-family="SF Mono,Menlo,monospace" font-size="20" font-weight="800">${esc(tagStr)}</text>` : ''}
+          ${noteStr ? `<text x="${(bx + 14).toFixed(1)}" y="${(by + 53).toFixed(1)}" fill="${P.ink2}" font-family="NSC,sans-serif" font-size="21" font-weight="700">${esc(noteStr)}</text>` : ''}
+        </g>
+      `;
+    }).join('');
+
+    const clipId = `dsNytClip_${String(card.id || '0').replace(/[^a-zA-Z0-9_]/g, '')}`;
+    const gradId = `dsNytGrad_${String(card.id || '0').replace(/[^a-zA-Z0-9_]/g, '')}`;
+    const cInit = counter ? formatNum(counter.from != null ? counter.from : 0, counter.decimals, counter.prefix, counter.suffix, counter.group) : '';
+
+    root.innerHTML = `
+      <div class="ds-nyt-wrap" style="position:absolute;inset:0;">
+        <div class="ds-nyt-cam" style="position:absolute;inset:0;transform-origin:50% 46%;">
+          <div style="position:absolute;left:64px;right:64px;top:154px;">
+            <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};"><i></i>${esc(d.kicker || 'NYT EDITORIAL DATA · LIVE CHART')}</div>
+            <div class="ds-h2" style="font-size:48px;">${esc(d.title || '核心数据趋势')}</div>
+            ${d.subtitle ? `<div style="margin-top:10px;font-size:27px;font-weight:700;color:${P.ink2};line-height:1.3;">${esc(d.subtitle)}</div>` : ''}
+          </div>
+
+          <div style="position:absolute;left:64px;right:64px;top:${d.subtitle ? 344 : 316}px;height:${d.takeaway ? 820 : 890}px;padding:26px 24px 20px;${cardStyle}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:1px solid ${P.panelBorder};">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;font-size:23px;font-weight:800;">
+                  ${d.series_label ? `<span style="color:${P.ink};display:inline-flex;align-items:center;gap:10px;"><i style="width:24px;height:5px;background:${P.accent};display:inline-block;"></i>${esc(d.series_label)}</span>` : ''}
+                  ${seriesB && d.series_b_label ? `<span style="color:${P.muted};display:inline-flex;align-items:center;gap:10px;"><i style="width:24px;height:0;border-top:3px dashed ${P.accent2};display:inline-block;"></i>${esc(d.series_b_label)}</span>` : ''}
+                </div>
+                ${d.unit ? `<div style="font-family:var(--mono);font-size:19px;font-weight:700;color:${P.muted};">${esc(d.unit)}</div>` : ''}
+              </div>
+              ${counter ? `
+                <div style="text-align:right;flex:none;">
+                  <div class="ds-nyt-cnt" style="font-family:var(--sans);font-size:66px;font-weight:900;line-height:0.98;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;color:${P.accent};">${esc(cInit)}</div>
+                  ${counter.label ? `<div style="margin-top:6px;font-family:var(--mono);font-size:19px;font-weight:700;color:${P.muted};">${esc(counter.label)}</div>` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <div style="width:100%;height:calc(100% - 108px);margin-top:12px;">
+              <svg viewBox="0 0 920 600" style="width:100%;height:100%;overflow:visible;">
+                <defs>
+                  <clipPath id="${clipId}">
+                    <rect class="ds-nyt-clip" x="${X0 - 10}" y="${Y0 - 24}" width="0" height="${Y1 - Y0 + 48}"/>
+                  </clipPath>
+                  <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${rgba(P.accentRgb, P.light ? 0.18 : 0.22)}"/>
+                    <stop offset="100%" stop-color="${rgba(P.accentRgb, 0)}"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- NYT 水平细线与 Y 轴刻度 -->
+                <g>
+                  ${yTicks.map((tv, ki) => `
+                    <line x1="${X0}" x2="${X1}" y1="${yOf(tv).toFixed(1)}" y2="${yOf(tv).toFixed(1)}" stroke="${ki === 0 ? axisStroke : gridStroke}" stroke-width="${ki === 0 ? 2 : 1.2}"/>
+                    <text x="${X0 - 14}" y="${(yOf(tv) + 6).toFixed(1)}" text-anchor="end" fill="${P.muted}" font-family="SF Mono,Menlo,monospace" font-size="20" font-weight="700">${tv.toFixed(tDec)}</text>
+                  `).join('')}
+                  ${vmin < 0 && vmax > 0 ? `<line x1="${X0}" x2="${X1}" y1="${yOf(0).toFixed(1)}" y2="${yOf(0).toFixed(1)}" stroke="${axisStroke}" stroke-width="1.8" stroke-dasharray="5 5"/>` : ''}
+                  ${xLabels.map((xl, i) => {
+                    if (i >= n) return '';
+                    if (i !== 0 && i !== n - 1 && i !== hiIdx && i % stepX !== 0) return '';
+                    return `<text x="${xOf(i).toFixed(1)}" y="${Y1 + 38}" text-anchor="middle" fill="${i === hiIdx ? P.ink : P.muted}" font-family="SF Mono,Menlo,monospace" font-size="${i === hiIdx ? 22 : 20}" font-weight="${i === hiIdx ? 800 : 700}">${esc(xl)}</text>`;
+                  }).join('')}
+                </g>
+
+                ${mode === 'bar' ? barsSvg : `
+                  <g clip-path="url(#${clipId})">
+                    ${mode === 'band' && bandPoly ? `
+                      <polygon points="${bandPoly}" fill="${rgba(P.accent2Rgb, P.light ? 0.16 : 0.20)}"/>
+                      <polyline points="${bandHiLine}" fill="none" stroke="${P.accent2}" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.65"/>
+                      <polyline points="${bandLoLine}" fill="none" stroke="${P.accent2}" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.65"/>
+                    ` : `
+                      <polygon points="${areaPrimary}" fill="url(#${gradId})"/>
+                    `}
+                    ${ptsSecondary ? `<polyline points="${ptsSecondary}" fill="none" stroke="${P.accent2}" stroke-width="3.2" stroke-dasharray="8 6" stroke-linejoin="round"/>` : ''}
+                    <polyline points="${ptsPrimary}" fill="none" stroke="${P.accent}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    ${series.map((v, i) => `
+                      <circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="${i === hiIdx ? 7.5 : 5.5}" fill="${i === hiIdx ? P.accent : P.ink}" stroke="${P.light ? '#FAF7F0' : P.bg}" stroke-width="2.5"/>
+                    `).join('')}
+                  </g>
+                  <circle class="ds-nyt-pulse" cx="${xOf(hiIdx).toFixed(1)}" cy="${yOf(series[hiIdx]).toFixed(1)}" r="12" fill="none" stroke="${P.accent}" stroke-width="2.8" opacity="0"/>
+                `}
+
+                ${annsSvg}
+              </svg>
+            </div>
+          </div>
+
+          ${d.takeaway ? `
+            <div class="ds-nyt-take" style="position:absolute;left:64px;right:64px;top:1192px;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:30px;font-weight:900;color:${P.ink};line-height:1.34;opacity:0;">
+              ${esc(d.takeaway)}
+            </div>
+          ` : ''}
+
+          <div class="ds-src" style="position:absolute;left:64px;right:64px;top:1346px;">
+            ${esc(d.source || 'SOURCE: INSTITUTIONAL ARCHIVE · NYT EDITORIAL FORMAT')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    return {
+      mode,
+      cam: root.querySelector('.ds-nyt-cam'),
+      clip: root.querySelector('.ds-nyt-clip'),
+      clipMaxW: (X1 - X0) + 28,
+      bars: [...root.querySelectorAll('.ds-nyt-bar')],
+      pulse: root.querySelector('.ds-nyt-pulse'),
+      anns: [...root.querySelectorAll('.ds-nyt-ann')],
+      cntEl: root.querySelector('.ds-nyt-cnt'),
+      takeEl: root.querySelector('.ds-nyt-take'),
+      counter,
+      hiVal: series[hiIdx],
+    };
+  }
+
+  function updateNytChart(st, card, lt, dur) {
+    const p = clamp(lt / Math.max(1, dur));
+    if (st.cam) st.cam.style.transform = `scale(${(1 + 0.032 * p).toFixed(5)})`;
+
+    const drawDur = Math.min(Math.max(1.2, dur * 0.52), 2.8);
+    const drawP = seg(lt, 0.08, drawDur, inOutCubic);
+
+    if (st.cntEl && st.counter) {
+      const c = st.counter;
+      const cFrom = Number.isFinite(c.from) ? Number(c.from) : 0;
+      const cTo = Number.isFinite(c.to) ? Number(c.to) : st.hiVal;
+      const cur = lerp(cFrom, cTo, drawP);
+      st.cntEl.textContent = formatNum(cur, c.decimals, c.prefix, c.suffix, c.group);
+    }
+
+    if (st.mode === 'bar') {
+      st.bars.forEach((b, i) => {
+        const bp = seg(lt, 0.08 + i * 0.09, 0.48, outCubic);
+        b.style.transform = `scaleY(${bp.toFixed(4)})`;
+      });
+    } else {
+      if (st.clip) st.clip.setAttribute('width', (st.clipMaxW * drawP).toFixed(1));
+      if (st.pulse) {
+        if (drawP >= 0.85) {
+          const rp = ((lt * 0.9) % 1);
+          st.pulse.setAttribute('r', (10 + rp * 24).toFixed(1));
+          st.pulse.setAttribute('opacity', ((1 - rp) * 0.88).toFixed(3));
+        } else {
+          st.pulse.setAttribute('opacity', '0');
+        }
+      }
+    }
+
+    st.anns.forEach((an, i) => {
+      const ca = cueLocal(card, i, 0.34 + i * 0.22);
+      const ap = seg(lt, ca, 0.40);
+      an.setAttribute('opacity', ap.toFixed(3));
+      an.setAttribute('transform', `translate(0,${((1 - ap) * 12).toFixed(1)})`);
+    });
+
+    if (st.takeEl) {
+      const ct = cueLocal(card, st.anns.length, 0.68);
+      const tp = seg(lt, ct, 0.42);
+      st.takeEl.style.opacity = tp.toFixed(3);
+      st.takeEl.style.transform = `translateY(${((1 - tp) * 14).toFixed(1)}px)`;
+    }
+  }
+
   // ---------- 路由表与主入口 ----------
   const MOUNTERS = {
     dossier_cover: [mountCover, updateCover],
@@ -1892,6 +2165,7 @@
     dossier_tilemap: [mountTilemap, updateTilemap],
     dossier_iceberg: [mountIceberg, updateIceberg],
     dossier_actors: [mountActors, updateActors],
+    dossier_nyt_chart: [mountNytChart, updateNytChart],
   };
 
   let mountedKey = null;

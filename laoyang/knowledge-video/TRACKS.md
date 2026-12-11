@@ -20,7 +20,11 @@
 2. **统一 3.0 秒半开门 IP 过门（v3.1）**：
    - `build.py` 已对上述 3 条轨道默认开启 `"ipStinger": true`（在 `v01` 钩子后自动插入 3.0s 半开门暖金光束过门 + `ip_stinger_audio.py` 空灵声景）。如需某期关闭，在 `brief.json` 写 `"ip_stinger": false`（或在 `lines.json` 写 `"ipStinger": false`）。
 3. **本机编译器**：
-   - `~/.agents/skills/laoyang-video-factory/scripts/produce_ep.py` 已原生支持 `"track"` 填写 `"1号"` / `"2号"` / `"3号"` / `"咨询轨"` / `"档案轨"` / `"拼贴轨"`。
+   - `~/.agents/skills/laoyang-video-factory/scripts/produce_ep.py`（镜像：`laoyang/mac-render/produce_ep.py`）已原生支持 `"track"` 填写 `"1号"` / `"2号"` / `"3号"` / `"咨询轨"` / `"档案轨"` / `"拼贴轨"`。
+4. **NYT 动态数据图融合组件（黑金风格内置，不改整体视觉）**：
+   - 借鉴 `nexu-io/html-video`（`frame-data-chart-nyt`）交互动画能力，已原生融合进 **1号 / 咨询轨**（`kind: "nyt_chart"`，`anim_stage.js` 的 `viz.drawNytChart`）与 **2号 / 档案轨**（`kind: "dossier_nyt_chart"`，`dossier_stage.js` 的 `mountNytChart`）。
+   - 支持三种图表模式：`chart_type: "line"`（单/双折线渐进绘制 + 大号滚动计数器）、`"bar"`（错峰柱状图 + 数值标签 + 拐点标注）、`"band"`（多序列/区间带填充）；均内置相邻标注自动防碰撞排布与 `source` 脚注。
+   - **视觉铁律**：始终继承老杨魔方原生黑金/深色配色（严禁切浅色报刊底色覆盖原轨道风格）。
 
 ## 已雪藏轨道（禁止主动选用）
 
