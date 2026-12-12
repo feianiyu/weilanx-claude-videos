@@ -785,7 +785,7 @@ def compile_dossier_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "dossier_v1",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.22, "secGap": 0.35, "tailSec": 1.0,
@@ -878,7 +878,7 @@ def compile_observatory_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "observatory_v1",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.18, "secGap": 0.30, "tailSec": 1.0,
@@ -984,7 +984,7 @@ def compile_collage_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "collage_v1",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.20, "secGap": 0.32, "tailSec": 1.0,
@@ -1103,7 +1103,7 @@ def compile_cinemag_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "cinemag_v1",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.20, "secGap": 0.34, "tailSec": 1.0,
@@ -1221,7 +1221,7 @@ def compile_truestory_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "truestory_v1",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
         "gapSec": 0.22, "secGap": 0.45, "tailSec": 0.8,
@@ -1356,7 +1356,7 @@ def compile_episode(brief: dict) -> Path:
     lines_json = {
         "style": "deep", "v": 3, "layout": "anim_v2",
         "intro": False, "chapterTrans": False, "morph": False,
-        "ipStinger": brief.get("ip_stinger", False),
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
         "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
         "bgm": None, "cubeBg": use_cube_bg, "bgs": bgs_cfg,
         "gapSec": 0.22, "secGap": 0.35, "tailSec": 0.8,

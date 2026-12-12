@@ -154,7 +154,8 @@
     const cfg = D.ipStinger;
     const cv = document.getElementById('ip-stinger');
     if (!cv) return;
-    if (!cfg || t < cfg.t0 - 0.005 || t > cfg.t1 + 0.005) {
+    const isOutro = cfg && cfg.pos === 'outro';
+    if (!cfg || t < cfg.t0 - 0.005 || (!isOutro && t > cfg.t1 + 0.005)) {
       cv.style.display = 'none';
       return;
     }
@@ -163,7 +164,7 @@
     const dur = Math.max(1.0, cfg.dur || 3.0);
     const lt = Math.max(0, Math.min(dur, t - cfg.t0));
 
-    // 丝滑进出黑幕包络（UI 提前 0.25s 隐去，彻底杜绝与正片叠字）
+    // 丝滑进出黑幕包络（UI 提前 0.25s 隐去；outro 模式下纯黑底幕保持不透明，门光与文字收进纯黑避免末尾闪回底层卡片）
     const inA = eo(cl(lt / 0.24));
     const outA = 1 - io(cl((lt - (dur - 0.38)) / 0.38));
     const masterA = cl(inA * outA);
@@ -171,11 +172,17 @@
 
     g.save();
     g.clearRect(0, 0, W, H);
-    g.globalAlpha = masterA;
 
-    // 1. 深渊纯黑底色
+    // 1. 深渊纯黑底色（outro 模式淡入后锁定 1.0 不透明，彻底收黑）
+    g.globalAlpha = isOutro ? inA : masterA;
     g.fillStyle = '#010204';
     g.fillRect(0, 0, W, H);
+
+    if (masterA <= 0.002) {
+      g.restore();
+      return;
+    }
+    g.globalAlpha = masterA;
 
     // 2. 缓慢电影推轨镜头（Dolly-In：1.00 -> 1.045，克制沉稳）
     const dollyP = eo(cl(lt / dur));

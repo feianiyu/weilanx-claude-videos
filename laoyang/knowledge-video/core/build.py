@@ -48,11 +48,15 @@ CINEMAG = D.get("layout") == "cinemag_v1"   # Cinemag Track v1（4号/影图轨 
 TRUESTORY = D.get("layout") == "truestory_v1"   # TrueStory Track v1（5号/实证轨 · 一手原件两段式推镜×代码化质检归档）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
 CINEMAG_ENGINE = CINEMAG or TRUESTORY
 DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE or CINEMAG_ENGINE   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
-_STINGER_DEFAULT = D.get("layout") in ("anim_v2", "dossier_v1", "observatory_v1", "collage_v1", "cine3d_v1", "cinemag_v1")
+_STINGER_DEFAULT = D.get("layout") in ("anim_v2", "dossier_v1", "observatory_v1", "collage_v1", "cine3d_v1", "cinemag_v1", "truestory_v1")
 _RAW_STINGER = D.get("ipStinger", _STINGER_DEFAULT)
 IP_STINGER = bool(DEEP and _RAW_STINGER)
 STINGER_CFG = _RAW_STINGER if isinstance(_RAW_STINGER, dict) else {}
 STINGER_DUR = float(STINGER_CFG.get("dur", 3.0))
+_DEFAULT_STINGER_POS = "intro" if ("after" in STINGER_CFG and STINGER_CFG.get("after") != "end") else "outro"
+STINGER_POS = str(STINGER_CFG.get("pos", _DEFAULT_STINGER_POS)).strip().lower()
+if STINGER_CFG.get("after") == "end":
+    STINGER_POS = "outro"
 STINGER_AFTER = STINGER_CFG.get("after", keys[0] if keys else None)
 STINGER_T0 = None; STINGER_T1 = None
 if DEEP and int(D.get("v", 1)) >= 3 and D.get("fx") is None:
@@ -69,7 +73,7 @@ def snap(t, lo):
 t = LEAD; tl = {}; prev = None
 for k in keys:
     if prev:
-        if IP_STINGER and prev == STINGER_AFTER and STINGER_T0 is None:
+        if IP_STINGER and STINGER_POS != "outro" and prev == STINGER_AFTER and STINGER_T0 is None:
             STINGER_T0 = round(tl[prev][1] + 0.12, 3)
             STINGER_T1 = round(STINGER_T0 + STINGER_DUR, 3)
             t = STINGER_T1 + 0.15
@@ -88,7 +92,12 @@ for k in keys:
     elif BEAT: t = snap(t, t)
     tl[k] = (round(t, 3), round(t + L[k]["dur"], 3)); t += L[k]["dur"]; prev = k
 TAIL = float(D.get("tailSec", TAIL))   # 留存 v1.3：新期写 "tailSec": 0.8，最后一句说完不留空尾巴（Jenny Hoyos：最后 1 秒空白让留存从 70% 掉到 45%）
-DUR = round(t + TAIL, 3)
+if IP_STINGER and STINGER_POS == "outro" and STINGER_T0 is None:
+    STINGER_T0 = round(t + 0.25, 3)
+    STINGER_T1 = round(STINGER_T0 + STINGER_DUR, 3)
+    DUR = round(STINGER_T1 + 0.15, 3)
+else:
+    DUR = round(t + TAIL, 3)
 # v2.2：BGM 从曲中某处起播，使 restBefore 句起点正好落在曲子的乐句线（高潮段）上
 BGM_OFF = 0.0
 if BEAT and D.get("bgmSection") is not None and REST:
@@ -1065,14 +1074,15 @@ if IP_STINGER and STINGER_T0 is not None and not REGRESS:
     if np.abs(bg).max() > 0 and _si1 > _si0:
         _fz = int(0.18 * SR)
         _env = np.ones(N, np.float32)
-        _env[_si0:_si1] = 0.0
+        _env[_si0:(N if STINGER_POS == "outro" else _si1)] = 0.0
         if _si0 > _fz: _env[_si0 - _fz:_si0] = np.linspace(1.0, 0.0, _fz)
-        if _si1 + _fz < N: _env[_si1:_si1 + _fz] = np.linspace(0.0, 1.0, _fz)
+        if STINGER_POS != "outro" and _si1 + _fz < N: _env[_si1:_si1 + _fz] = np.linspace(0.0, 1.0, _fz)
         bg = bg * _env
     if _si0 < N:
         _seg = _st_wav[:N - _si0]
         fx[_si0:_si0 + len(_seg)] += _seg
-    print(f"IP 过场：{STINGER_T0:.2f}s–{STINGER_T1:.2f}s（{STINGER_DUR:.1f}s，空灵声景已混入并导出 build/ip_stinger.wav）")
+    _pos_lbl = "片尾收口" if STINGER_POS == "outro" else "片头过场"
+    print(f"IP {_pos_lbl}：{STINGER_T0:.2f}s–{STINGER_T1:.2f}s（{STINGER_DUR:.1f}s，空灵声景已混入并导出 build/ip_stinger.wav）")
 mix = vo + bg + fx
 def write(path, x):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype(np.int16)
@@ -1211,6 +1221,7 @@ if IP_STINGER and STINGER_T0 is not None:
         "t0": STINGER_T0,
         "t1": STINGER_T1,
         "dur": STINGER_DUR,
+        "pos": STINGER_POS,
         "title": _st_title,
         "ep": D.get("frame", {}).get("ep", ""),
         "brand": STINGER_CFG.get("brand", "老杨魔方"),
@@ -1228,7 +1239,7 @@ if IP_STINGER and STINGER_T0 is not None:
     data["ipStinger"] = STINGER_DATA
 meta = {"intro": INTRO, "trans": TRANS, "audio_missing": MISSING, "bgm_offset": BGM_OFF, "dur": DUR, "timeline": tl, "secs": secs, "sfx": sfx, "bgm_gain": g, "lufs": LU,
         "bgm_vs_vo_db": float(round(wrms(bg, speech) - wrms(vo, speech), 2)) if g else None,
-        **({"ip_stinger": {"t0": STINGER_T0, "t1": STINGER_T1, "dur": STINGER_DUR, "title": STINGER_DATA["title"]}} if STINGER_DATA else {}),
+        **({"ip_stinger": {"t0": STINGER_T0, "t1": STINGER_T1, "dur": STINGER_DUR, "pos": STINGER_POS, "title": STINGER_DATA["title"]}} if STINGER_DATA else {}),
         **({"dossier_preset": _DOSSIER_PRESET["id"]} if (DOSSIER and _DOSSIER_PRESET) else {}),
         **({"cine3d_preset": _CINE3D_PRESET} if (CINE3D and _CINE3D_PRESET) else {}),
         **({"collage_preset": _COLLAGE_PRESET["id"]} if (COLLAGE and _COLLAGE_PRESET) else {})}

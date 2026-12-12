@@ -21,9 +21,9 @@
    - 说「**4号**」/「**影图轨**」→ `layout: "cinemag_v1"`（`shell_cinemag.html` + `cinemag_stage.js` + `dossier_audio.py`）
    - 说「**5号**」/「**实证轨**」→ `layout: "truestory_v1"`（`shell_cinemag.html` + `cinemag_stage.js` + `dossier_audio.py` + `review_cut.py`）
    - 说「**你选轨**」或未指定 → 默认优先在 **2号档案轨 / 5号实证轨** 之间交替（重磅专题用 4号），保持账号视觉心智统一，相邻两期错开。
-2. **全线 0.0 秒直入规则（v3.2 修订）**：
-   - **1号–5号全线默认关闭 3.0s 半开门 IP 过门（`"ipStinger": false`）**，钩子之后零打断直入第一组硬数据/原件，守住前 10 秒完播生死线。
-   - 仅在重磅长片或纪念期需要仪式感时，在 `brief.json` 显式写 `"ip_stinger": true` 开启 3.0s 半开门暖金光束过门。
+2. **全线 0.0 秒直入 + 片尾 3.0 秒半开门收口 IP（v3.3 修订）**：
+   - **1号–5号全线默认开启片尾 3.0s 半开门 IP 过门（`"ipStinger": {"pos": "outro"}`）**：开场 0.0s 直入第一组硬数据/原件（守住前 10 秒完播生死线），全片说完后在末尾追加 3.0s 半开门光影 + 蓝框标题 +「老杨魔方」印记作为统一收口 IP，最后淡入纯黑不闪回底层卡片。
+   - 如需关闭可在 `brief.json` 写 `"ip_stinger": false`；如需兼容旧版片头插入可显式写 `"ip_stinger": {"pos": "intro"}`。
    - 高密度数据卡优先在底部保留可截图发群的“一句话结论条”，`qc.py` 防静止冻结阈值同步放宽至 **6.0s**，避免误杀正常图表阅读窗口。
 3. **本机编译器**：
    - `~/.agents/skills/laoyang-video-factory/scripts/produce_ep.py`（镜像：`laoyang/mac-render/produce_ep.py`）已原生支持 `"track"` 填写 `"1号"` / `"2号"` / `"3号"` / `"4号"` / `"5号"` / `"咨询轨"` / `"档案轨"` / `"拼贴轨"` / `"影图轨"` / `"实证轨"` / `"truestory"`。
