@@ -76,27 +76,36 @@ body.ds-light #ds-scrim{
 #ds-grain{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none;z-index:25;opacity:0.05;mix-blend-mode:screen}
 body.ds-light #ds-grain{opacity:0.035;mix-blend-mode:multiply}
 
-/* 顶部极简等宽档案眉标（打破固定大标题框，把主舞台留给画面） */
+/* 顶部档案眉标：老杨魔方 IP Logo + 栏目 + 集数 + 时间码（88px 安全边距） */
 #dossier-bar{
-  position:absolute;left:64px;right:64px;top:74px;height:42px;z-index:30;
-  display:flex;align-items:center;justify-content:space-between;
-  font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:0.10em;
+  position:absolute;left:88px;right:88px;top:54px;height:54px;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:0.08em;
   color:var(--ds-ink2);text-transform:uppercase;
-  border-bottom:1px solid var(--ds-border);padding-bottom:10px;
+  border-bottom:1.5px solid var(--ds-border);padding-bottom:8px;
 }
-#dossier-bar .left{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
-#dossier-bar .pdot{width:11px;height:11px;border-radius:50%;background:var(--ds-accent);flex:none;box-shadow:0 0 12px rgba(var(--ds-accent-rgb),0.85)}
+#dossier-bar .left{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap}
+#dossier-bar .brand-logo{display:inline-flex;align-items:center;gap:10px;flex:none}
+#dossier-bar .brand-badge{
+  width:42px;height:42px;border-radius:50%;flex:none;
+  background:rgba(14,14,14,.92);border:2px solid #2a2a2a;
+  display:flex;align-items:center;justify-content:center;
+}
+body.ds-light #dossier-bar .brand-badge{border-color:rgba(24,25,29,0.22);box-shadow:0 2px 6px rgba(0,0,0,0.12)}
+#dossier-bar .brand-logo svg{display:block;flex:none}
+#dossier-bar .brand{color:var(--ds-ink);font-family:var(--sans);font-weight:900;font-size:30px;letter-spacing:1px;line-height:1;flex:none}
+#dossier-bar .pdot{width:10px;height:10px;border-radius:50%;background:var(--ds-accent);flex:none;box-shadow:0 0 12px rgba(var(--ds-accent-rgb),0.85)}
 body.ds-light #dossier-bar .pdot{box-shadow:0 0 8px rgba(var(--ds-accent-rgb),0.45)}
-#dossier-bar .col{color:var(--ds-ink);font-family:var(--sans);font-weight:800;letter-spacing:0.06em}
-#dossier-bar .sep{color:rgba(var(--ds-ink-rgb),0.32)}
-#dossier-bar .ep{color:var(--ds-amber)}
+#dossier-bar .col{color:var(--ds-ink2);font-family:var(--sans);font-weight:800;font-size:20px;letter-spacing:0.04em;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#dossier-bar .sep{color:rgba(var(--ds-ink-rgb),0.32);flex:none}
+#dossier-bar .ep{color:var(--ds-amber);flex:none}
 body.ds-light #dossier-bar .ep{color:var(--ds-accent)}
-#dossier-bar .tc{font-variant-numeric:tabular-nums;color:var(--ds-muted);font-size:20px;letter-spacing:0.06em;flex:none}
+#dossier-bar .tc{font-variant-numeric:tabular-nums;color:var(--ds-muted);font-size:19px;letter-spacing:0.06em;flex:none}
 body.ds-light #dossier-bar .tc{color:var(--ds-ink2)}
 
 /* 底部 9:16 安全区大字幕（严格保持在 y:1500..1636 兼容 _checks.py） */
 #sub{
-  position:absolute;left:80px;width:920px;top:1502px;z-index:35;
+  position:absolute;left:88px;width:904px;top:1502px;z-index:35;
   text-align:center;font-weight:900;line-height:1.36;color:var(--ds-ink);
   text-shadow:0 3px 12px rgba(0,0,0,0.92),0 0 4px rgba(0,0,0,0.85);
   letter-spacing:0.015em;
@@ -118,7 +127,7 @@ body.ds-light #sub .sw.fw{color:var(--ds-accent)}
 body.ds-light #sub .sw.fw.on{color:#9E2C0D;filter:none}
 
 /* 底部细进度尺 */
-#ds-prog{position:absolute;left:64px;right:64px;top:1686px;z-index:35}
+#ds-prog{position:absolute;left:88px;right:88px;top:1686px;z-index:35}
 #ds-prog .track{position:relative;height:4px;background:rgba(var(--ds-ink-rgb),0.15);border-radius:2px;overflow:visible}
 #ds-prog .fill{position:absolute;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--ds-accent2),var(--ds-accent));border-radius:2px;width:0%}
 #ds-prog .head{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:var(--ds-accent);transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(var(--ds-accent-rgb),0.85)}
@@ -159,8 +168,15 @@ body.ds-light #ds-prog .meta .sec{color:var(--ds-ink)}
 
   <div id="dossier-bar">
     <div class="left">
+      <span class="brand-logo">
+        <span class="brand-badge">
+          <svg width="26" height="26" viewBox="-56 -56 112 112"><g fill="none" stroke="#3EF09A" stroke-width="11.5"><polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/><polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/></g><polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/></svg>
+        </span>
+        <span class="brand">老杨魔方</span>
+      </span>
+      <span class="sep">/</span>
       <span class="pdot" id="ds-pdot"></span>
-      <span class="col">__COLUMN__</span>
+      <span class="col" id="ds-col">__COLUMN__</span>
       <span class="sep">/</span>
       <span class="ep">__EPNO__</span>
     </div>
@@ -253,6 +269,10 @@ if (D && D.dossierPreset && D.dossierPreset.light) {
     return String(m).padStart(2, '0') + ':' + r;
   }
 
+  const colEl = $('ds-col');
+  if (colEl) {
+    colEl.textContent = colEl.textContent.replace(/^\s*(?:LAOYANG\s*CUBE|老杨魔方)\s*[·/|]\s*/i, '').trim() || 'DOSSIER';
+  }
   const pfill = $('ds-pfill'), phead = $('ds-phead'), psec = $('ds-psec'), ppct = $('ds-ppct');
   const pdot = $('ds-pdot'), tcTop = $('ds-tc');
   const totalTC = fmtTC(D.dur || 0);

@@ -203,7 +203,7 @@
       ctx.strokeStyle = rgba(P.accentRgb, isBreak ? 0.18 : 0.28);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(64, vy); ctx.lineTo(W - 64, vy);
+      ctx.moveTo(88, vy); ctx.lineTo(W - 88, vy);
       ctx.moveTo(vx, 200); ctx.lineTo(vx, 1400);
       ctx.stroke();
       ctx.fillStyle = rgba(P.accentRgb, 0.45);
@@ -228,7 +228,7 @@
       });
       ctx.strokeStyle = rgba(P.inkRgb, 0.07);
       ctx.beginPath();
-      ctx.moveTo(64, cy); ctx.lineTo(W - 64, cy);
+      ctx.moveTo(88, cy); ctx.lineTo(W - 88, cy);
       ctx.moveTo(cx, 180); ctx.lineTo(cx, 1460);
       ctx.stroke();
 
@@ -310,7 +310,7 @@
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let y = 140 + (gx % 44); y <= 1460; y += 44) {
-        ctx.moveTo(64, y); ctx.lineTo(W - 64, y);
+        ctx.moveTo(88, y); ctx.lineTo(W - 88, y);
       }
       ctx.stroke();
 
@@ -336,13 +336,13 @@
       sg.addColorStop(0.5, rgba(P.accentRgb, isBreak ? 0.095 : 0.125));
       sg.addColorStop(1, rgba(P.accentRgb, 0));
       ctx.fillStyle = sg;
-      ctx.fillRect(64, scanY - 38, W - 128, 76);
+      ctx.fillRect(88, scanY - 38, W - 176, 76);
 
       ctx.strokeStyle = rgba(P.inkRgb, 0.13);
       ctx.lineWidth = 1.4;
       for (let i = 0; i < 26; i++) {
         const p = DUST[i];
-        const px = ((p.x + p.vx * t * 0.8) % (W - 128) + (W - 128)) % (W - 128) + 64;
+        const px = ((p.x + p.vx * t * 0.8) % (W - 176) + (W - 176)) % (W - 176) + 88;
         const py = 460 + (((p.y - 460 + p.vy * t * 0.9) % 780) + 780) % 780;
         const len = 10 + (i % 5) * 4;
         const ang = p.ph + Math.sin(t * 0.7 + i) * 0.4;
@@ -392,7 +392,7 @@
       sg.addColorStop(0.5, isBreak ? rgba(P.accentRgb, 0.075) : rgba(P.accentRgb, 0.095));
       sg.addColorStop(1, rgba(P.inkRgb, 0));
       ctx.fillStyle = sg;
-      ctx.fillRect(64, scanY - 32, W - 128, 64);
+      ctx.fillRect(88, scanY - 32, W - 176, 64);
     }
 
     ctx.restore();
@@ -427,20 +427,20 @@
             <circle class="ds-shk-r2" cx="540" cy="690" r="360" fill="none" stroke="${rgba(P.accent2Rgb, P.light ? 0.16 : 0.20)}" stroke-width="1.5"/>
           </svg>
           <div class="ds-shk-cam" style="position:absolute;inset:0;transform-origin:50% 45%;">
-            <div style="position:absolute;left:72px;right:72px;top:240px;display:flex;justify-content:space-between;align-items:center;">
+            <div style="position:absolute;left:88px;right:88px;top:240px;display:flex;justify-content:space-between;align-items:center;">
               <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};font-size:24px;"><i></i>${esc(d.kicker || d.org || 'INSTITUTIONAL DOSSIER')}</div>
               <div style="font-family:var(--mono);font-size:21px;font-weight:700;color:${P.muted};letter-spacing:0.08em;">${esc(d.doc_code || 'ALERT · 00')}</div>
             </div>
-            <div class="ds-shk-rule-top" style="position:absolute;left:72px;right:72px;top:314px;height:3px;background:${P.accent};transform-origin:left center;"></div>
+            <div class="ds-shk-rule-top" style="position:absolute;left:88px;right:88px;top:314px;height:3px;background:${P.accent};transform-origin:left center;"></div>
 
-            <div style="position:absolute;left:64px;right:64px;top:410px;text-align:center;">
+            <div style="position:absolute;left:88px;right:88px;top:410px;text-align:center;">
               <div class="ds-shk-num" style="font-family:var(--sans);font-size:${numFs}px;font-weight:900;line-height:0.98;letter-spacing:-0.04em;color:${P.accent};font-variant-numeric:tabular-nums;text-shadow:${P.light ? '0 8px 24px rgba(199,65,26,0.16)' : `0 12px 44px ${rgba(P.accentRgb, 0.36)}`};">${esc(shockNum)}</div>
               ${d.shock_unit ? `<div style="margin-top:20px;font-family:var(--mono);font-size:28px;font-weight:800;letter-spacing:0.14em;color:${P.ink2};text-transform:uppercase;">${esc(d.shock_unit)}</div>` : ''}
             </div>
 
-            <div class="ds-shk-rule-bot" style="position:absolute;left:72px;right:72px;top:830px;height:2px;background:${P.panelBorder};transform-origin:right center;"></div>
+            <div class="ds-shk-rule-bot" style="position:absolute;left:88px;right:88px;top:830px;height:2px;background:${P.panelBorder};transform-origin:right center;"></div>
 
-            <div class="ds-cov-copy" style="position:absolute;left:72px;right:72px;top:886px;">
+            <div class="ds-cov-copy" style="position:absolute;left:88px;right:88px;top:886px;">
               <h1 style="font-size:${d.title && d.title.length > 14 ? 68 : 80}px;font-weight:900;line-height:1.12;letter-spacing:-0.02em;color:${P.ink};">${esc(d.title || '')}</h1>
               ${d.sub ? `<p class="ds-cov-sub" style="margin-top:26px;font-size:34px;font-weight:700;line-height:1.40;color:${P.ink2};">${esc(d.sub)}</p>` : ''}
               ${d.meta ? `<div class="ds-cov-meta" style="margin-top:30px;display:inline-flex;align-items:center;gap:14px;padding:12px 20px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:6px;font-family:var(--mono);font-size:21px;color:${P.ink2};letter-spacing:0.06em;">${esc(d.meta)}</div>` : ''}
@@ -472,12 +472,12 @@
       const hiIdx = clamp(Number(d.highlight_idx != null ? d.highlight_idx : 1), 0, lines.length - 1);
       root.innerHTML = `
         <div class="ds-cover ds-cov-excerpt" style="position:absolute;inset:0;overflow:hidden;">
-          <div style="position:absolute;left:64px;right:64px;top:164px;z-index:4;">
+          <div style="position:absolute;left:88px;right:88px;top:164px;z-index:4;">
             <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};font-size:24px;"><i></i>${esc(d.kicker || d.org || 'PRIMARY SOURCE EXCERPT')}</div>
             <h1 style="margin-top:16px;font-size:${d.title && d.title.length > 14 ? 62 : 74}px;font-weight:900;line-height:1.12;color:${P.ink};">${esc(d.title || '')}</h1>
           </div>
 
-          <div class="ds-exc-stage" style="position:absolute;left:46px;right:46px;top:430px;height:860px;perspective:1200px;">
+          <div class="ds-exc-stage" style="position:absolute;left:80px;right:80px;top:430px;height:860px;perspective:1200px;">
             <div class="ds-exc-sheet" style="position:relative;width:100%;min-height:760px;background:${P.paper};color:${P.paperInk};border-radius:12px;padding:44px 48px 46px;box-shadow:${P.sheetShadow};transform-origin:50% 42%;">
               <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${P.paperInk};padding-bottom:16px;font-family:var(--mono);font-size:22px;font-weight:800;letter-spacing:0.08em;color:#555047;">
                 <span>${esc(d.org || 'OFFICIAL REPORT · ORIGINAL')}</span>
@@ -526,17 +526,17 @@
         <div style="position:absolute;inset:0;background:${scrimGrad};"></div>
         <svg class="ds-cov-reticle" viewBox="0 0 1080 1920" style="position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none;">
           <g stroke="${rgba(P.inkRgb, P.light ? 0.32 : 0.26)}" stroke-width="2" fill="none">
-            <path d="M72 220 V172 H120"/>
-            <path d="M1008 220 V172 H960"/>
-            <path d="M72 1340 V1388 H120"/>
-            <path d="M1008 1340 V1388 H960"/>
+            <path d="M88 220 V172 H136"/>
+            <path d="M992 220 V172 H944"/>
+            <path d="M88 1340 V1388 H136"/>
+            <path d="M992 1340 V1388 H944"/>
           </g>
           <circle class="ds-cov-ring" cx="790" cy="480" r="110" fill="none" stroke="${rgba(P.accentRgb, 0.50)}" stroke-width="2" stroke-dasharray="8 10"/>
           <circle cx="790" cy="480" r="7" fill="${P.accent}"/>
           <line x1="740" y1="480" x2="840" y2="480" stroke="${rgba(P.accentRgb, 0.45)}" stroke-width="1.5"/>
           <line x1="790" y1="430" x2="790" y2="530" stroke="${rgba(P.accentRgb, 0.45)}" stroke-width="1.5"/>
         </svg>
-        <div class="ds-cov-copy" style="position:absolute;left:72px;right:72px;bottom:520px;">
+        <div class="ds-cov-copy" style="position:absolute;left:88px;right:88px;bottom:520px;">
           <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};font-size:25px;"><i></i>${esc(d.kicker || d.org || 'INSTITUTIONAL DOSSIER')}</div>
           <div style="display:flex;gap:24px;margin-top:26px;align-items:stretch;">
             <div class="ds-cov-bar" style="width:10px;border-radius:4px;background:${P.accent};flex:none;transform-origin:top center;"></div>
@@ -624,12 +624,12 @@
     root.innerHTML = `
       <div class="ds-doc-wrap" style="position:absolute;inset:0;">
         <div class="ds-doc-cam" style="position:absolute;inset:0;transform-origin:50% 45%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'SOURCE BRIEF & GEOLOCATION')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '一手报告定位')}</div>
           </div>
 
-          <div class="ds-map-box" style="position:absolute;left:64px;right:64px;top:292px;height:430px;border-radius:14px;overflow:hidden;background:${mapBg};border:1.5px solid ${P.panelBorder};box-shadow:${P.shadow};">
+          <div class="ds-map-box" style="position:absolute;left:88px;right:88px;top:292px;height:430px;border-radius:14px;overflow:hidden;background:${mapBg};border:1.5px solid ${P.panelBorder};box-shadow:${P.shadow};">
             <svg viewBox="0 0 952 430" style="width:100%;height:100%;display:block;">
               <defs>
                 <radialGradient id="dsMapGlow" cx="50%" cy="50%" r="60%">
@@ -666,7 +666,7 @@
             </div>
           </div>
 
-          <div class="ds-doc-sheet" style="position:absolute;left:74px;right:74px;top:768px;min-height:480px;max-height:610px;overflow:hidden;background:${P.paper};color:${P.paperInk};border-radius:10px;padding:34px 40px 36px;box-shadow:${P.sheetShadow};transform-origin:50% 40%;">
+          <div class="ds-doc-sheet" style="position:absolute;left:88px;right:88px;top:768px;min-height:480px;max-height:610px;overflow:hidden;background:${P.paper};color:${P.paperInk};border-radius:10px;padding:34px 40px 36px;box-shadow:${P.sheetShadow};transform-origin:50% 40%;">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${P.paperInk};padding-bottom:14px;font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:0.08em;color:#555966;">
               <span>${esc(d.org || 'THINK-TANK REPORT')}</span>
               <span style="color:${P.accent};">${esc(d.doc_code || d.date || 'OFFICIAL BRIEF')}</span>
@@ -762,12 +762,12 @@
     root.innerHTML = `
       <div class="ds-ruler-wrap" style="position:absolute;inset:0;">
         <div class="ds-ruler-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'CHRONOLOGY & TRANSMISSION')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '传导链路与时间进程')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:308px;height:110px;">
+          <div style="position:absolute;left:88px;right:88px;top:308px;height:110px;">
             <div style="position:absolute;left:0;right:0;top:52px;height:6px;border-radius:3px;background:${rgba(P.inkRgb, 0.16)};"></div>
             <div class="ds-r-fill" style="position:absolute;left:0;top:52px;width:100%;height:6px;border-radius:3px;background:${P.accent};transform-origin:left center;transform:scaleX(0);"></div>
             ${ticks.map((tk, i) => `
@@ -778,7 +778,7 @@
             <div class="ds-r-hlab" style="position:absolute;left:0%;top:8px;transform:translateX(-50%);font-family:var(--mono);font-size:22px;font-weight:800;color:${P.light ? P.accent : P.amber};white-space:nowrap;">${esc(ticks[0].label || '')}</div>
           </div>
 
-          <div class="ds-rift-box" style="position:absolute;left:64px;right:64px;top:450px;height:340px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:10px;box-shadow:${P.shadow};">
+          <div class="ds-rift-box" style="position:absolute;left:88px;right:88px;top:450px;height:340px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:10px;box-shadow:${P.shadow};">
             <svg viewBox="0 0 952 320" style="width:100%;height:100%;overflow:visible;">
               <path d="${flowPathD}" fill="none" stroke="${rgba(P.inkRgb, 0.22)}" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/>
               <path class="ds-r-flow" d="${flowPathD}" fill="none" stroke="${P.accent}" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
@@ -792,7 +792,7 @@
             </svg>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:836px;display:flex;flex-direction:column;gap:22px;">
+          <div style="position:absolute;left:88px;right:88px;top:836px;display:flex;flex-direction:column;gap:22px;">
             ${steps.map((stItem, i) => `
               <div class="ds-r-step" data-i="${i}" style="display:flex;align-items:center;gap:22px;padding:24px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${rgba(P.inkRgb, 0.22)};border-radius:10px;">
                 <div style="font-family:var(--mono);font-size:24px;font-weight:800;color:${P.accent};min-width:136px;flex:none;">${esc(stItem.tag || `0${i + 1}`)}</div>
@@ -927,7 +927,7 @@
     root.innerHTML = `
       <div class="ds-prof-wrap" style="position:absolute;inset:0;">
         <div class="ds-prof-cam" style="position:absolute;inset:0;transform-origin:50% 46%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'CROSS-SECTION & DELTA PROFILE')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '前后对比剖面落差')}</div>
             <div style="margin-top:18px;display:flex;gap:28px;font-family:var(--mono);font-size:22px;font-weight:700;">
@@ -937,7 +937,7 @@
             </div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:338px;height:600px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 12px;box-shadow:${P.shadow};">
+          <div style="position:absolute;left:88px;right:88px;top:338px;height:600px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 12px;box-shadow:${P.shadow};">
             <svg viewBox="0 0 952 560" style="width:100%;height:100%;overflow:visible;">
               <g>
                 ${yTicks.map(v => `
@@ -967,7 +967,7 @@
             </svg>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:984px;display:grid;grid-template-columns:repeat(${Math.max(1, facts.length)},1fr);gap:18px;">
+          <div style="position:absolute;left:88px;right:88px;top:984px;display:grid;grid-template-columns:repeat(${Math.max(1, facts.length)},1fr);gap:18px;">
             ${facts.map((f, i) => `
               <div class="ds-pr-fact" data-i="${i}" style="padding:24px 22px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-top:4px solid ${i === 1 ? P.accent : P.accent2};border-radius:10px;">
                 <div style="font-family:var(--mono);font-size:20px;font-weight:700;color:${P.light ? P.accent : P.amber};letter-spacing:0.06em;">${esc(f.k || '')}</div>
@@ -976,7 +976,7 @@
             `).join('')}
           </div>
 
-          ${d.source ? `<div class="ds-src" style="position:absolute;left:64px;right:64px;top:1340px;">● ${esc(d.source)}</div>` : ''}
+          ${d.source ? `<div class="ds-src" style="position:absolute;left:88px;right:88px;top:1340px;">● ${esc(d.source)}</div>` : ''}
         </div>
       </div>
     `;
@@ -1034,12 +1034,12 @@
         ` : ''}
         <div style="position:absolute;inset:0;background:${scrimGrad};"></div>
 
-        <div style="position:absolute;left:64px;right:64px;top:164px;">
+        <div style="position:absolute;left:88px;right:88px;top:164px;">
           <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};"><i></i>${esc(d.kicker || 'ARCHIVE FOOTAGE')}</div>
           <div style="margin-top:14px;font-size:66px;font-weight:900;line-height:1.10;color:${P.ink};text-shadow:${P.light ? '0 2px 10px rgba(244,239,230,0.9)' : '0 6px 26px rgba(0,0,0,0.8)'};">${esc(d.title || '')}</div>
         </div>
 
-        <div style="position:absolute;left:64px;right:64px;top:${fcards.length >= 3 ? 580 : (fcards.length === 2 ? 690 : 790)}px;display:flex;flex-direction:column;gap:${fcards.length >= 3 ? 18 : 24}px;">
+        <div style="position:absolute;left:88px;right:88px;top:${fcards.length >= 3 ? 580 : (fcards.length === 2 ? 690 : 790)}px;display:flex;flex-direction:column;gap:${fcards.length >= 3 ? 18 : 24}px;">
           ${fcards.map((fc, i) => `
             <div class="ds-f-card" data-i="${i}" style="padding:${fcards.length >= 3 ? '20px 28px' : '28px 34px'};background:${P.paper};color:${P.paperInk};border-radius:10px;border-left:8px solid ${P.accent};box-shadow:${P.light ? '8px 10px 0 rgba(26,24,21,0.16),0 0 0 1px rgba(26,24,21,0.12)' : '10px 14px 0 rgba(0,0,0,0.62)'};opacity:0;">
               <div style="font-family:var(--mono);font-size:21px;font-weight:800;color:${P.accent};letter-spacing:0.08em;">${esc(fc.tag || `RECORD 0${i + 1}`)}</div>
@@ -1049,7 +1049,7 @@
           `).join('')}
         </div>
 
-        <div style="position:absolute;right:64px;top:1342px;display:inline-flex;align-items:center;gap:10px;padding:10px 18px;background:${P.cardBg};border:1px solid ${P.panelBorder};border-radius:6px;font-family:var(--mono);font-size:20px;font-weight:700;color:${P.ink2};">
+        <div style="position:absolute;right:88px;top:1342px;display:inline-flex;align-items:center;gap:10px;padding:10px 18px;background:${P.cardBg};border:1px solid ${P.panelBorder};border-radius:6px;font-family:var(--mono);font-size:20px;font-weight:700;color:${P.ink2};">
           <span style="width:9px;height:9px;border-radius:50%;background:${P.accent};display:inline-block;"></span>
           <span>${esc(d.timestamp || 'ARCHIVE · LIVE RECORD')}</span>
         </div>
@@ -1089,12 +1089,12 @@
     root.innerHTML = `
       <div class="ds-led-wrap" style="position:absolute;inset:0;">
         <div class="ds-led-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:164px;">
+          <div style="position:absolute;left:88px;right:88px;top:164px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'KEY FIGURES · HARD LEDGER')}</div>
             <div class="ds-h2" style="font-size:50px;">${esc(d.title || '核心硬账本')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:350px;${isGrid
+          <div style="position:absolute;left:88px;right:88px;top:350px;${isGrid
             ? 'display:grid;grid-template-columns:1fr 1fr;column-gap:44px;row-gap:56px;'
             : 'display:flex;flex-direction:column;gap:48px;'}">
             ${items.map((it, i) => {
@@ -1115,7 +1115,7 @@
             }).join('')}
           </div>
 
-          <div class="ds-src" style="position:absolute;left:64px;right:64px;top:1346px;display:flex;align-items:center;gap:12px;">
+          <div class="ds-src" style="position:absolute;left:88px;right:88px;top:1346px;display:flex;align-items:center;gap:12px;">
             <span style="width:10px;height:10px;border-radius:50%;background:${P.accent};display:inline-block;"></span>
             <span>${esc(d.source || 'PRELIMINARY FIGURES · OFFICIAL ARCHIVE')}</span>
           </div>
@@ -1161,12 +1161,12 @@
     root.innerHTML = `
       <div class="ds-close-wrap" style="position:absolute;inset:0;">
         <div class="ds-close-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'RESOLUTION & CONCLUSION')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '终局研判与三条锚点')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:308px;height:106px;">
+          <div style="position:absolute;left:88px;right:88px;top:308px;height:106px;">
             <div style="position:absolute;left:0;right:0;top:48px;height:6px;border-radius:3px;background:${rgba(P.inkRgb, 0.16)};"></div>
             <div class="ds-cl-fill" style="position:absolute;left:0;top:48px;width:100%;height:6px;border-radius:3px;background:${P.accent};transform-origin:left center;transform:scaleX(0);"></div>
             ${ticks.map((tk, i) => `
@@ -1177,7 +1177,7 @@
             <div class="ds-cl-head" style="position:absolute;left:0%;top:51px;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:${P.accent};box-shadow:0 0 0 6px ${P.bg};"></div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:440px;bottom:520px;display:flex;flex-direction:column;gap:20px;">
+          <div style="position:absolute;left:88px;right:88px;top:440px;bottom:520px;display:flex;flex-direction:column;gap:20px;">
             ${anchors.map((anc, i) => `
               <div class="ds-cl-anc" data-i="${i}" style="display:flex;align-items:flex-start;gap:20px;padding:22px 26px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${i === 2 ? P.accent : (P.light ? P.accent2 : P.amber)};border-radius:10px;opacity:0;">
                 <div style="font-family:var(--mono);font-size:26px;font-weight:900;color:${i === 2 ? P.accent : (P.light ? P.accent2 : P.amber)};line-height:1.15;">0${i + 1}</div>
@@ -1346,12 +1346,12 @@
     root.innerHTML = `
       <div class="ds-sk-wrap" style="position:absolute;inset:0;">
         <div class="ds-sk-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'FLOW & ALLOCATION SANKEY')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '资金与财权三层分流')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:314px;height:780px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 10px;box-shadow:${P.shadow};">
+          <div style="position:absolute;left:88px;right:88px;top:314px;height:780px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 10px;box-shadow:${P.shadow};">
             <svg viewBox="0 0 ${SVG_W} ${SVG_H}" style="width:100%;height:100%;overflow:visible;">
               <g>
                 <text x="${colX[0] + boxW / 2}" y="22" text-anchor="middle" fill="${P.muted}" font-family="SF Mono,Menlo,monospace" font-size="19" font-weight="700">${esc((d.col_labels && d.col_labels[0]) || '01 · 源头')}</text>
@@ -1370,11 +1370,11 @@
           </div>
 
           ${d.note ? `
-            <div class="ds-sk-note" style="position:absolute;left:64px;right:64px;top:1130px;padding:24px 30px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:31px;font-weight:800;color:${P.ink};line-height:1.35;opacity:0;">
+            <div class="ds-sk-note" style="position:absolute;left:88px;right:88px;top:1130px;padding:24px 30px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:31px;font-weight:800;color:${P.ink};line-height:1.35;opacity:0;">
               ${esc(d.note)}
             </div>
           ` : ''}
-          ${d.source ? `<div class="ds-src" style="position:absolute;left:64px;right:64px;top:1342px;">● ${esc(d.source)}</div>` : ''}
+          ${d.source ? `<div class="ds-src" style="position:absolute;left:88px;right:88px;top:1342px;">● ${esc(d.source)}</div>` : ''}
         </div>
       </div>
     `;
@@ -1471,12 +1471,12 @@
     root.innerHTML = `
       <div class="ds-tm-wrap" style="position:absolute;inset:0;">
         <div class="ds-tm-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'REGIONAL MATRIX · 34 PROVINCES')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '全国 34 省区域热力矩阵')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:308px;height:860px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 16px;box-shadow:${P.shadow};">
+          <div style="position:absolute;left:88px;right:88px;top:308px;height:860px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:18px 16px;box-shadow:${P.shadow};">
             <svg viewBox="0 0 ${SVG_W} ${SVG_H}" style="width:100%;height:100%;overflow:visible;">
               <defs>
                 <linearGradient id="dsTmGrad">
@@ -1493,12 +1493,12 @@
             </svg>
           </div>
 
-          <div class="ds-tm-callout" style="position:absolute;left:64px;right:64px;top:1202px;display:flex;align-items:center;justify-content:space-between;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;">
+          <div class="ds-tm-callout" style="position:absolute;left:88px;right:88px;top:1202px;display:flex;align-items:center;justify-content:space-between;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;">
             <div class="ds-tm-clab" style="font-size:31px;font-weight:900;color:${P.ink};">${esc(hlGroups[0].label || '重点省份分布')}</div>
             <div style="font-family:var(--mono);font-size:21px;font-weight:700;color:${P.accent};">34 PROVINCES</div>
           </div>
 
-          ${d.source ? `<div class="ds-src" style="position:absolute;left:64px;right:64px;top:1346px;">● ${esc(d.source)}</div>` : ''}
+          ${d.source ? `<div class="ds-src" style="position:absolute;left:88px;right:88px;top:1346px;">● ${esc(d.source)}</div>` : ''}
         </div>
       </div>
     `;
@@ -1562,12 +1562,12 @@
     root.innerHTML = `
       <div class="ds-ice-wrap" style="position:absolute;inset:0;">
         <div class="ds-ice-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'EXPLICIT VS HIDDEN LEDGER')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '显隐账本冰山剖面')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:308px;height:950px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;overflow:hidden;box-shadow:${P.shadow};">
+          <div style="position:absolute;left:88px;right:88px;top:308px;height:950px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;overflow:hidden;box-shadow:${P.shadow};">
             <svg viewBox="0 0 952 950" style="width:100%;height:100%;display:block;">
               <defs>
                 <linearGradient id="dsSeaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1632,7 +1632,7 @@
             </svg>
           </div>
 
-          ${d.source ? `<div class="ds-src" style="position:absolute;left:64px;right:64px;top:1342px;">● ${esc(d.source)}</div>` : ''}
+          ${d.source ? `<div class="ds-src" style="position:absolute;left:88px;right:88px;top:1342px;">● ${esc(d.source)}</div>` : ''}
         </div>
       </div>
     `;
@@ -1751,12 +1751,12 @@
     root.innerHTML = `
       <div class="ds-ac-wrap" style="position:absolute;inset:0;">
         <div class="ds-ac-cam" style="position:absolute;inset:0;transform-origin:50% 48%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker"><i></i>${esc(d.kicker || 'MULTI-ACTOR GAME MATRIX')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '多方博弈棋盘矩阵')}</div>
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:308px;height:820px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:14px;box-shadow:${P.shadow};">
+          <div style="position:absolute;left:88px;right:88px;top:308px;height:820px;background:${P.cardBg};border:1.5px solid ${P.panelBorder};border-radius:16px;padding:14px;box-shadow:${P.shadow};">
             <svg viewBox="0 0 952 780" style="width:100%;height:100%;overflow:visible;">
               <!-- 中央博弈连线与动态流向光点 -->
               ${linkObjs.map(lk => `
@@ -1803,11 +1803,11 @@
           </div>
 
           ${d.verdict ? `
-            <div class="ds-ac-verdict" style="position:absolute;left:64px;right:64px;top:1164px;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:30px;font-weight:900;color:${P.ink};line-height:1.35;opacity:0;">
+            <div class="ds-ac-verdict" style="position:absolute;left:88px;right:88px;top:1164px;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:30px;font-weight:900;color:${P.ink};line-height:1.35;opacity:0;">
               ${esc(d.verdict)}
             </div>
           ` : ''}
-          ${d.source ? `<div class="ds-src" style="position:absolute;left:64px;right:64px;top:1346px;">● ${esc(d.source)}</div>` : ''}
+          ${d.source ? `<div class="ds-src" style="position:absolute;left:88px;right:88px;top:1346px;">● ${esc(d.source)}</div>` : ''}
         </div>
       </div>
     `;
@@ -2004,13 +2004,13 @@
     root.innerHTML = `
       <div class="ds-nyt-wrap" style="position:absolute;inset:0;">
         <div class="ds-nyt-cam" style="position:absolute;inset:0;transform-origin:50% 46%;">
-          <div style="position:absolute;left:64px;right:64px;top:154px;">
+          <div style="position:absolute;left:88px;right:88px;top:154px;">
             <div class="ds-kicker" style="color:${P.light ? P.accent : P.amber};"><i></i>${esc(d.kicker || 'NYT EDITORIAL DATA · LIVE CHART')}</div>
             <div class="ds-h2" style="font-size:48px;">${esc(d.title || '核心数据趋势')}</div>
             ${d.subtitle ? `<div style="margin-top:10px;font-size:27px;font-weight:700;color:${P.ink2};line-height:1.3;">${esc(d.subtitle)}</div>` : ''}
           </div>
 
-          <div style="position:absolute;left:64px;right:64px;top:${d.subtitle ? 344 : 316}px;height:${d.takeaway ? 820 : 890}px;padding:26px 24px 20px;${cardStyle}">
+          <div style="position:absolute;left:88px;right:88px;top:${d.subtitle ? 344 : 316}px;height:${d.takeaway ? 820 : 890}px;padding:26px 24px 20px;${cardStyle}">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:1px solid ${P.panelBorder};">
               <div style="display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;font-size:23px;font-weight:800;">
@@ -2077,12 +2077,12 @@
           </div>
 
           ${d.takeaway ? `
-            <div class="ds-nyt-take" style="position:absolute;left:64px;right:64px;top:1192px;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:30px;font-weight:900;color:${P.ink};line-height:1.34;opacity:0;">
+            <div class="ds-nyt-take" style="position:absolute;left:88px;right:88px;top:1192px;padding:22px 28px;background:${P.cardBgStrong};border:1.5px solid ${P.panelBorder};border-left:6px solid ${P.accent};border-radius:10px;font-size:30px;font-weight:900;color:${P.ink};line-height:1.34;opacity:0;">
               ${esc(d.takeaway)}
             </div>
           ` : ''}
 
-          <div class="ds-src" style="position:absolute;left:64px;right:64px;top:1346px;">
+          <div class="ds-src" style="position:absolute;left:88px;right:88px;top:1346px;">
             ${esc(d.source || 'SOURCE: INSTITUTIONAL ARCHIVE · NYT EDITORIAL FORMAT')}
           </div>
         </div>
