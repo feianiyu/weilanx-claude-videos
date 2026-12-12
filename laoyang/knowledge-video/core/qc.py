@@ -12,7 +12,7 @@ from _checks import CHECK
 async def check_full_liveness(pg, dur):
     """全片 0%–100% 真实像素防静止硬门禁（基于 Playwright 区域截屏，兼容实景照片与 WebGL 零跨域报错）：
     1) t=0.2s 校验主视觉区有明确前景内容；
-    2) 每 2.0s 采样主视觉区（x:90..990, y:460..1240）像素，全片任意连续 4.0s 像素变化率 < 0.35% 视为冻结。
+    2) 每 2.0s 采样主视觉区（x:90..990, y:460..1240）像素，全片任意连续 6.0s 像素变化率 < 0.35% 视为冻结（留出高密度图表阅读与截图窗口）。
     """
     if dur < 6.0:
         return []
@@ -53,10 +53,10 @@ async def check_full_liveness(pg, dur):
             if run_start is None:
                 run_start = a
         else:
-            if run_start is not None and (a - run_start) >= 3.9:
+            if run_start is not None and (a - run_start) >= 5.9:
                 freeze_runs.append((run_start, a))
             run_start = None
-    if run_start is not None and (deltas[-1][1] - run_start) >= 3.9:
+    if run_start is not None and (deltas[-1][1] - run_start) >= 5.9:
         freeze_runs.append((run_start, deltas[-1][1]))
     for fs, fe in freeze_runs:
         warns.append(f"全片冻结：{fs:.1f}s–{fe:.1f}s（时长 {fe-fs:.1f}s）像素变化率 <0.35%")
