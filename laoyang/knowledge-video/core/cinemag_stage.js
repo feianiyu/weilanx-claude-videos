@@ -1,13 +1,19 @@
 /* =====================================================================
-   老杨魔方 · 4号 / 影图轨 Cinemag Track v1 核心渲染引擎 (1080×1920)
-   设计哲学：高清实景/AI 意象图 × 确定性电影运镜 × 黑金代码叠加层
-   6 大图码融合原语：
+   老杨魔方 · 4号 / 影图轨 (Cinemag Track v1) & 5号 / 实证轨 (TrueStory Track v1)
+   核心渲染引擎 (1080×1920)
+   设计哲学：高清实景/一手原件 × 确定性电影运镜 × 黑金/浅纸实证标注层
+   4号影图轨 6 大图码融合原语：
      1. cinemag_mask      — 镂空大字开场（text-as-mask 纯净镂空透底图 + 渐显剧照）
      2. cinemag_spotlight — 原件/现场聚光聚焦（push_to + 暗角压暗 + 暖金划重点 + 悬浮批注）
      3. cinemag_parallax  — 2.5D 三层视差舞台（背景/中景主体/前景数据层独立速率）
      4. cinemag_flash     — 闪光三连特写（paparazzi-flash 快门连切 + 爆出核心大数）
      5. cinemag_split     — 双图分屏对照（上下滑入 + 暖金动态标尺 + 反差指标）
      6. cinemag_quote     — 画报金句收尾（压暗电影底图 + 慢速扫光 + 衬线/黑体大金句）
+   5号实证轨 4 大实证原语（兼容全部 cinemag_* + 可选 paper_mode 浅色档案纸模式）：
+     7. truestory_doc_zoom — 一手原件两段式「提前一秒发现」：全景无遮挡 → 焦点推镜高亮 + 来源口径角标
+     8. truestory_callout  — 实证原件/数据卡 + 核心大数 + 错峰批注卡 + 来源口径角标
+     9. truestory_contrast — 双证据上下对照 + 反差结论条 + 来源口径角标（兼容深/浅双主题）
+    10. truestory_close    — 克制实证收口（3 条事实结论 / 核心判断 + 来源 + 评论区提问）
    ===================================================================== */
 (function () {
   const W = 1080, H = 1920;
@@ -30,6 +36,29 @@
     muted: '#8C909C',
     red: '#E85D4A',
     line: 'rgba(255,255,255,0.16)',
+    docMount: '#11151E',
+    pillText: '#090B10',
+    shadow: 'rgba(0,0,0,0.85)',
+  };
+
+  // 5号 / 实证轨可选浅色档案纸主题（paper_mode: true）
+  const PAPER_PAL = {
+    bg: '#F3EFE6',
+    panel: '#FFFFFF',
+    panelAlpha: 'rgba(255,253,248,0.94)',
+    gold: '#C87D14',
+    goldBright: '#B86D0B',
+    goldRgb: '200,125,20',
+    accent: '#1F6E7A',
+    accentRgb: '31,110,122',
+    ivory: '#151820',
+    slate: '#444954',
+    muted: '#6C717D',
+    red: '#C23B2B',
+    line: 'rgba(21,24,32,0.16)',
+    docMount: '#FAF7F0',
+    pillText: '#FFFFFF',
+    shadow: 'rgba(21,24,32,0.14)',
   };
 
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -96,7 +125,6 @@
       ty = Math.sin(localT * 0.45) * 0.006;
     } else if (mode === 'push_to') {
       scale = lerp(1.04, opts.zoom || 1.34, easeOut(age));
-      // 将焦点 (fx, fy) 缓推向画面中心 (0.5, 0.5)
       tx = (0.5 - fx) * (scale - 1.0) * 0.92;
       ty = (0.5 - fy) * (scale - 1.0) * 0.92;
     } else if (mode === 'pan_left') {
@@ -112,7 +140,6 @@
       tx = Math.sin(localT * 1.15) * 0.009 + Math.cos(localT * 2.3) * 0.004;
       ty = Math.cos(localT * 0.95) * 0.008 + Math.sin(localT * 1.85) * 0.003;
     } else {
-      // 默认 dolly_in
       scale = lerp(1.02, 1.15, p);
       tx = Math.sin(localT * 0.4) * 0.008;
       ty = lerp(0.008, -0.012, p);
@@ -141,7 +168,6 @@
       const cy = y + h / 2 + (cam ? cam.ty * dh : 0);
       g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
     } else {
-      // 无图或加载失败时的黑金电影质感兜底底纹
       const grad = g.createLinearGradient(x, y, x + w, y + h);
       grad.addColorStop(0, '#171C28');
       grad.addColorStop(0.5, '#0F131C');
@@ -150,7 +176,6 @@
       g.fillRect(x, y, w, h);
     }
 
-    // 统一电影暗调调色滤镜（保持黑金风格一致）
     const dim = opts.dim != null ? opts.dim : 0.36;
     if (dim > 0) {
       g.fillStyle = `rgba(9,11,16,${dim})`;
@@ -165,6 +190,112 @@
       g.fillRect(x, y, w, h);
     }
     g.restore();
+  }
+
+  // ---------- 5号实证轨专用：一手原件全景无裁切→焦点推镜渲染器 ----------
+  function drawDocStageImg(g, img, x, y, w, h, revealP, opts = {}) {
+    const P = opts.P || PAL;
+    const isPaper = !!opts.isPaper;
+    const fx = cl(opts.fx != null ? opts.fx : 0.5, 0.14, 0.86);
+    const fy = cl(opts.fy != null ? opts.fy : 0.5, 0.14, 0.86);
+    const targetZoom = Math.max(1.12, Number(opts.zoom || 1.38));
+
+    g.save();
+    g.beginPath();
+    if (opts.radius) roundRectPath(g, x, y, w, h, opts.radius);
+    else g.rect(x, y, w, h);
+    g.clip();
+
+    // 干净档案装裱底板（无花哨渐变）
+    g.fillStyle = P.docMount;
+    g.fillRect(x, y, w, h);
+
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const pad = 16;
+      const containScale = Math.min((w - pad * 2) / iw, (h - pad * 2) / ih);
+      const coverScale = Math.max(w / iw, h / ih);
+      // Phase 1 (revealP = 0): 完整 uncropped contain 全景；Phase 2 (revealP -> 1): 平滑推进到焦点
+      const s = lerp(containScale, Math.max(containScale * targetZoom, coverScale * 1.06), revealP);
+      const dw = iw * s, dh = ih * s;
+      const baseCx = x + w / 2;
+      const baseCy = y + h / 2;
+      const shiftX = (0.5 - fx) * dw * 0.72 * revealP;
+      const shiftY = (0.5 - fy) * dh * 0.72 * revealP;
+      const maxX = Math.max(0, (dw - w) / 2);
+      const maxY = Math.max(0, (dh - h) / 2);
+      const cx = baseCx + cl(shiftX, -maxX, maxX);
+      const cy = baseCy + cl(shiftY, -maxY, maxY);
+
+      if (revealP < 0.35) {
+        g.shadowColor = isPaper ? 'rgba(21,24,32,0.18)' : 'rgba(0,0,0,0.65)';
+        g.shadowBlur = 22 * (1 - revealP);
+        g.shadowOffsetY = 8 * (1 - revealP);
+      }
+      g.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+      g.shadowBlur = 0;
+      g.shadowOffsetY = 0;
+
+      // 返回焦点在视窗内的实际屏幕坐标，供聚焦框对齐
+      const focusScreenX = cx - dw / 2 + fx * dw;
+      const focusScreenY = cy - dh / 2 + fy * dh;
+      g.restore();
+      return { focusScreenX: cl(focusScreenX, x + 90, x + w - 90), focusScreenY: cl(focusScreenY, y + 70, y + h - 70) };
+    } else {
+      // 无图片时的档案网格兜底底板
+      g.strokeStyle = isPaper ? 'rgba(21,24,32,0.08)' : 'rgba(245,155,35,0.10)';
+      g.lineWidth = 1;
+      for (let gx = x + 40; gx < x + w; gx += 48) {
+        g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, y + h); g.stroke();
+      }
+      for (let gy = y + 40; gy < y + h; gy += 48) {
+        g.beginPath(); g.moveTo(x, gy); g.lineTo(x + w, gy); g.stroke();
+      }
+      g.fillStyle = P.muted;
+      g.font = '700 26px "SF Mono", "NSC", monospace';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('PRIMARY EVIDENCE DOCUMENT', x + w / 2, y + h / 2);
+      g.restore();
+      return { focusScreenX: x + w * fx, focusScreenY: y + h * fy };
+    }
+  }
+
+  // ---------- 5号实证轨专用：Source & Scope Badge（紧贴证据画框下方） ----------
+  function drawSourceScopeBadge(g, x, y, w, d, P, isPaper) {
+    const badgeType = String(d.badge_type || d.evidence_type || '').trim();
+    const source = String(d.source || '').trim();
+    const scope = String(d.scope || '').trim();
+    if (!badgeType && !source && !scope) return 0;
+
+    const barH = 44;
+    g.save();
+    let curX = x;
+    if (badgeType) {
+      const isPrimary = badgeType.includes('原件') || badgeType.includes('一手');
+      const pillColor = isPrimary ? P.gold : P.accent;
+      const bf = fitText(g, badgeType, 220, 21, 16, '900', '"NSC", sans-serif');
+      const bw = bf.width + 24;
+      g.fillStyle = pillColor;
+      g.beginPath(); roundRectPath(g, curX, y + 5, bw, 34, 5); g.fill();
+      g.fillStyle = P.pillText;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(bf.text, curX + bw / 2, y + 22);
+      curX += bw + 14;
+    }
+
+    const parts = [];
+    if (source) parts.push(`来源：${source}`);
+    if (scope) parts.push(`口径：${scope}`);
+    if (parts.length) {
+      const metaText = parts.join('  |  ');
+      const remW = Math.max(120, x + w - curX);
+      const mf = fitText(g, metaText, remW, 21, 16, '700', '"SF Mono", "NSC", monospace');
+      g.fillStyle = isPaper ? P.slate : P.muted;
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(mf.text, curX, y + 22);
+    }
+    g.restore();
+    return barH;
   }
 
   function roundRectPath(g, x, y, w, h, r) {
@@ -183,13 +314,9 @@
     g.lineWidth = lw;
     g.lineCap = 'square';
     g.beginPath();
-    // TL
     g.moveTo(x, y + len); g.lineTo(x, y); g.lineTo(x + len, y);
-    // TR
     g.moveTo(x + w - len, y); g.lineTo(x + w, y); g.lineTo(x + w, y + len);
-    // BL
     g.moveTo(x, y + h - len); g.lineTo(x, y + h); g.lineTo(x + len, y + h);
-    // BR
     g.moveTo(x + w - len, y + h); g.lineTo(x + w, y + h); g.lineTo(x + w, y + h - len);
     g.stroke();
     g.restore();
@@ -216,28 +343,30 @@
     return out.slice(0, maxLines);
   }
 
-  function drawHeader(g, kicker, title, p) {
+  function drawHeader(g, kicker, title, p, P = PAL, isPaper = false) {
     if (p <= 0.01) return;
     const ep = easeOut(p);
     g.save();
     g.globalAlpha = ep;
     const x = SAFE_X, y0 = 198 + (1 - ep) * 18;
     if (kicker) {
-      g.fillStyle = PAL.gold;
+      g.fillStyle = P.gold;
       g.fillRect(x, y0 - 12, 6, 24);
       const kf = fitText(g, String(kicker).toUpperCase(), SAFE_W - 22, 24, 18, '800', '"SF Mono", "NSC", monospace');
-      g.fillStyle = PAL.goldBright;
+      g.fillStyle = P.goldBright;
       g.textAlign = 'left';
       g.textBaseline = 'middle';
       g.fillText(kf.text, x + 18, y0);
     }
     if (title) {
       const tf = fitText(g, title, SAFE_W, 52, 32, '900');
-      g.fillStyle = PAL.ivory;
+      g.fillStyle = P.ivory;
       g.textAlign = 'left';
       g.textBaseline = 'top';
-      g.shadowColor = 'rgba(0,0,0,0.85)';
-      g.shadowBlur = 16;
+      if (!isPaper) {
+        g.shadowColor = 'rgba(0,0,0,0.85)';
+        g.shadowBlur = 16;
+      }
       g.fillText(tf.text, x, kicker ? y0 + 24 : y0 - 14);
       g.shadowBlur = 0;
     }
@@ -262,10 +391,8 @@
     const im = imgs.photo;
     const cam = computeCam(d.camera || 'dolly_in', age, localT);
 
-    // 底层：极深压暗氛围底图 + 慢速扫光
     drawCoverImg(g, im, 0, 0, W, H, cam, { dim: 0.78 });
 
-    // 背景电影光束
     const sweepX = lerp(-240, W + 240, (localT * 0.14) % 1);
     const beam = g.createLinearGradient(sweepX - 180, 0, sweepX + 180, H);
     beam.addColorStop(0, 'rgba(245,155,35,0)');
@@ -274,7 +401,6 @@
     g.fillStyle = beam;
     g.fillRect(0, 0, W, H);
 
-    // 顶部小型眉标（开场首帧即亮，避免 0.2s 空屏）
     const pHead = 0.72 + 0.28 * easeOut(seg(age, 0.0, 0.12));
     if (d.kicker) {
       g.save();
@@ -287,7 +413,6 @@
       g.restore();
     }
 
-    // 核心大字：支持默认纯净照片镂空（零内部笔画交叉线）与 mask_style:"solid" 纯金实色
     const maskText = String(d.mask_title || d.title || '深度洞察');
     const rawLines = maskText.includes('|')
       ? maskText.split('|')
@@ -304,8 +429,7 @@
     const mg = mc.getContext('2d');
     mg.clearRect(0, 0, W, H);
     mg.font = `900 ${mfs}px "NSC", sans-serif`;
-    // 保证即使在 1.06× 缩放起帧时，左右也稳稳留足安全边距
-    const maxMaskW = SAFE_W - 44; // 860px
+    const maxMaskW = SAFE_W - 44;
     while (mfs > 84 && Math.max(...rawLines.map(l => mg.measureText(l).width)) > maxMaskW) {
       mfs -= 6;
       mg.font = `900 ${mfs}px "NSC", sans-serif`;
@@ -314,7 +438,6 @@
     const startY = -((rawLines.length - 1) * lh) / 2;
 
     if (d.mask_style === 'solid') {
-      // 纯色黑金质感大字模式（无描边交叉线）
       g.save();
       g.globalAlpha = 0.90 + 0.10 * cl(seg(age, 0.0, 0.12));
       g.translate(W / 2, 540);
@@ -335,10 +458,7 @@
       });
       g.restore();
     } else {
-      // 默认：真正纯净的「照片镂空」状态（彻底弃用 strokeText，避免中文字形内部笔画交叉）
       drawCoverImg(mg, im, 0, 260, W, 620, computeCam('dolly_in', age, localT), { dim: 0.04, goldTint: false });
-
-      // 轻微暖金提亮叠加，让镂空内部的实景纹理更通透醒目
       const tint = mg.createLinearGradient(0, 320, 0, 760);
       tint.addColorStop(0, 'rgba(255,232,182,0.22)');
       tint.addColorStop(0.5, 'rgba(245,155,35,0.10)');
@@ -346,7 +466,6 @@
       mg.fillStyle = tint;
       mg.fillRect(0, 260, W, 620);
 
-      // destination-in：用实心填充字形抠出纯净剪影，内部 100% 实心无交叉线
       mg.save();
       mg.globalCompositeOperation = 'destination-in';
       mg.translate(W / 2, 540);
@@ -360,7 +479,6 @@
       });
       mg.restore();
 
-      // 用作用于外轮廓 Alpha 通道的 drop-shadow 勾勒极细外边缘与立体投影，绝无内部线条
       g.save();
       g.globalAlpha = 0.90 + 0.10 * cl(seg(age, 0.0, 0.12));
       g.filter = 'drop-shadow(0 0 1.6px rgba(255,214,136,0.92)) drop-shadow(0 0 18px rgba(245,155,35,0.28)) drop-shadow(0 16px 32px rgba(0,0,0,0.92))';
@@ -369,7 +487,6 @@
       g.restore();
     }
 
-    // 下半部：2.35:1 电影宽银幕剧照视窗（首帧起即滑入，严格对齐安全区）
     const pCard = 0.45 + 0.55 * easeOut(seg(age, 0.0, 0.28));
     if (pCard > 0.01) {
       const cx = SAFE_X, cy = 830 + (1 - pCard) * 32, cw = SAFE_W, ch = 410;
@@ -378,7 +495,6 @@
       drawCoverImg(g, im, cx, cy, cw, ch, computeCam('pan_right', age, localT), { dim: 0.24, radius: 10 });
       drawCornerBrackets(g, cx - 6, cy - 6, cw + 12, ch + 12, 26, PAL.gold, 3);
 
-      // 剧照左下角大数字/钩子标签
       const gradB = g.createLinearGradient(cx, cy + ch - 180, cx, cy + ch);
       gradB.addColorStop(0, 'rgba(9,11,16,0)');
       gradB.addColorStop(1, 'rgba(9,11,16,0.92)');
@@ -422,7 +538,6 @@
   // ===================================================================
   function drawSpotlightShot(g, d, age, localT, imgs) {
     const im = imgs.photo;
-    // 背景极暗氛围
     drawCoverImg(g, im, 0, 0, W, H, computeCam('dolly_in', age, localT), { dim: 0.86 });
     drawHeader(g, d.kicker || 'EVIDENCE SPOTLIGHT', d.title || '', seg(age, 0.0, 0.18));
 
@@ -434,11 +549,9 @@
     g.save();
     g.globalAlpha = pFrame;
 
-    // 聚光主视窗（推镜锁定焦点）
     const cam = computeCam('push_to', seg(age, 0.08, 0.72), localT, { fx, fy, zoom: d.zoom || 1.28 });
     drawCoverImg(g, im, vx, vy, vw, vh, cam, { dim: 0.14, radius: 10 });
 
-    // 聚光灯暗角压暗周边，突出聚焦区
     const spotP = easeOut(seg(age, 0.22, 0.56));
     const sx = vx + vw * lerp(0.5, fx, 0.35);
     const sy = vy + vh * lerp(0.5, fy, 0.35);
@@ -451,7 +564,6 @@
     g.fillStyle = rad;
     g.fillRect(vx, vy, vw, vh);
 
-    // 暖金荧光高亮聚焦框 + 扫光线
     if (spotP > 0.05) {
       const boxW = Math.min(540, vw * 0.62), boxH = 128;
       const bx = cl(sx - boxW / 2, vx + 36, vx + vw - boxW - 36);
@@ -459,7 +571,6 @@
       g.fillStyle = `rgba(245,155,35,${(0.14 * spotP).toFixed(3)})`;
       g.fillRect(bx, by, boxW * spotP, boxH);
       drawCornerBrackets(g, bx, by, boxW, boxH, 20, PAL.goldBright, 3.5);
-      // 聚焦标语（严格限制在框内）
       if (d.highlight_text) {
         const hf = fitText(g, d.highlight_text, boxW - 40, 32, 20, '900');
         g.fillStyle = '#FFF7E8';
@@ -471,7 +582,6 @@
     }
     g.restore();
 
-    // 视窗外框与来源角标
     g.strokeStyle = 'rgba(245,155,35,0.45)';
     g.lineWidth = 2;
     g.beginPath(); roundRectPath(g, vx, vy, vw, vh, 10); g.stroke();
@@ -482,7 +592,6 @@
       g.fillText(sf.text, vx + vw, vy + vh + 12);
     }
 
-    // 底部防碰撞批注卡列表（最多 3 条，错峰弹入，自动缩字留边距）
     const notes = (d.callouts || []).slice(0, 3);
     notes.forEach((item, idx) => {
       const np = easeOut(seg(age, 0.34 + idx * 0.14, 0.54 + idx * 0.14));
@@ -513,11 +622,9 @@
     const fgIm = imgs.fg_photo || imgs.photo2 || imgs.photo;
     const p = easeInOut(age);
 
-    // Layer 1（远景层 · 慢速 0.45×）
     const bgCam = { scale: lerp(1.03, 1.11, p), tx: lerp(-0.018, 0.018, p), ty: lerp(0.01, -0.01, p) };
     drawCoverImg(g, bgIm, 0, 0, W, H, bgCam, { dim: 0.68 });
 
-    // 2.5D 透视参考微网格（增强空间层次）
     g.save();
     g.strokeStyle = 'rgba(108,202,216,0.08)';
     g.lineWidth = 1;
@@ -529,7 +636,6 @@
 
     drawHeader(g, d.kicker || '2.5D DEPTH STAGE', d.title || '', seg(age, 0.0, 0.18));
 
-    // Layer 2（中景主体画框 · 严格夹在安全区内）
     const midP = easeOut(seg(age, 0.06, 0.34));
     const mw = 840, mh = 560;
     const mx = cl((W - mw) / 2 + lerp(20, -20, p), SAFE_X, W - SAFE_X - mw);
@@ -548,7 +654,6 @@
     drawCornerBrackets(g, mx - 8, my - 8, mw + 16, mh + 16, 26, PAL.gold, 3);
     g.restore();
 
-    // Layer 3（前景代码数据浮层 · 视差位移严格锁在安全区内）
     const fgP = easeOut(seg(age, 0.20, 0.48));
     const fgShiftX = lerp(-12, 30, p);
     if (fgP > 0.01 && (d.big_num || d.big_label)) {
@@ -571,9 +676,8 @@
       g.restore();
     }
 
-    // 底部 2-3 个前景要点标签（宽度与漂移严格锁在安全区内）
     const pts = (d.points || []).slice(0, 3);
-    const pw = SAFE_W - 24; // 880px，留出 24px 视差微漂移余量
+    const pw = SAFE_W - 24;
     pts.forEach((pt, idx) => {
       const pp = easeOut(seg(age, 0.34 + idx * 0.14, 0.56 + idx * 0.14));
       if (pp <= 0.01) return;
@@ -607,7 +711,6 @@
     ];
     const pool = [imgs.photo, imgs.photo2 || imgs.photo, imgs.fg_photo || imgs.photo];
 
-    // 前 68% 走三连闪光特写，后 32% 定格压暗爆大数字
     if (age < 0.68) {
       const slot = Math.min(2, Math.floor((age / 0.68) * 3));
       const subAge = ((age / 0.68) * 3) - slot;
@@ -616,7 +719,6 @@
       const cam = computeCam('push_to', subAge, localT, { fx: c.fx || 0.5, fy: c.fy || 0.5, zoom: 1.38 });
       drawCoverImg(g, im, 0, 0, W, H, cam, { dim: 0.28 });
 
-      // 相机取景框准星（对齐安全区）
       drawCornerBrackets(g, SAFE_X, 240, SAFE_W, 980, 40, 'rgba(255,208,122,0.85)', 3.5);
       g.save();
       g.strokeStyle = 'rgba(255,208,122,0.55)'; g.lineWidth = 2;
@@ -625,7 +727,6 @@
       g.moveTo(W / 2, 708); g.lineTo(W / 2, 752);
       g.stroke();
 
-      // 左上角快门序号 + 特写标签（严格留出框内边距）
       g.font = '800 24px "SF Mono", monospace';
       g.fillStyle = PAL.goldBright;
       g.textAlign = 'left'; g.textBaseline = 'top';
@@ -639,14 +740,12 @@
       }
       g.restore();
 
-      // 快门闪光衰减（每次切镜前 0.25 段）
       const flashA = Math.max(0, 1 - subAge * 4.2) * 0.72;
       if (flashA > 0.01) {
         g.fillStyle = `rgba(255,246,228,${flashA.toFixed(3)})`;
         g.fillRect(0, 0, W, H);
       }
     } else {
-      // 定格大数字冲击屏
       const pSlam = easeExpo(seg(age, 0.68, 0.84));
       drawCoverImg(g, pool[2] || imgs.photo, 0, 0, W, H, computeCam('dolly_out', seg(age, 0.68, 1), localT), { dim: 0.76 });
       const flashA = Math.max(0, 1 - seg(age, 0.68, 0.76)) * 0.65;
@@ -677,40 +776,45 @@
   }
 
   // ===================================================================
-  // 5. cinemag_split — 双图分屏对照（上下滑入 + 暖金动态标尺 + 反差指标）
+  // 5. cinemag_split / truestory_contrast — 双图分屏对照（兼容深/浅双主题 + 来源角标）
   // ===================================================================
-  function drawSplitShot(g, d, age, localT, imgs) {
-    g.fillStyle = PAL.bg;
+  function drawSplitShot(g, d, age, localT, imgs, P = PAL, isPaper = false, showBadge = false) {
+    g.fillStyle = P.bg;
     g.fillRect(0, 0, W, H);
-    drawHeader(g, d.kicker || 'VISUAL CONTRAST', d.title || '', seg(age, 0.0, 0.16));
+    drawHeader(g, d.kicker || (showBadge ? 'EVIDENCE CONTRAST' : 'VISUAL CONTRAST'), d.title || '', seg(age, 0.0, 0.16), P, isPaper);
 
     const pTop = easeOut(seg(age, 0.05, 0.34));
     const pBot = easeOut(seg(age, 0.16, 0.45));
-    const vx = SAFE_X, vw = SAFE_W, topY = 310, panelH = 440, gap = 22;
+    const vx = SAFE_X, vw = SAFE_W, topY = 308, panelH = showBadge ? 412 : 440, gap = 22;
     const botY = topY + panelH + gap;
 
-    // 上半屏图
     g.save();
     g.globalAlpha = pTop;
     const txOff = (1 - pTop) * -54;
-    drawCoverImg(g, imgs.photo, vx + txOff, topY, vw, panelH, computeCam('dolly_in', age, localT), { dim: 0.34, radius: 10 });
+    drawCoverImg(g, imgs.photo, vx + txOff, topY, vw, panelH, computeCam('dolly_in', age, localT), { dim: isPaper ? 0.18 : 0.34, radius: 10, goldTint: !isPaper });
     drawSplitOverlay(g, vx + txOff, topY, vw, panelH, d.top_tag || d.left_tag || '对照 A', d.top_val || d.left_val || '', d.top_desc || d.left_desc || '', PAL.accent);
+    if (isPaper) {
+      g.strokeStyle = P.line; g.lineWidth = 2;
+      g.beginPath(); roundRectPath(g, vx + txOff, topY, vw, panelH, 10); g.stroke();
+    }
     g.restore();
 
-    // 下半屏图
     g.save();
     g.globalAlpha = pBot;
     const bxOff = (1 - pBot) * 54;
-    drawCoverImg(g, imgs.photo2 || imgs.photo, vx + bxOff, botY, vw, panelH, computeCam('pan_left', age, localT), { dim: 0.30, radius: 10 });
+    drawCoverImg(g, imgs.photo2 || imgs.photo, vx + bxOff, botY, vw, panelH, computeCam('pan_left', age, localT), { dim: isPaper ? 0.18 : 0.30, radius: 10, goldTint: !isPaper });
     drawSplitOverlay(g, vx + bxOff, botY, vw, panelH, d.bottom_tag || d.right_tag || '对照 B', d.bottom_val || d.right_val || '', d.bottom_desc || d.right_desc || '', PAL.gold);
+    if (isPaper) {
+      g.strokeStyle = P.line; g.lineWidth = 2;
+      g.beginPath(); roundRectPath(g, vx + bxOff, botY, vw, panelH, 10); g.stroke();
+    }
     g.restore();
 
-    // 中央暖金动态分割线 + 菱形徽章
     const pDiv = easeOut(seg(age, 0.28, 0.52));
     if (pDiv > 0.01) {
       const midY = topY + panelH + gap / 2;
       g.save();
-      g.strokeStyle = PAL.goldBright;
+      g.strokeStyle = P.goldBright;
       g.lineWidth = 3;
       g.beginPath();
       g.moveTo(W / 2 - (vw / 2) * pDiv, midY);
@@ -718,28 +822,33 @@
       g.stroke();
 
       g.translate(W / 2, midY);
-      g.fillStyle = '#090B10';
-      g.strokeStyle = PAL.gold; g.lineWidth = 3;
+      g.fillStyle = isPaper ? '#FFFFFF' : '#090B10';
+      g.strokeStyle = P.gold; g.lineWidth = 3;
       g.beginPath(); roundRectPath(g, -46, -24, 92, 48, 24); g.fill(); g.stroke();
       g.font = '900 24px "SF Mono", monospace';
-      g.fillStyle = PAL.goldBright;
+      g.fillStyle = P.goldBright;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(d.vs_label || 'VS', 0, 1);
       g.restore();
     }
 
-    // 底部结论条
+    let nextY = botY + panelH + 14;
+    if (showBadge) {
+      const bh = drawSourceScopeBadge(g, vx, nextY, vw, d, P, isPaper);
+      if (bh > 0) nextY += bh + 10;
+    }
+
     const pNote = easeOut(seg(age, 0.46, 0.72));
     if (pNote > 0.01 && d.gap_note) {
-      const ny = botY + panelH + 34;
+      const ny = nextY + 8;
       g.save();
       g.globalAlpha = pNote;
-      g.fillStyle = 'rgba(245,155,35,0.14)';
+      g.fillStyle = isPaper ? 'rgba(200,125,20,0.12)' : 'rgba(245,155,35,0.14)';
       g.beginPath(); roundRectPath(g, vx, ny, vw, 72, 8); g.fill();
-      g.strokeStyle = 'rgba(245,155,35,0.55)'; g.lineWidth = 1.5;
+      g.strokeStyle = isPaper ? 'rgba(200,125,20,0.48)' : 'rgba(245,155,35,0.55)'; g.lineWidth = 1.5;
       g.beginPath(); roundRectPath(g, vx, ny, vw, 72, 8); g.stroke();
       const nf = fitText(g, d.gap_note, vw - PAD * 2, 29, 20, '900');
-      g.fillStyle = PAL.goldBright;
+      g.fillStyle = P.goldBright;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(nf.text, W / 2, ny + 36);
       g.restore();
@@ -753,7 +862,6 @@
     g.fillStyle = gr;
     g.fillRect(x, y + h - 190, w, 190);
 
-    // 左上角标签胶囊
     const tf = fitText(g, tag, w - 80, 24, 18, '800');
     const tw = tf.width + 32;
     g.fillStyle = 'rgba(9,11,16,0.84)';
@@ -764,7 +872,6 @@
     g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(tf.text, x + 38, y + 43);
 
-    // 左下角指标大数与说明（双字段联合防越界）
     if (val) {
       const vf = fitText(g, val, w * 0.45, 64, 38, '900');
       g.fillStyle = accentColor;
@@ -791,7 +898,6 @@
     const im = imgs.photo;
     drawCoverImg(g, im, 0, 0, W, H, computeCam('dolly_out', age, localT), { dim: 0.72 });
 
-    // 柔和扫光带
     const sweep = lerp(-200, W + 200, (localT * 0.12) % 1);
     const gl = g.createLinearGradient(sweep - 160, 0, sweep + 160, H);
     gl.addColorStop(0, 'rgba(245,155,35,0)');
@@ -802,7 +908,6 @@
 
     drawHeader(g, d.kicker || 'EDITORIAL VERDICT', d.title || '', seg(age, 0.0, 0.18));
 
-    // 大引号水印
     g.save();
     g.font = '900 220px Georgia, serif';
     g.fillStyle = 'rgba(245,155,35,0.16)';
@@ -810,7 +915,6 @@
     g.fillText('“', SAFE_X - 12, 340);
     g.restore();
 
-    // 核心大金句逐行浮现（统一 SAFE_W 约束，绝不贴边或裁切）
     const quoteText = String(d.quote || d.verdict || d.title || '');
     g.save();
     let qfs = 54;
@@ -835,7 +939,6 @@
     });
     g.restore();
 
-    // 底部出处短线 + 互动提问卡
     const pFoot = easeOut(seg(age, 0.48, 0.72));
     if (pFoot > 0.01) {
       g.save();
@@ -867,6 +970,304 @@
     }
   }
 
+  // ===================================================================
+  // 7. truestory_doc_zoom — 5号实证轨核心原语：「提前一秒发现」两段式原件推镜
+  //    Phase 1 (localT < reveal_delay): 完整无裁切原件全景（0 压暗，让观众先自己看见原件）
+  //    Phase 2 (localT >= reveal_delay): 平滑推镜聚焦 (focus_x, focus_y) + 暖金高亮框 + 轻暗角 + 错峰批注
+  // ===================================================================
+  function drawTrueStoryDocZoom(g, d, age, localT, dur, imgs, P, isPaper) {
+    const im = imgs.photo;
+    if (!isPaper && im) {
+      drawCoverImg(g, im, 0, 0, W, H, computeCam('dolly_in', age, localT), { dim: 0.90, goldTint: false });
+    } else {
+      g.fillStyle = P.bg;
+      g.fillRect(0, 0, W, H);
+    }
+
+    // 首帧即呈现标题（零延迟空屏）
+    const headP = 0.78 + 0.22 * easeOut(seg(age, 0.0, 0.14));
+    drawHeader(g, d.kicker || 'PRIMARY EVIDENCE', d.title || '', headP, P, isPaper);
+
+    const rawDelay = d.reveal_delay != null ? Number(d.reveal_delay) : 0.8;
+    const revealDelay = cl(isNaN(rawDelay) ? 0.8 : rawDelay, 0.2, dur * 0.45);
+    const transDur = Math.max(0.45, Math.min(1.05, (dur - revealDelay) * 0.48));
+    const revealP = localT < revealDelay ? 0 : easeOut(cl((localT - revealDelay) / transDur, 0, 1));
+
+    const fx = cl(d.focus_x != null ? Number(d.focus_x) : 0.50, 0.16, 0.84);
+    const fy = cl(d.focus_y != null ? Number(d.focus_y) : 0.48, 0.16, 0.84);
+
+    const vx = SAFE_X, vy = 312, vw = SAFE_W, vh = 596;
+    const frameP = 0.84 + 0.16 * easeOut(seg(age, 0.0, 0.16));
+
+    g.save();
+    g.globalAlpha = frameP;
+
+    // 证据原件主舞台（Phase 1 无裁切全景，Phase 2 推镜到焦点）
+    const focusPt = drawDocStageImg(g, im, vx, vy, vw, vh, revealP, {
+      P, isPaper, fx, fy, zoom: d.zoom || 1.38, radius: 10,
+    });
+
+    // Phase 2：轻暗角 + 香槟金高亮聚焦框（Phase 1 保持 0 遮挡）
+    if (revealP > 0.02) {
+      g.save();
+      g.beginPath(); roundRectPath(g, vx, vy, vw, vh, 10); g.clip();
+      const sx = focusPt.focusScreenX;
+      const sy = focusPt.focusScreenY;
+      const rad = g.createRadialGradient(sx, sy, 130, sx, sy, 560);
+      if (isPaper) {
+        rad.addColorStop(0, 'rgba(21,24,32,0)');
+        rad.addColorStop(0.62, `rgba(21,24,32,${(0.14 * revealP).toFixed(3)})`);
+        rad.addColorStop(1, `rgba(21,24,32,${(0.42 * revealP).toFixed(3)})`);
+      } else {
+        rad.addColorStop(0, 'rgba(9,11,16,0)');
+        rad.addColorStop(0.58, `rgba(9,11,16,${(0.28 * revealP).toFixed(3)})`);
+        rad.addColorStop(1, `rgba(9,11,16,${(0.68 * revealP).toFixed(3)})`);
+      }
+      g.fillStyle = rad;
+      g.fillRect(vx, vy, vw, vh);
+
+      const boxW = Math.min(560, vw * 0.64), boxH = 112;
+      const bx = cl(sx - boxW / 2, vx + 30, vx + vw - boxW - 30);
+      const by = cl(sy - boxH / 2, vy + 30, vy + vh - boxH - 30);
+      g.fillStyle = `rgba(${P.goldRgb},${((isPaper ? 0.18 : 0.16) * revealP).toFixed(3)})`;
+      g.fillRect(bx, by, boxW * revealP, boxH);
+      drawCornerBrackets(g, bx, by, boxW, boxH, 20, P.goldBright, 3.5);
+
+      if (d.highlight_text) {
+        const hf = fitText(g, d.highlight_text, boxW - 36, 30, 20, '900');
+        g.fillStyle = isPaper ? '#151820' : '#FFF7E8';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (!isPaper) { g.shadowColor = 'rgba(0,0,0,0.92)'; g.shadowBlur = 12; }
+        g.fillText(hf.text, bx + boxW / 2, by + boxH / 2);
+        g.shadowBlur = 0;
+      }
+      g.restore();
+    }
+
+    // 外框描边
+    g.strokeStyle = isPaper ? 'rgba(21,24,32,0.22)' : 'rgba(245,155,35,0.46)';
+    g.lineWidth = 2;
+    g.beginPath(); roundRectPath(g, vx, vy, vw, vh, 10); g.stroke();
+
+    // 紧贴证据框下方的 Source & Scope Badge
+    const badgeH = drawSourceScopeBadge(g, vx, vy + vh + 10, vw, {
+      badge_type: d.badge_type || '一手原件',
+      source: d.source,
+      scope: d.scope,
+    }, P, isPaper);
+
+    // 错峰批注卡（在 revealDelay 之后依次滑入，最多 3 条）
+    const notes = (d.callouts || []).slice(0, 3);
+    const listTop = vy + vh + 22 + badgeH;
+    notes.forEach((item, idx) => {
+      const startT = revealDelay + 0.12 + idx * 0.42;
+      const np = easeOut(cl((localT - startT) / 0.36, 0, 1));
+      if (np <= 0.01) return;
+      const ny = listTop + idx * 92 + (1 - np) * 16;
+      const txt = typeof item === 'string' ? item : `${item.label || ''}${item.val ? ' · ' + item.val : ''}`;
+      g.save();
+      g.globalAlpha = np;
+      g.fillStyle = P.panelAlpha;
+      g.beginPath(); roundRectPath(g, vx, ny, vw, 76, 8); g.fill();
+      if (isPaper) {
+        g.strokeStyle = P.line; g.lineWidth = 1.5;
+        g.beginPath(); roundRectPath(g, vx, ny, vw, 76, 8); g.stroke();
+      }
+      g.fillStyle = idx === 0 ? P.gold : P.accent;
+      g.fillRect(vx, ny, 7, 76);
+      const nf = fitText(g, txt, vw - PAD * 2, 28, 20, '800');
+      g.fillStyle = P.ivory;
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(nf.text, vx + PAD, ny + 38);
+      g.restore();
+    });
+
+    g.restore();
+  }
+
+  // ===================================================================
+  // 8. truestory_callout — 5号实证轨：实证数据/原件要点拆解（支持深/浅双主题）
+  // ===================================================================
+  function drawTrueStoryCallout(g, d, age, localT, imgs, P, isPaper) {
+    const im = imgs.photo;
+    if (!isPaper && im) {
+      drawCoverImg(g, im, 0, 0, W, H, computeCam('dolly_in', age, localT), { dim: 0.88, goldTint: false });
+    } else {
+      g.fillStyle = P.bg;
+      g.fillRect(0, 0, W, H);
+    }
+
+    drawHeader(g, d.kicker || 'EVIDENCE CALLOUT', d.title || '', 0.78 + 0.22 * easeOut(seg(age, 0.0, 0.15)), P, isPaper);
+
+    const vx = SAFE_X, vy = 312, vw = SAFE_W, vh = 468;
+    const pFrame = easeOut(seg(age, 0.0, 0.22));
+    g.save();
+    g.globalAlpha = 0.72 + 0.28 * pFrame;
+
+    if (d.doc_fit === 'contain') {
+      drawDocStageImg(g, im, vx, vy, vw, vh, 0, { P, isPaper, radius: 10 });
+    } else {
+      drawCoverImg(g, im, vx, vy, vw, vh, computeCam(d.camera || 'dolly_in', age, localT), {
+        dim: isPaper ? 0.14 : 0.22, radius: 10, goldTint: !isPaper,
+      });
+    }
+    g.strokeStyle = isPaper ? 'rgba(21,24,32,0.20)' : 'rgba(245,155,35,0.44)';
+    g.lineWidth = 2;
+    g.beginPath(); roundRectPath(g, vx, vy, vw, vh, 10); g.stroke();
+
+    // 右下/左下悬浮核心大数卡（如有 big_num）
+    if (d.big_num || d.big_label) {
+      const bp = easeOut(seg(age, 0.14, 0.38));
+      const bw = Math.min(540, vw - 44), bh = 128;
+      const bx = vx + 22, by = vy + vh - bh - 22 + (1 - bp) * 18;
+      g.save();
+      g.globalAlpha = bp;
+      g.fillStyle = isPaper ? 'rgba(255,253,248,0.95)' : 'rgba(11,14,22,0.92)';
+      g.beginPath(); roundRectPath(g, bx, by, bw, bh, 8); g.fill();
+      g.strokeStyle = P.gold; g.lineWidth = 2.5;
+      g.beginPath(); roundRectPath(g, bx, by, bw, bh, 8); g.stroke();
+      const nf = fitText(g, d.big_num || '', bw - PAD * 2, 60, 36, '900');
+      g.fillStyle = P.goldBright;
+      g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillText(nf.text, bx + PAD, by + 16);
+      if (d.big_label) {
+        const lf = fitText(g, d.big_label, bw - PAD * 2, 26, 18, '800');
+        g.fillStyle = P.ivory;
+        g.fillText(lf.text, bx + PAD, by + 84);
+      }
+      g.restore();
+    }
+
+    const badgeH = drawSourceScopeBadge(g, vx, vy + vh + 10, vw, {
+      badge_type: d.badge_type || '数据重绘',
+      source: d.source,
+      scope: d.scope,
+    }, P, isPaper);
+
+    const items = (d.callouts || d.points || []).slice(0, 3);
+    const listTop = vy + vh + 24 + badgeH;
+    items.forEach((item, idx) => {
+      const ip = easeOut(seg(age, 0.24 + idx * 0.14, 0.46 + idx * 0.14));
+      if (ip <= 0.01) return;
+      const iy = listTop + idx * 96 + (1 - ip) * 18;
+      const txt = typeof item === 'string' ? item : `${item.label || ''}${item.val ? ' · ' + item.val : ''}`;
+      g.save();
+      g.globalAlpha = ip;
+      g.fillStyle = P.panelAlpha;
+      g.beginPath(); roundRectPath(g, vx, iy, vw, 80, 8); g.fill();
+      g.strokeStyle = P.line; g.lineWidth = 1.5;
+      g.beginPath(); roundRectPath(g, vx, iy, vw, 80, 8); g.stroke();
+      g.font = '900 24px "SF Mono", monospace';
+      g.fillStyle = P.gold;
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(`0${idx + 1}`, vx + 26, iy + 40);
+      const tf = fitText(g, txt, vw - 78 - PAD, 29, 20, '800');
+      g.fillStyle = P.ivory;
+      g.fillText(tf.text, vx + 78, iy + 40);
+      g.restore();
+    });
+
+    g.restore();
+  }
+
+  // ===================================================================
+  // 9. truestory_close — 5号实证轨：克制实证收口（3 条事实结论 / 核心判断 + 提问）
+  // ===================================================================
+  function drawTrueStoryClose(g, d, age, localT, imgs, P, isPaper) {
+    const im = imgs.photo;
+    if (!isPaper && im) {
+      drawCoverImg(g, im, 0, 0, W, H, computeCam('dolly_out', age, localT), { dim: 0.84, goldTint: false });
+    } else {
+      g.fillStyle = P.bg;
+      g.fillRect(0, 0, W, H);
+    }
+
+    drawHeader(g, d.kicker || 'EVIDENCE SUMMARY', d.title || '回到事实本身', 0.8 + 0.2 * easeOut(seg(age, 0.0, 0.16)), P, isPaper);
+
+    const takeaways = (d.takeaways || []).slice(0, 3);
+    let curY = 340;
+
+    if (takeaways.length) {
+      takeaways.forEach((tk, idx) => {
+        const tp = easeOut(seg(age, 0.08 + idx * 0.14, 0.30 + idx * 0.14));
+        if (tp <= 0.01) return;
+        const y = curY + idx * 144 + (1 - tp) * 18;
+        g.save();
+        g.globalAlpha = tp;
+        g.fillStyle = P.panelAlpha;
+        g.beginPath(); roundRectPath(g, SAFE_X, y, SAFE_W, 122, 10); g.fill();
+        g.strokeStyle = P.line; g.lineWidth = 1.5;
+        g.beginPath(); roundRectPath(g, SAFE_X, y, SAFE_W, 122, 10); g.stroke();
+        g.fillStyle = idx === takeaways.length - 1 ? P.gold : P.accent;
+        g.fillRect(SAFE_X, y, 8, 122);
+
+        g.font = '900 22px "SF Mono", monospace';
+        g.fillStyle = P.goldBright;
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.fillText(`FACT 0${idx + 1}`, SAFE_X + PAD, y + 20);
+
+        const tf = fitText(g, String(tk), SAFE_W - PAD * 2, 33, 22, '800');
+        g.fillStyle = P.ivory;
+        g.fillText(tf.text, SAFE_X + PAD, y + 58);
+        g.restore();
+      });
+      curY += takeaways.length * 144 + 28;
+    } else {
+      const quoteText = String(d.quote || d.verdict || d.title || '');
+      g.save();
+      let qfs = 50;
+      g.font = `900 ${qfs}px "NSC", sans-serif`;
+      const lines = d.lines && d.lines.length ? d.lines.map(String) : wrapLines(g, quoteText, SAFE_W, 4);
+      while (qfs > 32 && lines.length && Math.max(...lines.map(l => g.measureText(l).width)) > SAFE_W) {
+        qfs -= 2;
+        g.font = `900 ${qfs}px "NSC", sans-serif`;
+      }
+      const step = Math.round(qfs * 1.48);
+      lines.forEach((ln, idx) => {
+        const lp = easeOut(seg(age, 0.10 + idx * 0.12, 0.32 + idx * 0.12));
+        if (lp <= 0.01) return;
+        const y = curY + 40 + idx * step + (1 - lp) * 18;
+        const lf = fitText(g, ln, SAFE_W, qfs, 26, '900');
+        g.globalAlpha = lp;
+        g.fillStyle = idx === lines.length - 1 ? P.goldBright : P.ivory;
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.fillText(lf.text, SAFE_X, y);
+      });
+      g.restore();
+      curY += 60 + lines.length * step + 30;
+    }
+
+    // 来源与口径脚注
+    const pFoot = easeOut(seg(age, 0.42, 0.68));
+    if (pFoot > 0.01) {
+      g.save();
+      g.globalAlpha = pFoot;
+      if (d.source || d.scope || d.credit) {
+        drawSourceScopeBadge(g, SAFE_X, curY, SAFE_W, {
+          badge_type: d.badge_type || '实证来源',
+          source: d.source || d.credit,
+          scope: d.scope,
+        }, P, isPaper);
+        curY += 64;
+      }
+      if (d.question) {
+        const qy = Math.min(1110, curY + 12);
+        g.fillStyle = P.panelAlpha;
+        g.beginPath(); roundRectPath(g, SAFE_X, qy, SAFE_W, 128, 10); g.fill();
+        g.strokeStyle = isPaper ? 'rgba(200,125,20,0.48)' : 'rgba(245,155,35,0.52)'; g.lineWidth = 2;
+        g.beginPath(); roundRectPath(g, SAFE_X, qy, SAFE_W, 128, 10); g.stroke();
+        g.font = '800 22px "SF Mono", "NSC", monospace';
+        g.fillStyle = P.gold;
+        g.textAlign = 'left'; g.textBaseline = 'top';
+        g.fillText('评论区聊聊', SAFE_X + PAD, qy + 22);
+        const qf = fitText(g, d.question, SAFE_W - PAD * 2, 31, 22, '900');
+        g.fillStyle = P.ivory;
+        g.fillText(qf.text, SAFE_X + PAD, qy + 62);
+      }
+      g.restore();
+    }
+  }
+
   // ---------- 主入口：window.renderCinemag ----------
   window.renderCinemag = function renderCinemag(t, D, curCard) {
     const canvas = document.getElementById('cm-stage');
@@ -878,6 +1279,9 @@
     const dur = Math.max(0.5, t1 - t0);
     const localT = Math.max(0, t - t0);
     const age = cl(localT / dur, 0, 1);
+
+    const isPaper = !!(d.paper_mode != null ? d.paper_mode : D.paperMode);
+    const P = isPaper ? PAPER_PAL : PAL;
 
     // 预加载当前卡片涉及的所有图片
     const keys = ['photo', 'photo2', 'fg_photo', 'bg_photo'];
@@ -892,7 +1296,7 @@
     }
 
     g.clearRect(0, 0, W, H);
-    g.fillStyle = PAL.bg;
+    g.fillStyle = P.bg;
     g.fillRect(0, 0, W, H);
 
     // 切镜微淡入（首镜 t0===0 瞬间亮起，避免开场 0.2s 空屏拦截）
@@ -901,7 +1305,15 @@
     g.globalAlpha = fadeIn;
 
     const kind = curCard.type;
-    if (kind === 'cinemag_mask') {
+    if (kind === 'truestory_doc_zoom') {
+      drawTrueStoryDocZoom(g, d, age, localT, dur, imgs, P, isPaper);
+    } else if (kind === 'truestory_callout') {
+      drawTrueStoryCallout(g, d, age, localT, imgs, P, isPaper);
+    } else if (kind === 'truestory_contrast') {
+      drawSplitShot(g, d, age, localT, imgs, P, isPaper, true);
+    } else if (kind === 'truestory_close') {
+      drawTrueStoryClose(g, d, age, localT, imgs, P, isPaper);
+    } else if (kind === 'cinemag_mask') {
       drawMaskShot(g, d, age, localT, imgs);
     } else if (kind === 'cinemag_spotlight') {
       drawSpotlightShot(g, d, age, localT, imgs);
@@ -910,7 +1322,7 @@
     } else if (kind === 'cinemag_flash') {
       drawFlashShot(g, d, age, localT, imgs);
     } else if (kind === 'cinemag_split') {
-      drawSplitShot(g, d, age, localT, imgs);
+      drawSplitShot(g, d, age, localT, imgs, PAL, false, false);
     } else if (kind === 'cinemag_quote') {
       drawQuoteShot(g, d, age, localT, imgs);
     } else {

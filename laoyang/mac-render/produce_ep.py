@@ -61,11 +61,17 @@ def build_runtime_env() -> dict[str, str]:
                     continue
                 k, v = s.split("=", 1)
                 env.setdefault(k.strip(), v.strip().strip("\"'"))
+    tts_env_file = ROOT / "tts.env"
+    if tts_env_file.exists():
+        env.setdefault("LY_TTS_ENV", str(tts_env_file))
     if sys.platform == "darwin":
         mac_whisper = Path("/Users/yangfan/mlx-whisper-env/bin/python")
-        if mac_whisper.exists():
-            env.setdefault("LY_WHISPER_PY", str(mac_whisper))
-            env.setdefault("LY_WHISPER_MODEL", "mlx-community/whisper-small-mlx")
+        try:
+            if mac_whisper.exists():
+                env.setdefault("LY_WHISPER_PY", str(mac_whisper))
+                env.setdefault("LY_WHISPER_MODEL", "mlx-community/whisper-small-mlx")
+        except OSError:
+            pass
         env.setdefault("HTTP_PROXY", "http://127.0.0.1:7897")
         env.setdefault("HTTPS_PROXY", "http://127.0.0.1:7897")
         env.setdefault("NO_PROXY", "127.0.0.1,localhost")
@@ -123,6 +129,17 @@ CINEMAG_KINDS = {
     "cinemag_flash", "cinemag_split", "cinemag_quote",
 }
 
+# TrueStory Track v1（5号/实证轨 · 一手原件两段式推镜 × 代码化质检归档，完全兼容 4号影图轨原语）
+TRUESTORY_NATIVE_KINDS = {
+    "truestory_doc_zoom", "truestory_callout", "truestory_contrast", "truestory_close",
+}
+TRUESTORY_KINDS = TRUESTORY_NATIVE_KINDS | CINEMAG_KINDS
+TRUESTORY_FORBIDDEN_WORDS = (
+    "账本", "扎眼", "扎心", "老板必看", "民企老板必看", "千万别", "三招教你",
+    "避坑指南", "洗劫", "崩塌", "爆雷", "白干", "惊天真相", "割肉",
+    "水龙头开着", "宏观水箱", "赋能", "维度", "底层逻辑闭环", "物价偏冷",
+)
+
 VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
 
 
@@ -135,6 +152,9 @@ TRACK_ALIASES = {
     "拼贴": "collage_v1", "拼贴轨": "collage_v1", "collage": "collage_v1", "collage_v1": "collage_v1",
     "4": "cinemag_v1", "4号": "cinemag_v1", "4号轨": "cinemag_v1", "四号": "cinemag_v1", "四号轨": "cinemag_v1",
     "影图": "cinemag_v1", "影图轨": "cinemag_v1", "cinemag": "cinemag_v1", "cinemag_v1": "cinemag_v1",
+    "5": "truestory_v1", "5号": "truestory_v1", "5号轨": "truestory_v1", "五号": "truestory_v1", "五号轨": "truestory_v1",
+    "轨道5": "truestory_v1", "实证": "truestory_v1", "实证轨": "truestory_v1", "实证短片": "truestory_v1", "实证短片轨": "truestory_v1",
+    "truestory": "truestory_v1", "truestory_v1": "truestory_v1", "true_story": "truestory_v1", "true-story": "truestory_v1",
     "observatory": "observatory_v1", "observatory_v1": "observatory_v1", "黑金轨": "observatory_v1",
 }
 
@@ -158,6 +178,10 @@ def is_collage_brief(brief: dict) -> bool:
 
 def is_cinemag_brief(brief: dict) -> bool:
     return resolve_track_layout(brief) == "cinemag_v1"
+
+
+def is_truestory_brief(brief: dict) -> bool:
+    return resolve_track_layout(brief) == "truestory_v1"
 
 # 6 套国际顶级咨询视觉原型（v5.0：每期强制轮换，禁止与上一期复用同一原型与开场钩子）
 TRACK_PRESETS = {
@@ -259,6 +283,7 @@ def validate_brief(brief: dict) -> list[str]:
     observatory = is_observatory_brief(brief)
     collage = is_collage_brief(brief)
     cinemag = is_cinemag_brief(brief)
+    truestory = is_truestory_brief(brief)
     if dossier:
         preset_id = brief.get("preset") or brief.get("dossierPreset")
         if preset_id and preset_id not in DOSSIER_PRESETS:
@@ -270,6 +295,22 @@ def validate_brief(brief: dict) -> list[str]:
     prev_kind = None
     for i, sh in enumerate(shots, 1):
         kind = sh.get("kind", "")
+        if truestory:
+            if kind not in TRUESTORY_KINDS:
+                errs.append(f"镜 {i:02d} 未知 5号/实证轨原语 kind='{kind}'，可用：{sorted(TRUESTORY_KINDS)}")
+            if prev_kind and kind == prev_kind:
+                errs.append(f"门禁5失败：镜 {i-1:02d} 与镜 {i:02d} 连续重复使用同一组件 '{kind}'")
+            prev_kind = kind
+            d_obj = sh.get("data") or {}
+            pq = sh.get("pixabay_query") or d_obj.get("pixabay_query", "")
+            for _pk in ("photo", "photo2", "fg_photo", "bg_photo"):
+                ph = sh.get(_pk) or d_obj.get(_pk, "")
+                if ph and isinstance(ph, str) and not ph.startswith(("assets/", "data:")):
+                    cand = PHOTO_LIB / (ph if os.path.splitext(ph)[1] else f"{ph}.jpg")
+                    if not pq and not cand.exists() and not Path(ph).exists():
+                        avail = sorted(p.stem for p in PHOTO_LIB.glob("*.jpg"))
+                        errs.append(f"镜 {i:02d} 找不到实证素材 {_pk}='{ph}'（且未给 pixabay_query），photo_lib 可用：{avail}")
+            continue
         if cinemag:
             if kind not in CINEMAG_KINDS:
                 errs.append(f"镜 {i:02d} 未知 Cinemag 原语 kind='{kind}'，可用：{sorted(CINEMAG_KINDS)}")
@@ -1098,7 +1139,129 @@ def compile_cinemag_episode(brief: dict) -> Path:
     return ep_dir
 
 
+
+def compile_truestory_episode(brief: dict) -> Path:
+    ep_dir = EPS_DIR / brief["slug"]
+    assets_dir = ep_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    tags = list(brief["publish"].get("tags") or [])
+    if "#民营企业" not in tags:
+        tags = ["#民营企业"] + tags
+    tags = tags[:4]
+
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    for i, sh in enumerate(brief["shots"], 1):
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
+        sec_lbl = sh.get("sec", f"章节{min(6, (i - 1) // 2 + 1)}")
+        if sec_lbl not in secs_map:
+            sec_id = f"s{len(secs_list) + 1}"
+            secs_map[sec_lbl] = sec_id
+            secs_list.append({"id": sec_id, "label": sec_lbl})
+        sec_id = secs_map[sec_lbl]
+
+        line_entry = {
+            "sec": sec_id,
+            "sub": sh["sub"],
+            "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
+        }
+        if sh.get("hi"):
+            line_entry["hi"] = sh["hi"]
+        lines_obj[vk] = line_entry
+
+        anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
+        card_data = dict(sh.get("data") or {})
+        for k in (
+            "kicker", "title", "camera", "source", "scope", "credit", "badge", "badge_type", "evidence_type",
+            "reveal_delay", "paper_mode", "doc_fit", "takeaways",
+            "big_num", "big_label", "verdict",
+            "photo", "photo2", "fg_photo", "bg_photo",
+            "mask_title", "mask_style", "hook_line",
+            "focus_x", "focus_y", "zoom", "highlight_text", "callouts",
+            "points", "crops",
+            "top_tag", "top_val", "top_desc", "left_tag", "left_val", "left_desc",
+            "bottom_tag", "bottom_val", "bottom_desc", "right_tag", "right_val", "right_desc",
+            "vs_label", "gap_note",
+            "quote", "lines", "question",
+        ):
+            if k in sh and k not in card_data:
+                card_data[k] = sh[k]
+
+        pq = sh.get("pixabay_query") or card_data.pop("pixabay_query", "")
+        for _pk in ("photo", "photo2", "fg_photo", "bg_photo"):
+            ph = card_data.get(_pk, "")
+            if ph and isinstance(ph, str) and not ph.startswith("data:"):
+                if ph.startswith("assets/") and (ep_dir / ph).exists():
+                    continue
+                fname = ph if os.path.splitext(ph)[1] else f"{ph}.jpg"
+                src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
+                if src.exists():
+                    shutil.copy2(src, assets_dir / src.name)
+                    card_data[_pk] = f"assets/{src.name}"
+        if not card_data.get("photo") and pq:
+            fname = f"px_{sk}.jpg"
+            if fetch_pixabay_photo(pq, assets_dir / fname):
+                card_data["photo"] = f"assets/{fname}"
+            else:
+                shutil.copy2(PHOTO_LIB / "fiscal_hall.jpg", assets_dir / fname)
+                card_data["photo"] = f"assets/{fname}"
+
+        step_specs = [a if "|" in a else f"{vk}|{a}|s" for a in anchors]
+        cards_arr.append({
+            "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+            "at": vk, "steps": step_specs, "data": card_data,
+        })
+
+    bgm_cfg = dict(brief.get("bgm") or {})
+    bgm_cfg.setdefault("seed", 1)
+    bgm_cfg.setdefault("depth_db", 12.0)
+    bgm_cfg.setdefault("target_gap_db", 15.0)
+
+    lines_json = {
+        "style": "deep", "v": 3, "layout": "truestory_v1",
+        "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", False),
+        "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
+        "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
+        "gapSec": 0.22, "secGap": 0.45, "tailSec": 0.8,
+        "payoff": brief.get("payoff", "v03"),
+        "situation": brief.get("situation", brief["shots"][0]["sub"]),
+        "tension": brief.get("tension", brief["series_sub"]),
+        "decision": brief.get("decision", brief["publish"]["desc"][:80]),
+        "essence": brief.get("essence", brief["series_title"]),
+        "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
+        "frame": {
+            "seriesLine": brief.get("frame_title", brief["series_title"]),
+            "column": brief["column"], "ep": brief["ep"],
+        },
+        "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
+        "cover": {
+            "look": "cube", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
+            "en": brief["cover"].get("en", "LAOYANG CUBE · TRUE STORY"),
+            "sub": brief["cover"].get("sub", brief["series_sub"]),
+            "tag": brief["ep"], "tag2": brief["cover"].get("tag2", "实证短片版"),
+            "chip": brief["cover"].get("chip", f"老杨魔方 · {brief['column'].split('/')[-1].strip()}"),
+        },
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
+    }
+    if brief.get("paper_mode") or brief.get("paperMode"):
+        lines_json["paperMode"] = True
+    if brief.get("sfx"):
+        lines_json["sfx"] = brief["sfx"]
+    (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ep_dir / "scenes.js").write_text("// TrueStory Track v1 (5号/实证轨) uses core/cinemag_stage.js\n", encoding="utf-8")
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
+        "short_title": brief["publish"]["title"],
+        "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ep_dir
+
+
 def compile_episode(brief: dict) -> Path:
+    if is_truestory_brief(brief):
+        return compile_truestory_episode(brief)
     if is_cinemag_brief(brief):
         return compile_cinemag_episode(brief)
     if is_collage_brief(brief):
@@ -1294,6 +1457,7 @@ def main():
     ap.add_argument("--no-upload", action="store_true", help="仅渲染至本地输出目录，不上传云盘")
     ap.add_argument("--outbox", default="", help="自定义成片输出目录（默认 Mac: 待审/，Linux: <repo>/outbox/）")
     ap.add_argument("--jobs", type=int, default=0, help="并行渲染进程数（默认 Mac=8，Linux 按 CPU 核数自适应 2–8）")
+    ap.add_argument("--review-cut", action="store_true", help="渲染后执行 review_cut.py 自动化质检与归档（5号实证轨默认开启）")
     args = ap.parse_args()
 
     brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
@@ -1317,7 +1481,9 @@ def main():
             print("JS_SYNTAX_ERROR:", chk.stderr)
             sys.exit(2)
 
-    if is_cinemag_brief(brief):
+    if is_truestory_brief(brief):
+        print(f"COMPILED_OK | track=truestory_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    elif is_cinemag_brief(brief):
         print(f"COMPILED_OK | track=cinemag_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
     elif is_collage_brief(brief):
         print(f"COMPILED_OK | track=collage_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
@@ -1346,6 +1512,9 @@ def main():
         build_out = run_step([PY, str(CORE / "build.py"), str(ep_dir)], log_f, env, "3. BUILD")
         qc_out = run_step([PY, str(CORE / "qc.py"), str(ep_dir), "--liveness", "--strict-liveness"], log_f, env, "4. STRICT QC")
         run_step([PY, str(CORE / "render.py"), str(ep_dir), "final", "--jobs", str(jobs)], log_f, env, "5. RENDER")
+        review_out = ""
+        if is_truestory_brief(brief) or args.review_cut:
+            review_out = run_step([PY, str(CORE / "review_cut.py"), str(ep_dir)], log_f, env, "5.5 REVIEW CUT")
         run_step([PY, str(CORE / "cover.py"), str(ep_dir)], log_f, env, "6. COVER")
 
         raw_mp4 = sorted((ep_dir / "out").glob("*.mp4"))[0]
@@ -1370,6 +1539,9 @@ def main():
         print(f"MEDIA:  {mp4_name} | {dur:.1f}s | {final_mb:.1f} MB | {lufs_line}")
         print(f"PACE:   {pace_line}")
         print(f"QC:     {qc_line}")
+        if review_out:
+            rev_line = next((l for l in review_out.splitlines() if l.startswith(("REVIEW_PASS", "REVIEW_FAIL"))), "OK")
+            print(f"REVIEW: {rev_line}")
 
         if not args.no_upload:
             up = upload_hybrid(out_dir, brief["slug"], mp4_name, env, log_f)

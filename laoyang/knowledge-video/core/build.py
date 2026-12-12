@@ -44,8 +44,10 @@ DOSSIER = D.get("layout") == "dossier_v1"   # Dossier Track v1（机构档案/�
 OBSERVATORY = D.get("layout") == "observatory_v1"   # Observatory Track v1（极地光学观测轨）：shell_observatory.html + observatory_stage.js + observatory_audio.py
 CINE3D = D.get("layout") == "cine3d_v1"   # Cine-Brief 3D 旗舰轨道：shell_cine3d.html + vendor/three.min.js + cine3d_stage.js + dossier_audio.py
 COLLAGE = D.get("layout") == "collage_v1"   # Collage Track v1（财经杂志纸艺拼贴轨）：shell_collage.html + collage_stage.js + collage_audio.py
-CINEMAG = D.get("layout") == "cinemag_v1"   # Cinemag Track v1（影图轨 · 实景图片×代码电影级叙事）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
-DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE or CINEMAG   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
+CINEMAG = D.get("layout") == "cinemag_v1"   # Cinemag Track v1（4号/影图轨 · 实景图片×代码电影级叙事）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
+TRUESTORY = D.get("layout") == "truestory_v1"   # TrueStory Track v1（5号/实证轨 · 一手原件两段式推镜×代码化质检归档）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
+CINEMAG_ENGINE = CINEMAG or TRUESTORY
+DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE or CINEMAG_ENGINE   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
 _STINGER_DEFAULT = D.get("layout") in ("anim_v2", "dossier_v1", "observatory_v1", "collage_v1", "cine3d_v1", "cinemag_v1")
 _RAW_STINGER = D.get("ipStinger", _STINGER_DEFAULT)
 IP_STINGER = bool(DEEP and _RAW_STINGER)
@@ -191,7 +193,7 @@ elif DEEP and COLLAGE:
            .replace("__T1__", D["series"]["title"])
            .replace("__COLUMN__", FR.get("column", "LAOYANG COLLAGE"))
            .replace("__EPNO__", FR.get("ep", "")))
-elif DEEP and CINEMAG:
+elif DEEP and CINEMAG_ENGINE:
     FR = D.get("frame", {})
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
     TH = None
@@ -199,7 +201,7 @@ elif DEEP and CINEMAG:
            .replace("//@CINEMAG_STAGE", open(f"{CORE}/cinemag_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/ip_stinger.js", encoding="utf-8").read() + ("\n" + ep_js if ep_js.strip() else ""))
            .replace("/*@EP_CSS*/", ep_css)
            .replace("__T1__", D["series"]["title"])
-           .replace("__COLUMN__", FR.get("column", "LAOYANG CINEMAG"))
+           .replace("__COLUMN__", FR.get("column", "LAOYANG TRUESTORY" if TRUESTORY else "LAOYANG CINEMAG"))
            .replace("__EPNO__", FR.get("ep", "")))
 elif DEEP:
     FR = D.get("frame", {})
@@ -357,7 +359,7 @@ for k in keys:
         assert "".join(x.replace("|", "") for x in scr).rstrip("。") == full, (k, scr)
         cuts = []; pos = 0
         for x in scr[:-1]: pos += len(x.replace("|", "")); cuts.append(pos)
-    elif OBSERVATORY or COLLAGE or CINEMAG:
+    elif OBSERVATORY or COLLAGE or CINEMAG_ENGINE:
         # Observatory Track v1：4~8 字意群拆分（标点优先 + 语音气口 + 保护词/数字不腰斩）
         _obs_pauses = {}
         _ppos = 0; _prev_e = None
@@ -429,7 +431,7 @@ for k in keys:
     chunks = [(full[bnd[j]:bnd[j+1]], bnd[j], ts[j], (ts[j+1] - 0.1) if j + 1 < len(bnd) - 1 else ts[j+1]) for j in range(len(bnd) - 1)]
     manual = [x.rstrip("。") for x in scr] if scr else None
     for txt, off, s, e in chunks:
-        if OBSERVATORY or COLLAGE or CINEMAG:
+        if OBSERVATORY or COLLAGE or CINEMAG_ENGINE:
             clean_txt = txt.strip("，、：；？！。 ")
             if not clean_txt: continue
             ln = [clean_txt]
@@ -480,7 +482,7 @@ for k in keys:
         else: ln = [txt[:txt.index(br) + len(br)], txt[txt.index(br) + len(br):]] if br and br in txt else split2(txt, wb2)
         w = max(cw(x) for x in ln)
         item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(840 / w))}
-        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1", "collage_v1", "cinemag_v1"):
+        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1", "collage_v1", "cinemag_v1", "truestory_v1"):
             wl = []; cur_p = off
             for line_s in ln:
                 row = []
@@ -495,7 +497,7 @@ for s in subs: print("SUB", s["fs"], " / ".join(s["lines"]))
 
 # ---------- sfx（v2.2：采样音效库 + 自合成；v9：autoSfx 按卡片和动效锚点自动排点） ----------
 V9 = D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2")
-AUTO_SFX = bool(D.get("autoSfx", V9)) and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE and not CINEMAG
+AUTO_SFX = bool(D.get("autoSfx", V9)) and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE and not CINEMAG_ENGINE
 SFXLIB = D.get("sfxlib", {})
 # 真实金属音效（2026-11-28）：深度版自动音效默认用 Flowith 镜头原声里剪的金属声，替换程序合成的那几种；lines.json 的 sfxlib 同名项优先
 if DEEP and AUTO_SFX and D.get("metalSfx", True):
@@ -690,7 +692,7 @@ elif COLLAGE and D.get("autoSfx", True) and not REGRESS:
         if all(abs(_e["t"] - _k["t"]) >= 0.40 for _k in _kept):
             _kept.append(_e)
     sfx = _kept
-elif CINEMAG and D.get("autoSfx", True) and not REGRESS:
+elif CINEMAG_ENGINE and D.get("autoSfx", True) and not REGRESS:
     _cm_auto = []
     for _i, _c in enumerate(CARDS):
         _at = _c["at"]; _t0 = 0.0 if _i == 0 else (A[_at] - 0.15 if "|" in _at else tl[_at][0] - 0.3)
@@ -715,6 +717,20 @@ elif CINEMAG and D.get("autoSfx", True) and not REGRESS:
         elif _ct == "cinemag_quote":
             _cm_auto.append({"t": round(_t0 + 0.10, 3), "kind": "camera_push"})
             if _sts: _cm_auto.append({"t": round(_sts[-1], 3), "kind": "sub_drop"})
+        elif _ct == "truestory_doc_zoom":
+            _rdelay = float((_c.get("data") or {}).get("reveal_delay", 0.8))
+            _cm_auto.append({"t": round(max(0.04, _t0 + 0.05), 3), "kind": "doc_slide"})
+            _cm_auto.append({"t": round(_t0 + max(0.25, _rdelay), 3), "kind": "camera_push"})
+            if _sts: _cm_auto.append({"t": round(_sts[-1], 3), "kind": "glass_ping"})
+        elif _ct == "truestory_callout":
+            _cm_auto.append({"t": round(_t0 + 0.08, 3), "kind": "doc_slide"})
+            if _sts: _cm_auto.append({"t": round(_sts[0], 3), "kind": "ruler_tick"})
+        elif _ct == "truestory_contrast":
+            _cm_auto.append({"t": round(_t0 + 0.08, 3), "kind": "doc_slide"})
+            if _sts: _cm_auto.append({"t": round(_sts[0], 3), "kind": "glass_ping"})
+        elif _ct == "truestory_close":
+            _cm_auto.append({"t": round(_t0 + 0.10, 3), "kind": "camera_push"})
+            if _sts: _cm_auto.append({"t": round(_sts[-1], 3), "kind": "sub_drop"})
     _cm_auto.sort(key=lambda x: x["t"])
     _kept = list(sfx)
     for _e in _cm_auto:
@@ -734,7 +750,7 @@ if DEEP and D.get("chapterTrans", False):
         _it = _tlib[(_h + _i) % len(_tlib)]
         TRANS.append({"t": round(_t, 3), "id": _it["id"], "peak": _it["peak"], "len": _it["len"], "lvl": _it.get("lvl", -3)})
     sfx = [e for e in sfx if all(abs(e["t"] - tr["t"]) > 0.6 for tr in TRANS)]
-if not AUTO_SFX and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE and not CINEMAG:
+if not AUTO_SFX and not DOSSIER and not OBSERVATORY and not CINE3D and not COLLAGE and not CINEMAG_ENGINE:
     assert len(sfx) <= 20, (len(sfx), sfx)
 # ---------- audio ----------
 os.makedirs("build", exist_ok=True)
@@ -861,7 +877,7 @@ elif COLLAGE:
         _bed = _collage_aud.compose_collage_bed(DUR, _ksecs, style=_aud_style, sr=SR, seed=int(_kcfg.get("seed", 1)))
         _, bg = _collage_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_kcfg.get("depth_db", 12.0)), target_gap_db=float(_kcfg.get("target_gap_db", 15.0)))
         g = 1.0
-elif CINEMAG:
+elif CINEMAG_ENGINE:
     sys.path.insert(0, CORE); import dossier_audio as _dossier_aud
     if REGRESS or _bgm_cfg is False or (isinstance(_bgm_cfg, dict) and _bgm_cfg.get("synth") in ("none", "", False)):
         bg = np.zeros(N, np.float32); g = 0.0
@@ -870,7 +886,8 @@ elif CINEMAG:
         _card_timings = [{"t0": 0.0 if _i == 0 else (A[_c["at"]] - 0.15 if "|" in _c["at"] else tl[_c["at"]][0] - 0.3), "type": _c["type"]} for _i, _c in enumerate(CARDS)]
         _cmsecs = _cmcfg.get("sections") or _dossier_aud.build_sections_from_cards(_card_timings, DUR)
         _explicit_synth = _cmcfg.get("synth")
-        _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else "cinematic-drift"
+        _default_aud_style = "analytical-pulse" if TRUESTORY else "cinematic-drift"
+        _aud_style = _explicit_synth if (isinstance(_explicit_synth, str) and _explicit_synth.strip() and _explicit_synth.strip() not in ("auto", "preset")) else _default_aud_style
         _bed = _dossier_aud.compose_dossier_bed(DUR, _cmsecs, style=_aud_style, sr=SR, seed=int(_cmcfg.get("seed", 1)))
         _, bg = _dossier_aud.duck_and_mix_bed(_bed, vo, speech, sr=SR, depth_db=float(_cmcfg.get("depth_db", 12.0)), target_gap_db=float(_cmcfg.get("target_gap_db", 15.0)))
         g = 1.0
@@ -1318,7 +1335,7 @@ elif DEEP and COLLAGE:
     if _COLLAGE_PRESET:
         data["collagePreset"] = _COLLAGE_PRESET
     dj = json.dumps(data, ensure_ascii=False)
-elif DEEP and CINEMAG:
+elif DEEP and CINEMAG_ENGINE:
     for _ci, _c in enumerate(data["cards"]):
         _cd = _c.get("data") or {}
         for _pk in ("photo", "photo2", "fg_photo", "bg_photo"):
@@ -1346,6 +1363,10 @@ elif DEEP and CINEMAG:
         _cm_secs.append(dict(_s, start=_st, label=_sec_labels.get(_s["id"], _s["id"])))
     data["secs"] = _cm_secs
     data["cinemag"] = True
+    if TRUESTORY:
+        data["truestory"] = True
+        if D.get("paperMode"):
+            data["paperMode"] = True
     dj = json.dumps(data, ensure_ascii=False)
 elif DEEP:
     def img_size(f):   # 不依赖 Pillow（出片机 venv 未必装），用 ffprobe 读尺寸
@@ -1439,7 +1460,7 @@ elif DEEP and COLLAGE:
                 _mime = "data:image/png;base64," if _pv.endswith(".png") else "data:image/jpeg;base64,"
                 _cd[_pk] = _mime + b64(_COLLAGE_IMGS[_pv])
     djp = json.dumps(cpre, ensure_ascii=False)
-elif DEEP and CINEMAG:
+elif DEEP and CINEMAG_ENGINE:
     cmpre = _inline_stinger_imgs(json.loads(dj))
     for _c in cmpre.get("cards", []):
         _cd = _c.get("data") or {}

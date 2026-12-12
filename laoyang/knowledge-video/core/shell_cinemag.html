@@ -4,8 +4,8 @@
 <title>老杨魔方 · __T1__</title>
 <style>
 /* =====================================================================
-   老杨魔方 · 4号 / 影图轨 Cinemag Track v1 (1080×1920)
-   暗调黑金纪录片画报 × 防露边电影运镜 × 6 大图码融合镜头
+   老杨魔方 · 4号/影图轨 Cinemag v1 & 5号/实证轨 TrueStory v1 (1080×1920)
+   暗调黑金纪录片画报 × 可选浅纸档案模式 (.cm-paper) × 防露边电影运镜
    ===================================================================== */
 @font-face{font-family:"NSC";src:url(__FONT__) format("truetype");font-weight:800 900}
 @font-face{font-family:"NSC";src:url(font_b.ttf) format("truetype");font-weight:100 700}
@@ -146,6 +146,67 @@ html,body{background:var(--cm-bg);height:100%;overflow:hidden;font-family:var(--
 #cm-prog .meta{margin-top:11px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:18px;font-weight:700;color:var(--cm-muted);letter-spacing:0.06em}
 #cm-prog .meta .sec{color:var(--cm-ink2);font-family:var(--sans);font-weight:800}
 
+/* =====================================================================
+   5号 / 实证轨 · 可选浅纸档案模式（paper_mode: true -> #v.cm-paper）
+   暖米纸面 #F3EFE6 + 深墨 #151820 + 香槟琥珀金 #B86D0B + 清晰护底
+   ===================================================================== */
+#v.cm-paper,
+#v.cm-paper #anim-stage{background:#F3EFE6;color:#151820}
+#v.cm-paper #cm-scrim{
+  background:
+    linear-gradient(180deg,
+      rgba(243,239,230,0.96) 0%,
+      rgba(243,239,230,0.82) 9.5%,
+      rgba(243,239,230,0.0) 17%,
+      rgba(243,239,230,0.0) 69%,
+      rgba(243,239,230,0.82) 77%,
+      rgba(243,239,230,0.96) 87%,
+      rgba(243,239,230,0.99) 100%);
+}
+#v.cm-paper #cm-grain{opacity:0.03;mix-blend-mode:multiply}
+#v.cm-paper #cm-bar{color:#3A3F4B;border-bottom-color:rgba(21,24,32,0.16)}
+#v.cm-paper #cm-bar .brand{color:#151820}
+#v.cm-paper #cm-bar .col{color:#3A3F4B}
+#v.cm-paper #cm-bar .sep{color:rgba(21,24,32,0.28)}
+#v.cm-paper #cm-bar .ep{
+  background:rgba(184,109,11,0.12);color:#9A5500;
+  border-color:rgba(184,109,11,0.45);
+}
+#v.cm-paper #cm-bar .tc{color:#646A78}
+#v.cm-paper .cm-stage-pill{
+  background:rgba(255,255,255,0.68);
+  border-color:rgba(21,24,32,0.15);
+  color:#646A78;
+}
+#v.cm-paper .cm-stage-pill.done{
+  background:rgba(255,255,255,0.85);
+  color:#3A3F4B;
+  border-color:rgba(30,92,110,0.35);
+}
+#v.cm-paper .cm-stage-pill.active{
+  background:rgba(184,109,11,0.14);
+  color:#151820;
+  border-color:#B86D0B;
+  box-shadow:0 2px 10px rgba(184,109,11,0.16);
+}
+#v.cm-paper .cm-stage-pill.active .snum{color:#9A5500}
+#v.cm-paper #cm-who{color:#151820;text-shadow:none}
+#v.cm-paper #wave i{background:#B86D0B}
+#v.cm-paper #sub{
+  color:#151820;
+  text-shadow:0 2px 10px rgba(243,239,230,0.95),0 0 6px rgba(243,239,230,0.92);
+}
+#v.cm-paper #sub .sw{color:rgba(21,24,32,0.78)}
+#v.cm-paper #sub .sw.on{color:#0B0D12;text-shadow:none}
+#v.cm-paper #sub .sw.kw{color:#B86D0B;text-shadow:none}
+#v.cm-paper #sub .sw.kw.on{color:#8C4E00}
+#v.cm-paper #cm-prog .track{background:rgba(21,24,32,0.14)}
+#v.cm-paper #cm-prog .fill{background:linear-gradient(90deg,#1E5C6E,#B86D0B)}
+#v.cm-paper #cm-prog .head{background:#B86D0B;box-shadow:0 0 8px rgba(184,109,11,0.55)}
+#v.cm-paper #cm-prog .tick{background:rgba(21,24,32,0.28)}
+#v.cm-paper #cm-prog .meta{color:#646A78}
+#v.cm-paper #cm-prog .meta .sec{color:#151820}
+
 /* 预览播放器控件（?capture=1 时隐藏） */
 #ui{position:fixed;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(14,17,24,0.96);border-top:1px solid var(--cm-line);display:flex;gap:10px;align-items:center;color:var(--cm-ink);font:14px var(--mono);z-index:99}
 #ui button{background:var(--cm-gold);color:#090B10;border:0;border-radius:5px;padding:8px 14px;font-weight:900;font-size:14px;cursor:pointer}
@@ -272,6 +333,7 @@ window.DATA = D;
   }
 
   const subEl = $('sub');
+  const vEl = $('v');
   let lastSub = -2, subSpans = [];
   const NB = 18, wv = $('wave');
   if (wv) wv.innerHTML = '<i></i>'.repeat(NB);
@@ -290,6 +352,7 @@ window.DATA = D;
   const pfill = $('cm-pfill'), phead = $('cm-phead'), psec = $('cm-psec'), ppct = $('cm-ppct');
   const dotEl = $('cm-dot'), tcTop = $('cm-tc');
   const totalTC = fmtTC(D.dur || 0);
+  if (D.truestory && psec) psec.textContent = 'TRUESTORY TRACK v1';
 
   function render(t) {
     t = cl(Number(t) || 0, 0, D.dur || 0);
@@ -325,6 +388,10 @@ window.DATA = D;
       const lbl = (curCard.data && (curCard.data.title || curCard.data.kicker)) || curCard.type;
       psec.textContent = `${String(idx).padStart(2, '0')}/${String(cards.length).padStart(2, '0')} · ${String(lbl).replace(/<[^>]+>/g, '').slice(0, 18)}`;
     }
+
+    // 5号/实证轨：支持全片或单镜 paper_mode 浅纸档案模式动态切换
+    const isPaper = Boolean((curCard && curCard.data && curCard.data.paper_mode != null) ? curCard.data.paper_mode : D.paperMode);
+    if (vEl) vEl.classList.toggle('cm-paper', isPaper);
 
     let curSecIdx = 0;
     for (let i = 0; i < rawSecs.length; i++) {
