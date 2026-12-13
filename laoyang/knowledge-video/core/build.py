@@ -46,9 +46,10 @@ CINE3D = D.get("layout") == "cine3d_v1"   # Cine-Brief 3D 旗舰轨道：shell_c
 COLLAGE = D.get("layout") == "collage_v1"   # Collage Track v1（财经杂志纸艺拼贴轨）：shell_collage.html + collage_stage.js + collage_audio.py
 CINEMAG = D.get("layout") == "cinemag_v1"   # Cinemag Track v1（4号/影图轨 · 实景图片×代码电影级叙事）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
 TRUESTORY = D.get("layout") == "truestory_v1"   # TrueStory Track v1（5号/实证轨 · 一手原件两段式推镜×代码化质检归档）：shell_cinemag.html + cinemag_stage.js + dossier_audio.py
+CINE3D_V2 = D.get("layout") == "cine3d_v2"   # Cine3D Track v2（6号/空间轨 · 科技奢华 3D 物理剖面 × 2D 逻辑分层）：shell_cine3d_v2.html + cine3d_engine.bundle.js + cine3d_v2_stage.js + dossier_audio.py
 CINEMAG_ENGINE = CINEMAG or TRUESTORY
-DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE or CINEMAG_ENGINE   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
-_STINGER_DEFAULT = D.get("layout") in ("anim_v2", "dossier_v1", "observatory_v1", "collage_v1", "cine3d_v1", "cinemag_v1", "truestory_v1")
+DEEP = D.get("style") == "deep" or DOSSIER or OBSERVATORY or CINE3D or COLLAGE or CINEMAG_ENGINE or CINE3D_V2   # 深度拆解版（STANDARD_DEEP.md）：shell_deep.html + cards.js，卡片写在 lines.json → cards
+_STINGER_DEFAULT = D.get("layout") in ("anim_v2", "dossier_v1", "observatory_v1", "collage_v1", "cine3d_v1", "cinemag_v1", "truestory_v1", "cine3d_v2")
 _RAW_STINGER = D.get("ipStinger", _STINGER_DEFAULT)
 IP_STINGER = bool(DEEP and _RAW_STINGER)
 STINGER_CFG = _RAW_STINGER if isinstance(_RAW_STINGER, dict) else {}
@@ -158,7 +159,9 @@ if DEEP and DOSSIER:
            .replace("/*@EP_CSS*/", ep_css)
            .replace("__T1__", D["series"]["title"])
            .replace("__COLUMN__", FR.get("column", "LAOYANG DOSSIER"))
-           .replace("__EPNO__", FR.get("ep", "")))
+           .replace("__EPNO__", FR.get("ep", ""))
+           .replace("__CUBE64__", f'<svg width="64" height="64" viewBox="-56 -56 112 112">{CUBE}</svg>')
+           .replace("__CUBE58__", f'<svg width="58" height="58" viewBox="-56 -56 112 112">{CUBE}</svg>'))
 elif DEEP and OBSERVATORY:
     FR = D.get("frame", {})
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
@@ -168,7 +171,9 @@ elif DEEP and OBSERVATORY:
            .replace("/*@EP_CSS*/", ep_css)
            .replace("__T1__", D["series"]["title"])
            .replace("__COLUMN__", FR.get("column", "LAOYANG OBSERVATORY"))
-           .replace("__EPNO__", FR.get("ep", "")))
+           .replace("__EPNO__", FR.get("ep", ""))
+           .replace("__CUBE64__", f'<svg width="64" height="64" viewBox="-56 -56 112 112">{CUBE}</svg>')
+           .replace("__CUBE58__", f'<svg width="58" height="58" viewBox="-56 -56 112 112">{CUBE}</svg>'))
 elif DEEP and CINE3D:
     FR = D.get("frame", {})
     ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
@@ -212,6 +217,24 @@ elif DEEP and CINEMAG_ENGINE:
            .replace("__T1__", D["series"]["title"])
            .replace("__COLUMN__", FR.get("column", "LAOYANG TRUESTORY" if TRUESTORY else "LAOYANG CINEMAG"))
            .replace("__EPNO__", FR.get("ep", "")))
+elif DEEP and CINE3D_V2:
+    FR = D.get("frame", {})
+    ep_html = ""; ep_js = open("scenes.js", encoding="utf-8").read() if os.path.exists("scenes.js") else ""
+    TH = None
+    _c3_js = (
+        open(f"{CORE}/vendor/cine3d_engine.bundle.js", encoding="utf-8").read() + "\n" +
+        open(f"{CORE}/cine3d_v2_stage.js", encoding="utf-8").read() + "\n" +
+        open(f"{CORE}/ip_stinger.js", encoding="utf-8").read() +
+        ("\n" + ep_js if ep_js.strip() else "")
+    )
+    tpl = (open(f"{CORE}/shell_cine3d_v2.html", encoding="utf-8").read()
+           .replace("//@CINE3D_V2_STAGE", _c3_js)
+           .replace("/*@EP_CSS*/", ep_css)
+           .replace("__T1__", D["series"]["title"])
+           .replace("__COLUMN__", FR.get("column", "LAOYANG SPACE"))
+           .replace("__EPNO__", FR.get("ep", ""))
+           .replace("__CUBE64__", f'<svg width="64" height="64" viewBox="-56 -56 112 112">{CUBE}</svg>')
+           .replace("__CUBE58__", f'<svg width="58" height="58" viewBox="-56 -56 112 112">{CUBE}</svg>'))
 elif DEEP:
     FR = D.get("frame", {})
     def svg_cube(px): return f'<svg width="{px}" height="{px}" viewBox="-56 -56 112 112">{CUBE}</svg>'
@@ -255,14 +278,16 @@ elif DEEP:
     tpl = (open(f"{CORE}/shell_deep.html", encoding="utf-8").read().replace("/*@THEME_CSS*/", THEME_CSS).replace("//@CARDS", _THREE_JS + FXLIB + open(f"{CORE}/cards_map.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_logic.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_data.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards_vivid.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/morph.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/layers.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/media.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/canvas_v12.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/anim_stage.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/ip_stinger.js", encoding="utf-8").read() + "\n" + open(f"{CORE}/cards.js", encoding="utf-8").read() + "\n" + ep_js)
            .replace("/*@EP_CSS*/", ep_css).replace("__CUBE64__", svg_cube(64)).replace("__CUBE58__", svg_cube(58))
            .replace("__T1__", D["series"]["title"]).replace("__SERIES__", FR.get("seriesLine", D["series"]["title"]))
-           .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE")).replace("__EPNO__", FR.get("ep", "")))
+           .replace("__COLUMN__", FR.get("column", "LAOYANG CUBE")).replace("__EPNO__", FR.get("ep", ""))
+           .replace("__CUBE64__", f'<svg width="64" height="64" viewBox="-56 -56 112 112">{CUBE}</svg>')
+           .replace("__CUBE58__", f'<svg width="58" height="58" viewBox="-56 -56 112 112">{CUBE}</svg>'))
 else:
   fx = open(f"{CORE}/fx.js", encoding="utf-8").read()
   fxp = open(f"{CORE}/fx_particles.js", encoding="utf-8").read()
   fxt = open(f"{CORE}/fx_text.js", encoding="utf-8").read()
   ep_html = open("scenes.html", encoding="utf-8").read(); ep_js = open("scenes.js", encoding="utf-8").read()
   tpl = (shell.replace("<!--@SCENES_HTML-->", ep_html).replace("//@PARTICLES", fxp).replace("//@TEXTFX", fxt).replace("//@FX", fx).replace("//@SCENES_JS", ep_js).replace("/*@EP_CSS*/", ep_css)
-       .replace("__CUBE56__", f'<svg width="56" height="56" viewBox="-56 -56 112 112">{CUBE}</svg>').replace("__CUBEPATH__", CUBE)
+       .replace("__CUBE56__", f'<svg width="56" height="56" viewBox="-56 -56 112 112">{CUBE}</svg>').replace("__CUBE40__", f'<svg width="40" height="40" viewBox="-56 -56 112 112">{CUBE}</svg>').replace("__CUBEPATH__", CUBE)
        .replace("__ENDSEC__", last_sec).replace("__ENDNEXT__", ENDNEXT_HTML).replace("__T1__", D["series"]["title"]).replace("__T2__", D["series"]["sub"]))
 SFXLIST = D.get("sfx", [])
 # 锚点：scenes.js 里任何写成 'v07|词|s' 的字符串都算（包括写在数组里的），加上 scenes.html 的 data-at 和音效表
@@ -491,7 +516,7 @@ for k in keys:
         else: ln = [txt[:txt.index(br) + len(br)], txt[txt.index(br) + len(br):]] if br and br in txt else split2(txt, wb2)
         w = max(cw(x) for x in ln)
         item = {"s": s, "e": e, "lines": ln, "fs": min(52, int(840 / w))}
-        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1", "collage_v1", "cinemag_v1", "truestory_v1"):
+        if D.get("karaoke") or D.get("layout") in ("v9", "v10", "v12", "anim_v1", "anim_v2", "dossier_v1", "cine3d_v1", "collage_v1", "cinemag_v1", "truestory_v1", "cine3d_v2"):
             wl = []; cur_p = off
             for line_s in ln:
                 row = []
@@ -1247,9 +1272,9 @@ json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
 chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + (json.dumps(STINGER_DATA, ensure_ascii=False) if STINGER_DATA else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
 open("build/chars.txt", "w").write(chars)
-subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
+subprocess.run([sys.executable, "-m", "fontTools.subset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
                 "--output-file=build/font.ttf", "--layout-features=*"], check=True)
-subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Bold.ttf", "--text-file=build/chars.txt",
+subprocess.run([sys.executable, "-m", "fontTools.subset", f"{CORE}/assets/NotoSansSC-Bold.ttf", "--text-file=build/chars.txt",
                 "--output-file=build/font_b.ttf", "--layout-features=*"], check=True)
 
 dj = json.dumps(data, ensure_ascii=False)
@@ -1346,7 +1371,7 @@ elif DEEP and COLLAGE:
     if _COLLAGE_PRESET:
         data["collagePreset"] = _COLLAGE_PRESET
     dj = json.dumps(data, ensure_ascii=False)
-elif DEEP and CINEMAG_ENGINE:
+elif DEEP and (CINEMAG_ENGINE or CINE3D_V2):
     for _ci, _c in enumerate(data["cards"]):
         _cd = _c.get("data") or {}
         for _pk in ("photo", "photo2", "fg_photo", "bg_photo"):
@@ -1373,7 +1398,8 @@ elif DEEP and CINEMAG_ENGINE:
         _st = 0.0 if _si == 0 else _sec_card_t0.get(_s["id"], _s["start"])
         _cm_secs.append(dict(_s, start=_st, label=_sec_labels.get(_s["id"], _s["id"])))
     data["secs"] = _cm_secs
-    data["cinemag"] = True
+    data["cinemag"] = bool(CINEMAG_ENGINE)
+    data["cine3d_v2"] = bool(CINE3D_V2)
     if TRUESTORY:
         data["truestory"] = True
         if D.get("paperMode"):
@@ -1471,7 +1497,7 @@ elif DEEP and COLLAGE:
                 _mime = "data:image/png;base64," if _pv.endswith(".png") else "data:image/jpeg;base64,"
                 _cd[_pk] = _mime + b64(_COLLAGE_IMGS[_pv])
     djp = json.dumps(cpre, ensure_ascii=False)
-elif DEEP and CINEMAG_ENGINE:
+elif DEEP and (CINEMAG_ENGINE or CINE3D_V2):
     cmpre = _inline_stinger_imgs(json.loads(dj))
     for _c in cmpre.get("cards", []):
         _cd = _c.get("data") or {}

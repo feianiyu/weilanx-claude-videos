@@ -140,6 +140,12 @@ TRUESTORY_FORBIDDEN_WORDS = (
     "水龙头开着", "宏观水箱", "赋能", "维度", "底层逻辑闭环", "物价偏冷",
 )
 
+# Cine3D Track v2（6号/空间轨 · 科技奢华 3D 物理剖面 × 2D 逻辑分层）
+CINE3D_V2_KINDS = {
+    "space_cutaway", "space_facility", "space_network",
+    "space_chain_2d", "space_number_2d", "space_quote_2d",
+}
+
 VALID_KINDS = CANVAS_KINDS | CARD_RENDER_KINDS
 
 
@@ -155,6 +161,8 @@ TRACK_ALIASES = {
     "5": "truestory_v1", "5号": "truestory_v1", "5号轨": "truestory_v1", "五号": "truestory_v1", "五号轨": "truestory_v1",
     "轨道5": "truestory_v1", "实证": "truestory_v1", "实证轨": "truestory_v1", "实证短片": "truestory_v1", "实证短片轨": "truestory_v1",
     "truestory": "truestory_v1", "truestory_v1": "truestory_v1", "true_story": "truestory_v1", "true-story": "truestory_v1",
+    "6": "cine3d_v2", "6号": "cine3d_v2", "6号轨": "cine3d_v2", "六号": "cine3d_v2", "六号轨": "cine3d_v2",
+    "空间": "cine3d_v2", "空间轨": "cine3d_v2", "立体": "cine3d_v2", "立体轨": "cine3d_v2", "cine3d_v2": "cine3d_v2",
     "observatory": "observatory_v1", "observatory_v1": "observatory_v1", "黑金轨": "observatory_v1",
 }
 
@@ -182,6 +190,10 @@ def is_cinemag_brief(brief: dict) -> bool:
 
 def is_truestory_brief(brief: dict) -> bool:
     return resolve_track_layout(brief) == "truestory_v1"
+
+
+def is_cine3d_v2_brief(brief: dict) -> bool:
+    return resolve_track_layout(brief) == "cine3d_v2"
 
 # 6 套国际顶级咨询视觉原型（v5.0：每期强制轮换，禁止与上一期复用同一原型与开场钩子）
 TRACK_PRESETS = {
@@ -284,6 +296,7 @@ def validate_brief(brief: dict) -> list[str]:
     collage = is_collage_brief(brief)
     cinemag = is_cinemag_brief(brief)
     truestory = is_truestory_brief(brief)
+    cine3d_v2 = is_cine3d_v2_brief(brief)
     if dossier:
         preset_id = brief.get("preset") or brief.get("dossierPreset")
         if preset_id and preset_id not in DOSSIER_PRESETS:
@@ -310,6 +323,13 @@ def validate_brief(brief: dict) -> list[str]:
                     if not pq and not cand.exists() and not Path(ph).exists():
                         avail = sorted(p.stem for p in PHOTO_LIB.glob("*.jpg"))
                         errs.append(f"镜 {i:02d} 找不到实证素材 {_pk}='{ph}'（且未给 pixabay_query），photo_lib 可用：{avail}")
+            continue
+        if cine3d_v2:
+            if kind not in CINE3D_V2_KINDS:
+                errs.append(f"镜 {i:02d} 未知 Cine3D_v2 原语 kind='{kind}'，可用：{sorted(CINE3D_V2_KINDS)}")
+            if prev_kind and kind == prev_kind:
+                errs.append(f"门禁5失败：镜 {i-1:02d} 与镜 {i:02d} 连续重复使用同一组件 '{kind}'")
+            prev_kind = kind
             continue
         if cinemag:
             if kind not in CINEMAG_KINDS:
@@ -1139,7 +1159,6 @@ def compile_cinemag_episode(brief: dict) -> Path:
     return ep_dir
 
 
-
 def compile_truestory_episode(brief: dict) -> Path:
     ep_dir = EPS_DIR / brief["slug"]
     assets_dir = ep_dir / "assets"
@@ -1259,9 +1278,112 @@ def compile_truestory_episode(brief: dict) -> Path:
     return ep_dir
 
 
+def compile_cine3d_v2_episode(brief: dict) -> Path:
+    ep_dir = EPS_DIR / brief["slug"]
+    assets_dir = ep_dir / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    tags = list(brief["publish"].get("tags") or [])
+    if "#民营企业" not in tags:
+        tags = ["#民营企业"] + tags
+    tags = tags[:4]
+
+    lines_obj, cards_arr, secs_map, secs_list = {}, [], {}, []
+    for i, sh in enumerate(brief["shots"], 1):
+        vk, sk = f"v{i:02d}", f"s{i:02d}"
+        kind = sh["kind"]
+        sec_lbl = sh.get("sec", f"章节{min(6, (i - 1) // 2 + 1)}")
+        if sec_lbl not in secs_map:
+            sec_id = f"s{len(secs_list) + 1}"
+            secs_map[sec_lbl] = sec_id
+            secs_list.append({"id": sec_id, "label": sec_lbl})
+        sec_id = secs_map[sec_lbl]
+
+        line_entry = {
+            "sec": sec_id,
+            "sub": sh["sub"],
+            "emo": sh.get("emo", "hook" if i == 1 else ("ask" if i == len(brief["shots"]) else "fact")),
+        }
+        if sh.get("hi"):
+            line_entry["hi"] = sh["hi"]
+        lines_obj[vk] = line_entry
+
+        anchors = sh.get("steps") or extract_zh_anchors(sh["sub"], max_n=4)
+        card_data = dict(sh.get("data") or {})
+        for k in (
+            "kicker", "title", "caption", "source", "floors", "pins", "tiers",
+            "action", "cameraMove", "callouts",
+            "big_num", "big_label", "verdict", "photo",
+            "top_tag", "top_val", "top_desc", "mid_tag", "mid_val", "mid_desc",
+            "bot_tag", "bot_val", "bot_desc", "quote", "question",
+        ):
+            if k in sh and k not in card_data:
+                card_data[k] = sh[k]
+
+        ph = card_data.get("photo", "")
+        if ph and isinstance(ph, str) and not ph.startswith("data:"):
+            if not (ph.startswith("assets/") and (ep_dir / ph).exists()):
+                fname = ph if os.path.splitext(ph)[1] else f"{ph}.jpg"
+                src = PHOTO_LIB / fname if (PHOTO_LIB / fname).exists() else Path(ph)
+                if src.exists():
+                    shutil.copy2(src, assets_dir / src.name)
+                    card_data["photo"] = f"assets/{src.name}"
+
+        step_specs = [a if "|" in a else f"{vk}|{a}|s" for a in anchors]
+        cards_arr.append({
+            "id": sk, "type": kind, "rel": sh.get("rel", "演进"),
+            "at": vk, "steps": step_specs, "data": card_data,
+        })
+
+    bgm_cfg = dict(brief.get("bgm") or {})
+    bgm_cfg.setdefault("seed", 1)
+    bgm_cfg.setdefault("depth_db", 12.0)
+    bgm_cfg.setdefault("target_gap_db", 15.0)
+
+    lines_json = {
+        "style": "deep", "v": 3, "layout": "cine3d_v2",
+        "intro": False, "chapterTrans": False, "morph": False,
+        "ipStinger": brief.get("ip_stinger", {"pos": "outro"}),
+        "pace": {"on": True, "lo": 0.9, "target": 0.97, "open_sec": 20, "open_lo": 1.0, "max": 1.15, "open_max": 1.25},
+        "bgm": bgm_cfg, "cubeBg": False, "bgs": [],
+        "gapSec": 0.20, "secGap": 0.34, "tailSec": 1.0,
+        "payoff": brief.get("payoff", "v03"),
+        "situation": brief.get("situation", brief["shots"][0]["sub"]),
+        "tension": brief.get("tension", brief["series_sub"]),
+        "decision": brief.get("decision", brief["publish"]["desc"][:80]),
+        "essence": brief.get("essence", brief["series_title"]),
+        "series": {"title": brief["series_title"], "sub": brief["series_sub"]},
+        "frame": {
+            "seriesLine": brief.get("frame_title", brief["series_title"]),
+            "column": brief["column"], "ep": brief["ep"],
+        },
+        "voice": {"engine": "volc", "v": 3, "rate": 8, "takes": 2},
+        "cover": {
+            "look": "cube", "topic": brief["cover"]["topic"], "title": brief["cover"]["title"],
+            "en": brief["cover"].get("en", "LAOYANG CUBE · SPACE 3D"),
+            "sub": brief["cover"].get("sub", brief["series_sub"]),
+            "tag": brief["ep"], "tag2": brief["cover"].get("tag2", "空间剖面版"),
+            "chip": brief["cover"].get("chip", f"老杨魔方 · {brief['column'].split('/')[-1].strip()}"),
+        },
+        "publish": {"title": brief["publish"]["title"], "desc": brief["publish"]["desc"], "tags": tags},
+        "secs": secs_list, "lines": lines_obj, "cards": cards_arr,
+    }
+    if brief.get("sfx"):
+        lines_json["sfx"] = brief["sfx"]
+    (ep_dir / "lines.json").write_text(json.dumps(lines_json, ensure_ascii=False, indent=1), encoding="utf-8")
+    (ep_dir / "scenes.js").write_text("// Cine3D Track v2 uses core/cine3d_v2_stage.js\n", encoding="utf-8")
+    (ep_dir / "publish_meta.json").write_text(json.dumps({
+        "short_title": brief["publish"]["title"],
+        "desc": f"{brief['publish']['desc']} {' '.join(tags)}",
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ep_dir
+
+
 def compile_episode(brief: dict) -> Path:
     if is_truestory_brief(brief):
         return compile_truestory_episode(brief)
+    if is_cine3d_v2_brief(brief):
+        return compile_cine3d_v2_episode(brief)
     if is_cinemag_brief(brief):
         return compile_cinemag_episode(brief)
     if is_collage_brief(brief):
@@ -1483,6 +1605,8 @@ def main():
 
     if is_truestory_brief(brief):
         print(f"COMPILED_OK | track=truestory_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
+    elif is_cine3d_v2_brief(brief):
+        print(f"COMPILED_OK | track=cine3d_v2 | ep={ep_dir.name} | shots={len(brief['shots'])}")
     elif is_cinemag_brief(brief):
         print(f"COMPILED_OK | track=cinemag_v1 | ep={ep_dir.name} | shots={len(brief['shots'])}")
     elif is_collage_brief(brief):
@@ -1504,7 +1628,8 @@ def main():
     outbox_base = Path(args.outbox).resolve() if args.outbox else OUTBOX_ROOT
     out_dir = outbox_base / brief["slug"]
     out_dir.mkdir(parents=True, exist_ok=True)
-    mp4_name = f"老杨魔方_{re.sub(r'[：:？?！!\\s/]+', '', brief['series_title'])}.mp4"
+    _clean_t = re.sub(r"[：:？?！!\s/]+", "", brief["series_title"])
+    mp4_name = f"老杨魔方_{_clean_t}.mp4"
 
     with open(ep_dir / "build/run.log", "w", encoding="utf-8") as log_f:
         run_step([PY, str(CORE / "gen_vo_volc.py"), str(ep_dir)], log_f, env, "1. VOLC TTS")
