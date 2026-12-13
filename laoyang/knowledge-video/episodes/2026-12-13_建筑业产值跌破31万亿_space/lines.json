@@ -1,0 +1,354 @@
+{
+ "style": "deep",
+ "v": 3,
+ "layout": "cine3d_v2",
+ "intro": false,
+ "chapterTrans": false,
+ "morph": false,
+ "ipStinger": false,
+ "pace": {
+  "on": true,
+  "lo": 0.9,
+  "target": 0.97,
+  "open_sec": 20,
+  "open_lo": 1.0,
+  "max": 1.15,
+  "open_max": 1.25
+ },
+ "bgm": {
+  "seed": 1,
+  "depth_db": 12.0,
+  "target_gap_db": 15.0
+ },
+ "cubeBg": false,
+ "bgs": [],
+ "gapSec": 0.2,
+ "secGap": 0.34,
+ "tailSec": 1.0,
+ "payoff": "v03",
+ "situation": "建筑业产值跌破31万亿，施工企业却逆势多出351家。",
+ "tension": "工地直接从业人数净降762万背后的分包重构",
+ "decision": "2025年全国建筑业总产值30.38万亿元同比下降5.43%，直接从业人数净降762.47万人，但有施工活动企业却逆势净增351家。本期用3D工地剖面与2D分包",
+ "essence": "建筑产值跌破31万亿<br>施工企业为何反增351家",
+ "series": {
+  "title": "建筑产值跌破31万亿<br>施工企业为何反增351家",
+  "sub": "工地直接从业人数净降762万背后的分包重构"
+ },
+ "frame": {
+  "seriesLine": "建筑产值跌破31万亿<br>施工企业为何反增351家",
+  "column": "老杨魔方 / 空间拆解",
+  "ep": "EP.64"
+ },
+ "voice": {
+  "engine": "volc",
+  "v": 3,
+  "rate": 8,
+  "takes": 2
+ },
+ "cover": {
+  "look": "cube",
+  "topic": "建筑业",
+  "title": "建筑业跌破31万亿<br>企业反增351家",
+  "en": "LAOYANG CUBE · SPACE 3D",
+  "sub": "从业人数净降762万的工地真相",
+  "tag": "EP.64",
+  "tag2": "空间剖面版",
+  "chip": "老杨魔方 · 空间拆解"
+ },
+ "publish": {
+  "title": "建筑业总产值跌破31万亿企业反增",
+  "desc": "2025年全国建筑业总产值30.38万亿元同比下降5.43%，直接从业人数净降762.47万人，但有施工活动企业却逆势净增351家。本期用3D工地剖面与2D分包链条拆解背后的现金流与主体重构。",
+  "tags": [
+   "#建筑业",
+   "#工程老板",
+   "#民营企业",
+   "#宏观经济"
+  ]
+ },
+ "secs": [
+  {
+   "id": "s1",
+   "label": "剖面"
+  },
+  {
+   "id": "s2",
+   "label": "用工"
+  },
+  {
+   "id": "s3",
+   "label": "分包"
+  },
+  {
+   "id": "s4",
+   "label": "设备"
+  },
+  {
+   "id": "s5",
+   "label": "网络"
+  },
+  {
+   "id": "s6",
+   "label": "锚点"
+  }
+ ],
+ "lines": {
+  "v01": {
+   "sec": "s1",
+   "sub": "建筑业产值跌破31万亿，施工企业却逆势多出351家。",
+   "emo": "hook",
+   "dur": 5.22
+  },
+  "v02": {
+   "sec": "s2",
+   "sub": "总盘子收缩到30.38万亿元，一线直接从业人数一年净降762.47万人。",
+   "emo": "fact",
+   "dur": 7.29
+  },
+  "v03": {
+   "sec": "s3",
+   "sub": "活变少了企业却变多，核心原因是总包把风险拆分给更多小主体承接。",
+   "emo": "fact",
+   "dur": 6.27
+  },
+  "v04": {
+   "sec": "s4",
+   "sub": "工地不再靠人海战术堆产值，而是把有限资金集中到标准化设备与核心标段。",
+   "emo": "fact",
+   "dur": 6.41
+  },
+  "v05": {
+   "sec": "s5",
+   "sub": "订单沿着核心城市群和重点基建节点重新连线，边缘区域项目明显空心化。",
+   "emo": "fact",
+   "dur": 6.63
+  },
+  "v06": {
+   "sec": "s6",
+   "sub": "今年工程老板最该盯紧的不是多接标，而是核实上游资金来源与回款节奏。",
+   "emo": "ask",
+   "dur": 6.09
+  }
+ },
+ "cards": [
+  {
+   "id": "s01",
+   "type": "space_cutaway",
+   "rel": "演进",
+   "at": "v01",
+   "steps": [
+    "v01|建筑业产|s",
+    "v01|万亿|s",
+    "v01|施工企业|s"
+   ],
+   "data": {
+    "kicker": "PHYSICAL SITE · 3D CUTAWAY",
+    "title": "产值跌破31万亿，主体反增",
+    "caption": "2025年全国建筑业施工现场结构剖面",
+    "source": "国家统计局 2025",
+    "floors": 8,
+    "pins": [
+     {
+      "x": 68,
+      "y": 54,
+      "k": "2025 建筑业总产值",
+      "v": "30.38 万亿",
+      "s": "同比 -5.43%"
+     },
+     {
+      "x": 690,
+      "y": 400,
+      "k": "有施工活动企业",
+      "v": "168,222 家",
+      "s": "逆势净增 +351 家"
+     }
+    ],
+    "photo": "assets/bg1.jpg",
+    "action": "shrink_split",
+    "cameraMove": "exploded_pullback",
+    "callouts": [
+     {
+      "anchor": "outer_frame",
+      "label": "总盘子收缩 30.38 万亿",
+      "side": "left",
+      "atStep": 0
+     },
+     {
+      "anchor": "split_core",
+      "label": "壳体裂变 +351 家",
+      "side": "right",
+      "atStep": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "s02",
+   "type": "space_number_2d",
+   "rel": "演进",
+   "at": "v02",
+   "steps": [
+    "v02|总盘子收|s",
+    "v02|万亿元|s",
+    "v02|一线直接|s",
+    "v02|万人|s"
+   ],
+   "data": {
+    "kicker": "SCISSOR GAP · 2025 DATA",
+    "title": "一线用工一年净降762万",
+    "caption": "行业总量与一线用工的剧烈剪刀差",
+    "source": "国家统计局 2025",
+    "big_num": "-762.47万",
+    "big_label": "直接从业人数降至 5,114.89 万人",
+    "verdict": "产值降幅 5.43%，但现场用工降幅远超产值降幅",
+    "photo": "assets/bg2.jpg"
+   }
+  },
+  {
+   "id": "s03",
+   "type": "space_chain_2d",
+   "rel": "演进",
+   "at": "v03",
+   "steps": [
+    "v03|活变少了|s",
+    "v03|核心原因|s"
+   ],
+   "data": {
+    "kicker": "SUBCONTRACTING · 2D CHAIN",
+    "title": "三级分包下的主体裂变",
+    "caption": "抽象权责与分包链条采用 2D 分层排版",
+    "source": "工程行业调研",
+    "tiers": [
+     {
+      "tag": "TIER 01",
+      "name": "央国企与大总包",
+      "val": "168,222 家",
+      "desc": "控制发包入口，压缩自有重资产与用工"
+     },
+     {
+      "tag": "TIER 02",
+      "name": "专业分包与新设壳体",
+      "val": "+351 家",
+      "desc": "为隔离垫资风险与合规税务拆分出更多主体"
+     },
+     {
+      "tag": "TIER 03",
+      "name": "一线班组与施工人员",
+      "val": "5,114.89 万人",
+      "desc": "结算周期拉长，大量零散班组退出施工现场"
+     }
+    ],
+    "photo": "assets/bg3.jpg"
+   }
+  },
+  {
+   "id": "s04",
+   "type": "space_facility",
+   "rel": "演进",
+   "at": "v04",
+   "steps": [
+    "v04|工地不再|s",
+    "v04|而是把有|s"
+   ],
+   "data": {
+    "kicker": "FACILITY · 3D ARRAY",
+    "title": "现场产能向标准设备集中",
+    "caption": "标准化施工单元与装备集群空间分布",
+    "source": "行业调研",
+    "pins": [
+     {
+      "x": 68,
+      "y": 54,
+      "k": "装备替代率",
+      "v": "持续抬升",
+      "s": "高风险人工标段外包或压减"
+     }
+    ],
+    "photo": "assets/bg1.jpg",
+    "action": "replace_fade",
+    "cameraMove": "ortho_snap",
+    "callouts": [
+     {
+      "anchor": "worker_line",
+      "label": "人海战术逐步退场",
+      "side": "left",
+      "atStep": 0
+     },
+     {
+      "anchor": "hero_unit",
+      "label": "资金集中标准化设备",
+      "side": "right",
+      "atStep": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "s05",
+   "type": "space_network",
+   "rel": "演进",
+   "at": "v05",
+   "steps": [
+    "v05|订单沿着|s",
+    "v05|重点基建|s",
+    "v05|边缘区域|s"
+   ],
+   "data": {
+    "kicker": "SPATIAL NETWORK · 3D NODES",
+    "title": "订单向核心基建节点收缩",
+    "caption": "物理项目节点与核心枢纽连线结构",
+    "source": "公开招投标数据",
+    "pins": [
+     {
+      "x": 690,
+      "y": 400,
+      "k": "节点集中度",
+      "v": "头部聚集",
+      "s": "跨区非核心项目回款风险高"
+     }
+    ],
+    "photo": "assets/bg2.jpg",
+    "action": "siphon_hollow",
+    "cameraMove": "dolly_lock",
+    "callouts": [
+     {
+      "anchor": "hub",
+      "label": "核心城市群枢纽汇聚",
+      "side": "left",
+      "atStep": 0
+     },
+     {
+      "anchor": "core_cluster",
+      "label": "重点基建强回款节点",
+      "side": "right",
+      "atStep": 1
+     },
+     {
+      "anchor": "edge_hollow",
+      "label": "边缘区域项目空心化",
+      "side": "left",
+      "atStep": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "s06",
+   "type": "space_quote_2d",
+   "rel": "演进",
+   "at": "v06",
+   "steps": [
+    "v06|今年工程|s",
+    "v06|而是核实|s"
+   ],
+   "data": {
+    "kicker": "REALITY ANCHOR · EP.64",
+    "title": "先保真实回款再看接标规模",
+    "caption": "40+ 工程管理者经营决策参考",
+    "source": "老杨魔方",
+    "photo": "assets/bg3.jpg",
+    "quote": "工程行业进入存量缩表期，决定生死的是垫资周期与上游真实付款能力，而不是中标通知书的金额。",
+    "question": "你所在的工程细分领域，今年回款周期拉长了多少天？评论区聊聊。"
+   }
+  }
+ ]
+}

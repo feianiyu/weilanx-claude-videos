@@ -61,7 +61,10 @@ html,body{background:#000;height:100%;overflow:hidden;font-family:var(--sans);co
 #c3-visual-stage{
   position:absolute;left:0;top:500px;width:1080px;height:620px;z-index:12;overflow:hidden;
 }
-#c3-canvas{position:absolute;left:0;top:0;width:1080px;height:460px;display:block;z-index:2}
+#c3-canvas{
+  position:absolute;left:0;top:0;width:1080px;height:460px;display:block;z-index:2;
+  transform-origin:center center;will-change:opacity,filter,transform;
+}
 #c3-callouts{
   position:absolute;left:0;top:0;width:1080px;height:460px;z-index:5;pointer-events:none;
   overflow:visible;
