@@ -5,7 +5,7 @@
 <style>
 /* =====================================================================
    老杨魔方 · 6号 / 空间轨 Cine3D Track v2 (1080×1920)
-   1:1 反推对标截屏黄金比例 · 纯黑底高精 CAD 3D · 无框大数字 · 轨道1声波/Logo/字幕
+   高精 CAD 3D 爆炸剖切 · 3D 空间引线标注 · 纯黑无框 2D 数据雕塑 · 轨道 1 声波/字幕
    ===================================================================== */
 @font-face{font-family:"NSC";src:url(__FONT__) format("truetype");font-weight:800 900}
 @font-face{font-family:"NSC";src:url(font_b.ttf) format("truetype");font-weight:100 700}
@@ -16,6 +16,7 @@
   --c3-ink2:#C9C5BC;
   --c3-muted:#8C909C;
   --o:#F5A623;
+  --cyan:#5BD8E8;
   --g:#B9B3A8;
   --mono:"SF Mono","Menlo","JetBrains Mono","Consolas",ui-monospace,monospace;
   --sans:"NSC",-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
@@ -27,11 +28,11 @@ html,body{background:#000;height:100%;overflow:hidden;font-family:var(--sans);co
 /* 主舞台 */
 #anim-stage{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:#000}
 
-/* 极暗底图纹理（保持纯黑底对比度，不抢 3D 锐度） */
+/* 极暗底图纹理（保持纯黑底对比度） */
 #c3-bg-wrap{position:absolute;inset:0;overflow:hidden;z-index:1}
 #c3-bg-img{
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  opacity:0.10;filter:grayscale(0.6) contrast(1.2);
+  opacity:0.08;filter:grayscale(0.75) contrast(1.25);
   transform-origin:center center;will-change:transform;
 }
 
@@ -56,17 +57,21 @@ html,body{background:#000;height:100%;overflow:hidden;font-family:var(--sans);co
   letter-spacing:0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
-/* 中央视觉舞台（y: 500..1120px，高 620px，充足四周呼吸空间） */
+/* 中央视觉舞台（y: 500..1120px，高 620px） */
 #c3-visual-stage{
   position:absolute;left:0;top:500px;width:1080px;height:620px;z-index:12;overflow:hidden;
 }
 #c3-canvas{position:absolute;left:0;top:0;width:1080px;height:460px;display:block;z-index:2}
+#c3-callouts{
+  position:absolute;left:0;top:0;width:1080px;height:460px;z-index:5;pointer-events:none;
+  overflow:visible;
+}
 #c3-2d{
   position:absolute;inset:0;width:1080px;height:620px;z-index:4;
-  display:none;flex-direction:column;justify-content:center;padding:24px 64px;
+  display:none;flex-direction:column;justify-content:center;padding:18px 64px;
 }
 
-/* 无边框大数字 KPI（复刻 @宏观棱镜 1U / 4+2 样式：无框、无背景、64px 金色大数字） */
+/* 无边框大数字 KPI（复刻 @宏观棱镜 1U / 4+2 样式：无框、无背景、62px 金色大数字） */
 #c3-kpis{
   position:absolute;left:64px;right:64px;bottom:14px;height:130px;z-index:6;
   display:flex;justify-content:space-around;align-items:center;pointer-events:none;
@@ -80,7 +85,6 @@ html,body{background:#000;height:100%;overflow:hidden;font-family:var(--sans);co
   position:absolute;left:64px;right:64px;top:1176px;z-index:30;
   font-size:26px;font-weight:700;color:#DCD8D0;
 }
-
 
 /* 连续单线章节进度条 + 发光橙点（y: 1258..1310px） */
 #c3-chapters-wrap{position:absolute;left:64px;right:64px;top:1258px;z-index:30}
@@ -146,13 +150,13 @@ body.cap #ctrl{display:none}
 
     <main id="c3-visual-stage">
       <canvas id="c3-canvas" width="1080" height="460"></canvas>
+      <svg id="c3-callouts" viewBox="0 0 1080 460"></svg>
       <div id="c3-2d"></div>
       <div id="c3-kpis"></div>
     </main>
 
     <div id="c3-caption-bar">
       <span id="c3-caption"></span>
-      
     </div>
 
     <div id="c3-chapters-wrap">
