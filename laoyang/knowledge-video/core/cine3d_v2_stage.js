@@ -1,12 +1,12 @@
 /* =====================================================================
    老杨魔方 · 6号 / 空间轨 Cine3D Track v2 Stage (cine3d_v2_stage.js)
-   高精 CAD 微结构装配体 · 分层爆炸剖切 · 3D 实时空间引线 · 纯黑无框 2D 数据雕塑
+   内容驱动物理隐喻引擎 (shrink_split / replace_fade / siphon_hollow / blockage_pulse / peel_reveal)
+   词级节拍同频 (curCard.st) · 零硬编码动态 3D 空间引线 · 纯黑无框 2D 数据雕塑
    ===================================================================== */
 (function(){
   const $ = id => document.getElementById(id);
   const cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 
-  // Calm + Sharp 缓动：cubic-bezier(0.22, 1, 0.36, 1)
   function easeOutSharp(x) {
     x = cl(x);
     return 1 - Math.pow(1 - x, 3.2);
@@ -17,23 +17,36 @@
   }
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
+  function stepProgress(t, curCard, stepIdx, dur = 0.65, fallbackDt = 0.6) {
+    const st = curCard && Array.isArray(curCard.st) ? curCard.st : [];
+    const tTrigger = (stepIdx < st.length && typeof st[stepIdx] === 'number')
+      ? st[stepIdx]
+      : ((curCard ? curCard.t0 : 0) + fallbackDt + stepIdx * 0.85);
+    return easeOutSharp((t - tTrigger) / dur);
+  }
+
   let glReady = false;
   let renderer, composer, scene, camera, bloomEffect;
   let activeModelKey = '';
   let rootGroup = null;
   let scanPlaneMat = null;
+  let outerFrame = null;
   let craneGroup = null;
   let trolleyGroup = null;
+  let trussGroup = null;
   let lidarRings = [];
   let crewNodes = [];
+  let workerNodes = [];
+  let glassMeshes = [];
   let floorGroups = [];
-  let trussGroup = null;
   let facilityCaps = [];
   let agvShuttles = [];
   let networkCurves = [];
   let networkPulses = [];
   let networkGyros = [];
-  let calloutAnchors = [];
+  let periphBuildings = [];
+  let hollowRings = [];
+  let anchorTargets = {};
   let lastBgSrc = '';
   let lastCardId = '';
 
@@ -58,10 +71,9 @@
       scene.environmentIntensity = 0.85;
     }
 
-    // 24° 长焦建筑摄影视角
     camera = new THREE.PerspectiveCamera(24, 1080 / 460, 0.1, 140);
     camera.position.set(12.0, 8.0, 14.0);
-    camera.lookAt(0, 2.0, 0);
+    camera.lookAt(0, 2.2, 0);
 
     const keyLight = new THREE.DirectionalLight(0xffe7c2, 2.4);
     keyLight.position.set(9, 15, 11);
@@ -98,18 +110,23 @@
     scene.remove(rootGroup);
     rootGroup = null;
     scanPlaneMat = null;
+    outerFrame = null;
     craneGroup = null;
     trolleyGroup = null;
     trussGroup = null;
     lidarRings = [];
     crewNodes = [];
+    workerNodes = [];
+    glassMeshes = [];
     floorGroups = [];
     facilityCaps = [];
     agvShuttles = [];
     networkCurves = [];
     networkPulses = [];
     networkGyros = [];
-    calloutAnchors = [];
+    periphBuildings = [];
+    hollowRings = [];
+    anchorTargets = {};
   }
 
   function addCadGrid(parent, size, divisions) {
@@ -144,7 +161,7 @@
   }
 
   /* =================================================================
-     模型 1：高精度建筑工地剖面装配体（核心筒 + 密肋梁 + 幕墙龙骨 + 格构塔吊 + 分层爆炸）
+     模型 1：建筑工地剖面装配体（支持 shrink_split 收缩裂变 & peel_reveal 剥离）
      ================================================================= */
   function buildCutawayModel(data) {
     const THREE = window.THREE;
@@ -165,96 +182,99 @@
     addCadGrid(rootGroup, 11.0, 14);
     addLidarRings(rootGroup, [3.7, 4.5, 5.3]);
 
-    // 地下基坑围护桩群（16根）
-    const pileGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.42, 8);
-    for (let i = 0; i < 6; i++) {
-      const px = -2.2 + i * 0.88;
-      const p1 = new THREE.Mesh(pileGeo, matDarkAlloy);
-      p1.position.set(px, -0.22, -1.98);
-      rootGroup.add(p1);
-      const p2 = new THREE.Mesh(pileGeo, matDarkAlloy);
-      p2.position.set(px, -0.22, 1.98);
-      rootGroup.add(p2);
-    }
-
-    // 8 层高精度结构楼层（每层独立 Group 以支持逐层建构与爆炸剖切）
+    // 外围体量收缩线框（用于 shrink_split 直观表现总产值盘子收缩）
     const floors = Number(data.floors) || 8;
     const floorH = 0.52;
+    const totalH = floors * floorH + 0.4;
+    const outerGeo = new THREE.BoxGeometry(5.2, totalH, 4.5);
+    outerFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(outerGeo),
+      new THREE.LineBasicMaterial({ color: 0xf5a623, transparent: true, opacity: 0.48 })
+    );
+    outerFrame.position.set(0, totalH * 0.5, 0);
+    rootGroup.add(outerFrame);
+
+    const outerAnchor = new THREE.Object3D();
+    outerAnchor.position.set(-2.6, totalH * 0.78, 2.25);
+    outerFrame.add(outerAnchor);
+    anchorTargets.outer_frame = outerAnchor;
+
     for (let f = 0; f < floors; f++) {
       const fg = new THREE.Group();
       const baseY = f * floorH;
       fg.position.y = baseY;
       fg.userData.baseY = baseY;
       fg.userData.index = f;
+      fg.userData.splitX = (f >= 4) ? ((f % 2 === 0 ? 1 : -1) * 0.45) : 0;
+      fg.userData.splitZ = (f >= 4) ? ((f % 2 === 0 ? 0.35 : -0.25)) : 0;
 
-      // 1) 主楼板 + 金色 CAD 锐边
       const slabGeo = new THREE.BoxGeometry(4.3, 0.085, 3.7);
       const slab = new THREE.Mesh(slabGeo, matTitanium);
       slab.add(new THREE.LineSegments(new THREE.EdgesGeometry(slabGeo), matEdgeGold));
       fg.add(slab);
 
-      // 2) 密肋钢梁网格（4横 + 4纵）
       for (let bx = -1.5; bx <= 1.51; bx += 1.0) {
         const beam = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 3.65), matDarkAlloy);
         beam.position.set(bx, -0.05, 0);
         fg.add(beam);
       }
-      for (let bz = -1.2; bz <= 1.21; bz += 0.8) {
-        const beamZ = new THREE.Mesh(new THREE.BoxGeometry(4.25, 0.09, 0.05), matDarkAlloy);
-        beamZ.position.set(0, -0.05, bz);
-        fg.add(beamZ);
-      }
 
-      // 3) 核心筒剪力墙（左后区中空结构 + 发光中枢竖井）
       const coreGeo = new THREE.BoxGeometry(1.15, floorH - 0.04, 1.05);
       const core = new THREE.Mesh(coreGeo, matDarkAlloy);
       core.position.set(-1.35, floorH * 0.5, -1.05);
       core.add(new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo), matEdgeCyan));
       fg.add(core);
 
-      // 4) 精密幕墙玻璃 + 铝合金龙骨（背面与左侧）
       const backGlass = new THREE.Mesh(new THREE.BoxGeometry(4.26, floorH - 0.08, 0.04), matGlass);
       backGlass.position.set(0, floorH * 0.5, -1.82);
       fg.add(backGlass);
+      glassMeshes.push(backGlass);
+
+      const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.04, floorH - 0.08, 3.66), matGlass);
+      leftGlass.position.set(-2.12, floorH * 0.5, 0);
+      fg.add(leftGlass);
+      glassMeshes.push(leftGlass);
+
       for (let mx = -2.0; mx <= 2.01; mx += 0.8) {
         const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.04, floorH - 0.04, 0.07), matTitanium);
         mullion.position.set(mx, floorH * 0.5, -1.82);
         fg.add(mullion);
       }
 
-      const leftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.04, floorH - 0.08, 3.66), matGlass);
-      leftGlass.position.set(-2.12, floorH * 0.5, 0);
-      fg.add(leftGlass);
-      for (let mz = -1.6; mz <= 1.61; mz += 0.8) {
-        const mullionZ = new THREE.Mesh(new THREE.BoxGeometry(0.07, floorH - 0.04, 0.04), matTitanium);
-        mullionZ.position.set(-2.12, floorH * 0.5, mz);
-        fg.add(mullionZ);
-      }
-
-      // 5) 机电管廊竖井（琥珀金主母线 + 青色管路）
       const spineGold = new THREE.Mesh(new THREE.BoxGeometry(0.055, floorH, 0.055), matGoldHDR);
       spineGold.position.set(-0.62, floorH * 0.5, -1.45);
       fg.add(spineGold);
 
-      const spineCyan = new THREE.Mesh(new THREE.BoxGeometry(0.045, floorH, 0.045), matCyanHDR);
-      spineCyan.position.set(-0.48, floorH * 0.5, -1.45);
-      fg.add(spineCyan);
-
-      // 6) 精密传感器/工位节点（八面体，取代廉价球体）
       for (let n = 0; n < 3; n++) {
-        const nodeGeo = new THREE.OctahedronGeometry(0.095, 0);
-        const node = new THREE.Mesh(nodeGeo, matCyanHDR.clone());
+        const node = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), matCyanHDR.clone());
         node.position.set(-0.2 + n * 1.05, 0.16, -0.35 + ((f + n) % 2) * 1.15);
         node.userData.floorY = baseY + 0.16;
         fg.add(node);
         crewNodes.push(node);
       }
 
+      if (f === 5) {
+        const splitAnchor = new THREE.Object3D();
+        splitAnchor.position.set(1.6, 0.25, 0.6);
+        fg.add(splitAnchor);
+        anchorTargets.split_core = splitAnchor;
+      }
+      if (f === 1) {
+        const crewAnchor = new THREE.Object3D();
+        crewAnchor.position.set(0.95, 0.22, 1.3);
+        fg.add(crewAnchor);
+        anchorTargets.crew_nodes = crewAnchor;
+      }
+
       rootGroup.add(fg);
       floorGroups.push(fg);
     }
 
-    // 屋顶空间桁架与冷却塔机组
+    const coreAnchor = new THREE.Object3D();
+    coreAnchor.position.set(-1.35, 3.2, -1.05);
+    rootGroup.add(coreAnchor);
+    anchorTargets.core = coreAnchor;
+
     trussGroup = new THREE.Group();
     const topBaseY = floors * floorH;
     trussGroup.position.y = topBaseY;
@@ -272,40 +292,26 @@
     }
     rootGroup.add(trussGroup);
 
-    // 高精度格构式塔吊
     craneGroup = new THREE.Group();
     craneGroup.position.set(-1.35, topBaseY + 0.08, -1.05);
     craneGroup.userData.baseY = topBaseY + 0.08;
-    // 4根格构主弦杆
     [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]].forEach(([cx, cz]) => {
       const chord = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.45, 0.04), matTitanium);
       chord.position.set(cx, 0.72, cz);
       craneGroup.add(chord);
     });
-    // 驾驶室
-    const cabGeo = new THREE.BoxGeometry(0.32, 0.28, 0.32);
-    const cab = new THREE.Mesh(cabGeo, matDarkAlloy);
-    cab.position.set(0.12, 1.25, 0.15);
-    cab.add(new THREE.LineSegments(new THREE.EdgesGeometry(cabGeo), matEdgeGold));
-    craneGroup.add(cab);
-    // 主起重臂 + 平衡臂 + 配重块
     const jibGeo = new THREE.BoxGeometry(4.2, 0.12, 0.14);
     const jib = new THREE.Mesh(jibGeo, matTitanium);
     jib.position.set(1.1, 1.44, 0);
     jib.add(new THREE.LineSegments(new THREE.EdgesGeometry(jibGeo), matEdgeGold));
     craneGroup.add(jib);
-    const counterWt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.28), matDarkAlloy);
-    counterWt.position.set(-0.85, 1.38, 0);
-    craneGroup.add(counterWt);
     const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), matGoldHDR);
     beacon.position.set(3.15, 1.54, 0);
     craneGroup.add(beacon);
 
-    // 可滑动变幅小车 + 吊钩钢索 + 吊装预制梁
     trolleyGroup = new THREE.Group();
     trolleyGroup.position.set(1.8, 1.36, 0);
-    const trolleyBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.20), matGoldHDR);
-    trolleyGroup.add(trolleyBox);
+    trolleyGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.20), matGoldHDR));
     const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 6), matTitanium);
     cable.position.y = -0.48;
     trolleyGroup.add(cable);
@@ -317,7 +323,6 @@
     craneGroup.add(trolleyGroup);
     rootGroup.add(craneGroup);
 
-    // GLSL 激光扫描切片平面
     scanPlaneMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(2.3, 1.42, 0.26) } },
@@ -337,16 +342,10 @@
     scanPlane.rotation.x = -Math.PI / 2;
     scanPlane.name = 'scanPlane';
     rootGroup.add(scanPlane);
-
-    calloutAnchors = [
-      { pos: new THREE.Vector3(-1.35, 3.6, -1.05), label: '核心筒 · 风险隔离', side: 'left', delay: 0.75 },
-      { pos: new THREE.Vector3(1.85, 4.25, 0.35), label: '专业分包 · 分层拆解', side: 'right', delay: 1.35 },
-      { pos: new THREE.Vector3(1.1, 1.15, 1.45), label: '一线用工 · 762万压减', side: 'right', delay: 1.95 },
-    ];
   }
 
   /* =================================================================
-     模型 2：向 @宏观棱镜 致敬的高密度工业装备托盘阵列（散热鳍片 + 悬浮爆炸上盖）
+     模型 2：标准化工业装备阵列（支持 replace_fade 人海退场 -> 装备集中）
      ================================================================= */
   function buildFacilityModel(data) {
     const THREE = window.THREE;
@@ -364,55 +363,62 @@
     addCadGrid(rootGroup, 11.0, 14);
     addLidarRings(rootGroup, [4.2, 4.9]);
 
-    // 精密工业托盘底座
     const trayGeo = new THREE.BoxGeometry(6.8, 0.22, 4.2);
     const tray = new THREE.Mesh(trayGeo, matChassis);
     tray.position.y = 0.11;
     tray.add(new THREE.LineSegments(new THREE.EdgesGeometry(trayGeo), matEdgeGold));
     rootGroup.add(tray);
 
-    // 前缘高压 I/O 端口阵列
     for (let p = -2.6; p <= 2.61; p += 0.65) {
       const port = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.14), matGoldHDR);
       port.position.set(p, 0.12, 2.13);
       rootGroup.add(port);
     }
 
-    // 6 台高密度装备模组（带 10 片细密散热鳍片 + 可悬浮爆炸上盖）
-    let idx = 0;
+    // 前排人力工位光柱（用于 replace_fade 直观表现“人海战术退场”）
+    for (let w = -3; w <= 3; w++) {
+      const wMat = matCyanHDR.clone();
+      wMat.transparent = true;
+      wMat.opacity = 0.92;
+      const worker = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.72, 10), wMat);
+      worker.position.set(w * 0.92, 0.46, 2.85);
+      worker.userData.baseY = 0.46;
+      rootGroup.add(worker);
+      workerNodes.push(worker);
+    }
+    const workerAnchor = new THREE.Object3D();
+    workerAnchor.position.set(-1.84, 0.65, 2.85);
+    rootGroup.add(workerAnchor);
+    anchorTargets.worker_line = workerAnchor;
+
     for (let x = -1; x <= 1; x++) {
       for (let z = -0.82; z <= 0.83; z += 1.64) {
         const ux = x * 2.05;
         const unit = new THREE.Group();
         unit.position.set(ux, 0.22, z);
 
-        // 主机箱
         const bodyGeo = new THREE.BoxGeometry(1.58, 1.45, 1.24);
         const body = new THREE.Mesh(bodyGeo, matChassis);
         body.position.y = 0.725;
         body.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo), matEdgeCyan));
         unit.add(body);
 
-        // 10片金属散热鳍片阵列（核心微结构）
         for (let f = 0; f < 10; f++) {
           const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.12, 1.16), matTitanium);
           fin.position.set(-0.62 + f * 0.138, 0.86, 0);
           unit.add(fin);
         }
 
-        // 内部发光核心动力/算力模组（上盖抬升后露出）
         const coreDie = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.28, 0.68), matGoldHDR);
         coreDie.position.set(0, 1.48, 0);
         unit.add(coreDie);
 
-        // 侧面状态指示灯条
         const led = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.055, 0.04), matCyanHDR.clone());
         led.position.set(0, 0.42, 0.63);
         led.userData.floorY = 0.42;
         unit.add(led);
         crewNodes.push(led);
 
-        // 可分离顶盖（中间两台核心单元做爆炸悬浮）
         const capGroup = new THREE.Group();
         capGroup.position.y = 1.56;
         capGroup.userData.baseY = 1.56;
@@ -424,12 +430,23 @@
         unit.add(capGroup);
         facilityCaps.push(capGroup);
 
+        if (x === 0 && z > 0) {
+          const heroAnchor = new THREE.Object3D();
+          heroAnchor.position.set(0, 0.15, 0);
+          capGroup.add(heroAnchor);
+          anchorTargets.hero_unit = heroAnchor;
+        }
+        if (x === -1 && z < 0) {
+          const stdAnchor = new THREE.Object3D();
+          stdAnchor.position.set(0, 1.5, 0);
+          unit.add(stdAnchor);
+          anchorTargets.standard_unit = stdAnchor;
+        }
+
         rootGroup.add(unit);
-        idx++;
       }
     }
 
-    // AGV 巡航光点
     for (let a = 0; a < 2; a++) {
       const shuttle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.16), matGoldHDR);
       shuttle.position.set(-2.5 + a * 5.0, 0.26, 0);
@@ -437,16 +454,10 @@
       rootGroup.add(shuttle);
       agvShuttles.push(shuttle);
     }
-
-    calloutAnchors = [
-      { pos: new THREE.Vector3(0, 2.75, 0.82), label: '核心单元 · 悬浮拆解', side: 'right', delay: 0.9 },
-      { pos: new THREE.Vector3(-2.05, 1.65, -0.82), label: '标准化装备模组', side: 'left', delay: 1.45 },
-      { pos: new THREE.Vector3(1.8, 0.25, 2.13), label: '高压母线 · 替代人海', side: 'right', delay: 1.95 },
-    ];
   }
 
   /* =================================================================
-     模型 3：立体城市群基座 + 贝塞尔飞线脉冲 + 边缘空心化
+     模型 3：立体城市群与网络（支持 siphon_hollow 虹吸收敛 & blockage_pulse）
      ================================================================= */
   function buildNetworkModel(data) {
     const THREE = window.THREE;
@@ -463,25 +474,26 @@
     addCadGrid(rootGroup, 11.5, 16);
     addLidarRings(rootGroup, [2.2, 3.8, 5.1]);
 
-    // 立体城市群微缩剪影（核心密集高亮，边缘低矮暗淡）
     for (let gx = -3; gx <= 3; gx++) {
       for (let gz = -2; gz <= 2; gz++) {
         const dist = Math.hypot(gx, gz);
         if (dist < 0.6) continue;
         const isCore = dist < 2.2;
-        const h = isCore ? (0.45 + ((Math.abs(gx * 7 + gz * 3) % 5) * 0.24)) : (0.14 + ((Math.abs(gx + gz) % 3) * 0.08));
+        const h = isCore ? (0.45 + ((Math.abs(gx * 7 + gz * 3) % 5) * 0.24)) : (0.36 + ((Math.abs(gx + gz) % 3) * 0.12));
         const bGeo = new THREE.BoxGeometry(0.42, h, 0.42);
         const bMesh = new THREE.Mesh(bGeo, matDarkAlloy);
         bMesh.position.set(gx * 0.92, h * 0.5, gz * 0.92);
+        bMesh.userData.baseH = h;
         bMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(bGeo), isCore ? matEdgeGold : matEdgeDim));
         rootGroup.add(bMesh);
+        if (!isCore) periphBuildings.push(bMesh);
       }
     }
 
-    // 中央核心枢纽 + 双层旋转陀螺仪环
     const hub = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), matHubHDR);
     hub.position.set(0, 2.2, 0);
     rootGroup.add(hub);
+    anchorTargets.hub = hub;
 
     const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 2.1, 12), matHubHDR);
     pillar.position.set(0, 1.05, 0);
@@ -498,15 +510,14 @@
       networkGyros.push(gyro);
     }
 
-    // 核心城市群节点（3个高亮） + 边缘区域节点（4个空心退化）
     const nodes = [
       { p: [-2.1, 1.4, -1.2], core: true },
-      { p: [2.2, 1.5, -1.0], core: true },
+      { p: [2.2, 1.5, -1.0], core: true, key: 'core_cluster' },
       { p: [0.3, 1.3, 2.0], core: true },
-      { p: [-3.8, 0.5, 1.8], core: false },
-      { p: [3.9, 0.45, 1.6], core: false },
-      { p: [-3.5, 0.4, -2.3], core: false },
-      { p: [3.4, 0.5, -2.2], core: false },
+      { p: [-3.6, 0.5, 1.7], core: false, key: 'edge_hollow' },
+      { p: [3.7, 0.45, 1.6], core: false },
+      { p: [-3.4, 0.4, -2.2], core: false },
+      { p: [3.3, 0.5, -2.1], core: false },
     ];
 
     nodes.forEach((nd, i) => {
@@ -517,6 +528,7 @@
         m.userData.floorY = v.y;
         rootGroup.add(m);
         crewNodes.push(m);
+        if (nd.key) anchorTargets[nd.key] = m;
 
         const baseRing = new THREE.Mesh(
           new THREE.RingGeometry(0.32, 0.37, 32),
@@ -526,17 +538,15 @@
         baseRing.position.set(v.x, 0.02, v.z);
         rootGroup.add(baseRing);
       } else {
-        // 边缘节点：暗淡空心环（表现边缘空心化）
-        const hollow = new THREE.Mesh(
-          new THREE.RingGeometry(0.24, 0.28, 24),
-          new THREE.MeshBasicMaterial({ color: 0x5a6375, side: THREE.DoubleSide, transparent: true, opacity: 0.38 })
-        );
+        const hMat = new THREE.MeshBasicMaterial({ color: 0x697386, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+        const hollow = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 24), hMat);
         hollow.rotation.x = -Math.PI / 2;
         hollow.position.set(v.x, 0.03, v.z);
         rootGroup.add(hollow);
+        hollowRings.push(hollow);
+        if (nd.key) anchorTargets[nd.key] = hollow;
       }
 
-      // 3D 二次贝塞尔弧形飞线 + 能量脉冲球
       const start = new THREE.Vector3(0, 2.2, 0);
       const mid = start.clone().lerp(v, 0.5);
       mid.y += nd.core ? 1.25 : 0.65;
@@ -556,40 +566,41 @@
         networkPulses.push({ mesh: pulse, offset: i * 0.31 });
       }
     });
-
-    calloutAnchors = [
-      { pos: new THREE.Vector3(0, 2.75, 0), label: '核心枢纽 · 资金汇聚', side: 'left', delay: 0.7 },
-      { pos: new THREE.Vector3(2.2, 1.55, -1.0), label: '重点基建强回款区', side: 'right', delay: 1.3 },
-      { pos: new THREE.Vector3(-3.8, 0.55, 1.8), label: '边缘区域 · 订单空心', side: 'left', delay: 1.9 },
-    ];
   }
 
   /* =================================================================
-     3D -> 2D 实时空间引线投影渲染（#c3-callouts SVG）
+     动态 3D -> 2D 空间引线（完全由 data.callouts 与 curCard.st 驱动）
      ================================================================= */
-  function renderCallouts(dt) {
+  function renderCallouts(t, curCard, data) {
     const svg = $('c3-callouts');
     if (!svg) return;
-    if (!calloutAnchors.length || !camera) { svg.innerHTML = ''; return; }
+    const list = Array.isArray(data.callouts) ? data.callouts : [];
+    if (!list.length || !camera) { svg.innerHTML = ''; return; }
 
+    const worldPos = new THREE.Vector3();
     let html = '';
-    calloutAnchors.forEach((a) => {
-      const p = easeOutSharp((dt - a.delay) / 0.45);
+    list.forEach((c, idx) => {
+      const target = anchorTargets[c.anchor];
+      if (!target) return;
+      const stepIdx = typeof c.atStep === 'number' ? c.atStep : idx;
+      const p = stepProgress(t, curCard, stepIdx, 0.45, 0.55);
       if (p <= 0.02) return;
-      const v = a.pos.clone().project(camera);
+
+      target.getWorldPosition(worldPos);
+      const v = worldPos.clone().project(camera);
       const sx = (v.x * 0.5 + 0.5) * 1080;
       const sy = (-v.y * 0.5 + 0.5) * 460;
-      if (sx < 30 || sx > 1050 || sy < 20 || sy > 440) return;
+      if (sx < 24 || sx > 1056 || sy < 16 || sy > 444) return;
 
-      let goRight = a.side === 'right' ? (sx < 780) : (sx < 360);
+      let goRight = c.side === 'right' ? true : (c.side === 'left' ? false : (sx < 540));
       if (!goRight && sx < 320) goRight = true;
       if (goRight && sx > 760) goRight = false;
       const dir = goRight ? 1 : -1;
-      const elbowX = sx + dir * 44 * p;
-      const elbowY = Math.max(38, Math.min(422, sy - 34 * p));
+      const elbowX = sx + dir * 42 * p;
+      const elbowY = Math.max(36, Math.min(424, sy - 32 * p));
       const endX = goRight
-        ? Math.min(820, elbowX + 115 * p)
-        : Math.max(260, elbowX - 115 * p);
+        ? Math.min(820, elbowX + 110 * p)
+        : Math.max(260, elbowX - 110 * p);
       const textAnchor = goRight ? 'start' : 'end';
       const textX = goRight ? endX + 10 : endX - 10;
 
@@ -598,15 +609,15 @@
           <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#F5A623"/>
           <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="9" fill="none" stroke="rgba(245,166,35,0.45)" stroke-width="1.5"/>
           <polyline points="${sx.toFixed(1)},${sy.toFixed(1)} ${elbowX.toFixed(1)},${elbowY.toFixed(1)} ${endX.toFixed(1)},${elbowY.toFixed(1)}"
-            fill="none" stroke="rgba(245,215,155,0.85)" stroke-width="1.8"/>
-          ${p > 0.45 ? `<text x="${textX.toFixed(1)}" y="${(elbowY + 6).toFixed(1)}" fill="#F5F2EB" font-size="21" font-weight="800" text-anchor="${textAnchor}" font-family="NSC,sans-serif">${esc(a.label)}</text>` : ''}
+            fill="none" stroke="rgba(245,215,155,0.88)" stroke-width="1.8"/>
+          ${p > 0.42 ? `<text x="${textX.toFixed(1)}" y="${(elbowY + 6).toFixed(1)}" fill="#F5F2EB" font-size="21" font-weight="800" text-anchor="${textAnchor}" font-family="NSC,sans-serif">${esc(c.label)}</text>` : ''}
         </g>`;
     });
     svg.innerHTML = html;
   }
 
   /* =================================================================
-     纯黑无框 2D 数据雕塑舞台（彻底去掉所有圆角方框）
+     纯黑无框 2D 数据雕塑舞台（支持 curCard.st 词级节拍同步）
      ================================================================= */
   function animateNumberText(rawStr, p) {
     const m = String(rawStr || '').match(/^([^0-9.\-]*)([\-]?)([0-9,.]+)(.*)$/);
@@ -619,14 +630,14 @@
     return prefix + sign + cur + suffix;
   }
 
-  function render2DStage(kind, data, dt) {
+  function render2DStage(kind, data, dt, t, curCard) {
     const box = $('c3-2d');
     if (!box) return;
     box.style.display = 'flex';
     const cardKey = `${kind}:${data.title || ''}:${data.big_num || ''}`;
 
     if (kind === 'space_number_2d') {
-      const numP = easeOutSharp(dt / 0.85);
+      const numP = stepProgress(t, curCard, 0, 0.9, 0.15);
       const displayNum = animateNumberText(data.big_num || '0', numP);
       if (lastCardId !== cardKey) {
         lastCardId = cardKey;
@@ -646,7 +657,7 @@
         if (numEl) numEl.textContent = displayNum;
       }
       const arc = $('c3-num-arc');
-      if (arc) arc.style.strokeDashoffset = (600 * (1 - easeOutSharp(dt / 1.1))).toFixed(1);
+      if (arc) arc.style.strokeDashoffset = (600 * (1 - numP)).toFixed(1);
     } else if (kind === 'space_chain_2d') {
       if (lastCardId !== cardKey) {
         lastCardId = cardKey;
@@ -687,7 +698,7 @@
 
     const items = box.querySelectorAll('.c3-2d-item');
     items.forEach((el, idx) => {
-      const p = easeOutSharp((dt - idx * 0.14) / 0.36);
+      const p = stepProgress(t, curCard, idx, 0.42, 0.25);
       el.style.opacity = p.toFixed(3);
       el.style.transform = `translateY(${((1 - p) * 14).toFixed(1)}px)`;
     });
@@ -718,6 +729,7 @@
     if (!curCard) return;
     const data = curCard.data || {};
     const kind = curCard.type || 'space_cutaway';
+    const action = data.action || '';
     const dt = Math.max(0, t - (curCard.t0 || 0));
 
     const hl = $('c3-headline');
@@ -741,7 +753,7 @@
     if (!is3D) {
       if (canvas) canvas.style.display = 'none';
       if (svgCallouts) svgCallouts.innerHTML = '';
-      render2DStage(kind, data, dt);
+      render2DStage(kind, data, dt, t, curCard);
       renderPins(data.pins || [], dt);
       return;
     }
@@ -759,77 +771,119 @@
       else buildCutawayModel(data);
     }
 
-    // 导演级分阶段运镜（高角度切入 -> 推近特写 -> 沉稳读图）
+    const s0 = stepProgress(t, curCard, 0, 0.75, 0.4);
+    const s1 = stepProgress(t, curCard, 1, 0.85, 1.3);
+    const s2 = stepProgress(t, curCard, 2, 0.75, 2.2);
+
     const pIn = easeOutSharp(dt / 1.4);
     const pPush = easeInOutCubic((dt - 1.4) / 2.2);
     const angle = 0.56 + pIn * 0.24 + pPush * 0.14;
     const radius = 25.2 - pIn * 1.5 - pPush * 1.2;
     const camY = 11.4 - pIn * 1.4 - pPush * 0.5;
     camera.position.set(Math.cos(angle) * radius, camY, Math.sin(angle) * radius);
-    camera.lookAt(0, 2.55, 0);
+    camera.lookAt(0, 2.45, 0);
 
-    // LiDAR 极坐标环展开
     lidarRings.forEach((r, idx) => {
       const s = 0.86 + 0.14 * easeOutSharp(dt / 1.1);
       r.scale.set(s, s, 1);
       r.rotation.z = dt * (idx % 2 === 0 ? 0.16 : -0.12);
     });
 
-    // 建筑剖面：逐层落位 + 分层爆炸剖切（Exploded Cutaway）
-    if (floorGroups.length) {
-      const explode = easeInOutCubic((dt - 1.0) / 1.5);
-      floorGroups.forEach((fg, idx) => {
-        const fIn = easeOutSharp((dt - idx * 0.065) / 0.42);
-        fg.scale.set(1, Math.max(0.01, fIn), 1);
-        const gap = idx >= 4 ? explode * (idx - 3) * 0.18 : 0;
-        fg.position.y = fg.userData.baseY + gap;
-      });
-      if (trussGroup) {
-        trussGroup.position.y = trussGroup.userData.baseY + explode * 0.88;
-      }
-      if (craneGroup) {
-        craneGroup.position.y = craneGroup.userData.baseY + explode * 0.88;
-        craneGroup.rotation.y = 0.22 * easeOutSharp(dt / 1.8);
-      }
-      if (trolleyGroup) {
-        trolleyGroup.position.x = 1.4 + 1.15 * Math.sin(dt * 0.75);
+    // 隐喻 1：shrink_split（总盘子线框向内收缩 + 上层壳体横向裂变分离）
+    if (outerFrame) {
+      if (action === 'shrink_split') {
+        const cageScale = 1.12 - s0 * 0.24;
+        outerFrame.scale.set(cageScale, 1.0 - s0 * 0.12, cageScale);
+      } else {
+        outerFrame.visible = false;
       }
     }
 
-    // 装备阵列：核心单元上盖悬浮爆炸 + AGV 巡航
-    if (facilityCaps.length) {
-      const capLift = easeInOutCubic((dt - 0.85) / 1.2);
-      facilityCaps.forEach((cg) => {
-        if (cg.userData.isHero) {
-          cg.position.y = cg.userData.baseY + capLift * 0.95;
+    if (floorGroups.length) {
+      const explode = (action === 'shrink_split') ? s1 : easeInOutCubic((dt - 1.0) / 1.5);
+      floorGroups.forEach((fg, idx) => {
+        const fIn = easeOutSharp((dt - idx * 0.06) / 0.42);
+        fg.scale.set(1, Math.max(0.01, fIn), 1);
+        const gap = idx >= 4 ? explode * (idx - 3) * 0.18 : 0;
+        const latX = (action === 'shrink_split' && idx >= 4) ? explode * fg.userData.splitX : 0;
+        const latZ = (action === 'shrink_split' && idx >= 4) ? explode * fg.userData.splitZ : 0;
+        fg.position.set(latX, fg.userData.baseY + gap, latZ);
+      });
+      if (trussGroup) trussGroup.position.y = trussGroup.userData.baseY + explode * 0.85;
+      if (craneGroup) {
+        craneGroup.position.y = craneGroup.userData.baseY + explode * 0.85;
+        craneGroup.rotation.y = 0.22 * easeOutSharp(dt / 1.8);
+      }
+      if (trolleyGroup) trolleyGroup.position.x = 1.4 + 1.15 * Math.sin(dt * 0.75);
+
+      // peel_reveal：外立面幕墙渐隐暴露内部核心筒
+      if (action === 'peel_reveal') {
+        glassMeshes.forEach(gm => { gm.material.opacity = 0.58 - s0 * 0.44; });
+      }
+    }
+
+    // 隐喻 2：replace_fade（人海光柱退场 + 标准化设备模组悬浮激活）
+    if (workerNodes.length) {
+      workerNodes.forEach((wn, idx) => {
+        if (action === 'replace_fade') {
+          const drop = easeOutSharp((s0 - idx * 0.06) / 0.65);
+          wn.scale.set(1, Math.max(0.05, 1 - drop * 0.92), 1);
+          wn.position.y = wn.userData.baseY * (1 - drop * 0.85);
+          wn.material.opacity = Math.max(0.08, 0.92 - drop * 0.84);
+        } else {
+          wn.visible = false;
         }
       });
     }
+    if (facilityCaps.length) {
+      const capLift = (action === 'replace_fade') ? s1 : easeInOutCubic((dt - 0.85) / 1.2);
+      facilityCaps.forEach((cg) => {
+        if (cg.userData.isHero) cg.position.y = cg.userData.baseY + capLift * 0.95;
+      });
+    }
     agvShuttles.forEach((sh) => {
-      sh.position.x = Math.sin(dt * 0.9 * sh.userData.dir) * 2.8;
+      sh.position.x = Math.sin(dt * 0.95 * sh.userData.dir) * 2.8;
     });
 
-    // 网络节点：陀螺仪旋转 + 飞线能量脉冲粒子沿曲线飞驰
+    // 隐喻 3：siphon_hollow（核心枢纽加速虹吸，边缘楼宇与空心环降暗萎缩）
+    if (periphBuildings.length) {
+      const hollowP = (action === 'siphon_hollow') ? s1 : 0;
+      periphBuildings.forEach(b => {
+        const sy = 1 - hollowP * 0.62;
+        b.scale.y = Math.max(0.25, sy);
+        b.position.y = b.userData.baseH * b.scale.y * 0.5;
+      });
+      hollowRings.forEach(hr => {
+        hr.material.opacity = 0.65 - hollowP * 0.40;
+      });
+    }
     networkGyros.forEach((g, idx) => {
-      g.rotation.y = dt * (idx === 0 ? 0.85 : -0.65);
+      g.rotation.y = dt * (idx === 0 ? 0.9 : -0.7);
       g.rotation.z = dt * (idx === 0 ? 0.35 : -0.42);
     });
     networkPulses.forEach((np, idx) => {
       const curve = networkCurves[idx];
       if (!curve) return;
-      const u = (dt * 0.45 + np.offset) % 1;
+      const speed = (action === 'blockage_pulse' && idx === 1) ? 0.05 : 0.48;
+      const u = (dt * speed + np.offset) % 1;
       np.mesh.position.copy(curve.getPointAt(u));
     });
 
-    // GLSL 激光扫描切片
+    // 激光扫描切片 & 节点点亮/熄灭
     if (rootGroup) {
       const sp = rootGroup.getObjectByName('scanPlane');
       const scanP = easeOutSharp((dt - 0.45) / 1.75);
       const scanY = -0.1 + scanP * 4.4;
       if (sp) sp.position.y = scanY;
-      crewNodes.forEach(n => {
+      crewNodes.forEach((n, idx) => {
         const lit = scanY >= (n.userData.floorY || 0);
-        n.material.color.setRGB(lit ? 0.42 : 0.10, lit ? 2.1 : 0.35, lit ? 2.35 : 0.45);
+        const fadeOut = (action === 'shrink_split' && idx % 2 === 1) ? s2 : 0;
+        const mult = 1 - fadeOut * 0.78;
+        n.material.color.setRGB(
+          (lit ? 0.42 : 0.10) * mult,
+          (lit ? 2.10 : 0.35) * mult,
+          (lit ? 2.35 : 0.45) * mult
+        );
       });
     }
 
@@ -837,6 +891,6 @@
     if (composer) composer.render();
     else renderer.render(scene, camera);
 
-    renderCallouts(dt);
+    renderCallouts(t, curCard, data);
   };
 })();
