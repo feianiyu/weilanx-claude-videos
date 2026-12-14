@@ -1,0 +1,106 @@
+{
+  "slug": "2026-12-14_成熟老板从唯物走向唯心",
+  "ep": "EP.66",
+  "track": "7号",
+  "layout": "metaphor_v1",
+  "theme": "obsidian_amber",
+  "s_level_verified": true,
+  "ip_stinger": {"pos": "outro", "dur": 3.0},
+  "series_title": "成熟从唯物到唯心",
+  "series_sub": "掌舵人的心境与定力决定企业结局",
+  "column": "LAOYANG CUBE / 企业家认知",
+  "decision": "外部周期不可控时，先稳住掌舵人心境与定力，果断砍掉失血业务、守住现金流与核心回款客户。",
+  "cover": {
+    "topic": "唯物走向唯心",
+    "title": "成熟老板标志<br>唯物走向唯心<br>心定才扛寒冬",
+    "en": "LAOYANG CUBE · ENTREPRENEUR MINDSET",
+    "sub": "外物左右不了周期 · 心境与定力决定现金流与结局"
+  },
+  "publish": {
+    "title": "成熟老板的标志 从唯物走向唯心",
+    "desc": "一个人成熟的重要标志，就是从唯物主义走向唯心主义。放到做企业上也是同一回事：刚起步只盯厂房订单，一遇寒冬就慌；真正成熟的掌舵人，靠心境和定力稳住现金流、在洗牌期拿到好资产。你在经营最难的那段时间，是靠什么让自己定下来的？评论区聊聊。",
+    "tags": ["#民营企业", "#企业经营", "#老板认知", "#商业思维"]
+  },
+  "shots": [
+    {
+      "sec": "心境破题",
+      "kind": "shift_arc",
+      "bg_photo": "shot_01.jpg",
+      "particle_transition": "impact_ring_in",
+      "sub": "一个人成熟的重要标志，就是从唯物主义走向唯心主义。",
+      "title": "成熟是从唯物走向唯心",
+      "data": {"headline": "成熟的真正分水岭", "left_label": "唯物", "left_val": "执着外物得失", "right_label": "唯心", "right_val": "向内锚定心境"}
+    },
+    {
+      "sec": "心境破题",
+      "kind": "iceberg_geo",
+      "bg_photo": "shot_02.jpg",
+      "particle_transition": "disperse_gold",
+      "sub": "我们这一生，看似在与这个世界打交道，其实始终是在与自己的心境打交道。",
+      "title": "始终在与心境打交道",
+      "data": {"top_pct": "10%", "top_label": "与世界打交道", "bot_pct": "90%", "bot_label": "始终与自己的心境打交道"}
+    },
+    {
+      "sec": "情绪真相",
+      "kind": "amplifier_wave",
+      "bg_photo": "shot_03.jpg",
+      "particle_transition": "sparks_stream",
+      "sub": "看似在处理各种各样的麻烦，但实际上，都是在处理自己的情绪和感受。",
+      "title": "处理麻烦实则处理感受",
+      "data": {"stat": "90%"}
+    },
+    {
+      "sec": "情绪真相",
+      "kind": "editorial_quote",
+      "bg_photo": "shot_04.jpg",
+      "particle_transition": "smoke_dissolve",
+      "sub": "经历越来越多、体悟越来越深以后你会发现，人其实是活在自己的心境里，而不是活在环境里。世界始终都是这个世界，不同的，只是你看待它的那颗心。",
+      "title": "人其实活在心境里",
+      "data": {"lines": ["人其实是活在", "自己的心境里", "而不是活在环境里。"]}
+    },
+    {
+      "sec": "企业家转向",
+      "kind": "cycle_mirror",
+      "bg_photo": "shot_05.jpg",
+      "particle_transition": "sweep_gold",
+      "sub": "放到做企业上，其实也是同一回事。刚起步做生意时，老板往往都是“唯物”的：眼里只盯着厂房、设备、订单和账面数字。",
+      "title": "起步期老板只盯外物"
+    },
+    {
+      "sec": "企业家转向",
+      "kind": "scissors_diverge",
+      "bg_photo": "shot_06.jpg",
+      "particle_transition": "disperse_split",
+      "sub": "而真正成熟的企业家，往往在熬过一两轮大起大落之后，都会走向“唯心”——同样的市场寒冬，为什么有人退场，有人却能稳住现金流、甚至在低位拿到好资产？",
+      "title": "同处寒冬为何结局不同",
+      "data": {"gap_note": "心境剪刀差"}
+    },
+    {
+      "sec": "四步因果",
+      "kind": "optical_filter",
+      "bg_photo": "shot_07.jpg",
+      "particle_transition": "sparks_focus",
+      "sub": "区别不在外面的世界，而在掌舵人的心境与定力。心乱了，眼前全是死局；心定下来，才能冷静判断哪些业务该砍、哪些客户该留、哪些危机其实是行业洗牌的机会。",
+      "title": "心定才能看清取舍机会",
+      "data": {"outputs": ["× 果断砍掉失血业务", "● 坚决留住高回款客户", "↗ 精准接盘洗牌筹码"]}
+    },
+    {
+      "sec": "四步因果",
+      "kind": "ascending_orbit",
+      "bg_photo": "shot_08.jpg",
+      "particle_transition": "sparks_ascend",
+      "sub": "因为心变了，外在的境遇在你眼中的意义就会改变；意义变了，你的取舍和动作才会改变；动作变了，企业的结局才会跟着转变。",
+      "title": "从心变到局变的四步传导",
+      "data": {"steps": [["01 心境变了", "从焦虑切回定力"], ["02 意义变了", "危机变为洗牌窗口"], ["03 动作变了", "砍冗余 · 保现金"], ["04 结局转变", "企业穿越周期"]]}
+    },
+    {
+      "sec": "四步因果",
+      "kind": "control_circles",
+      "bg_photo": "shot_09.jpg",
+      "particle_transition": "disperse_gather",
+      "sub": "外部周期我们左右不了，但自己的心境和定力，始终握在自己手里。你在经营最难的那段时间，是靠什么让自己定下来的？评论区聊聊。",
+      "title": "把定力握在自己手里",
+      "data": {"outer": "不可控 · 外部周期与寒冬", "inner": "心境与定力", "question": "经营最难时，你靠什么让自己定下来？"}
+    }
+  ]
+}
