@@ -127,13 +127,41 @@ TRACK_ALIASES = {
     "档案": "dossier_v1", "档案轨": "dossier_v1", "dossier": "dossier_v1", "dossier_v1": "dossier_v1",
     "3": "collage_v1", "3号": "collage_v1", "3号轨": "collage_v1", "三号": "collage_v1", "三号轨": "collage_v1",
     "拼贴": "collage_v1", "拼贴轨": "collage_v1", "collage": "collage_v1", "collage_v1": "collage_v1",
+    "4": "cinemag_v1", "4号": "cinemag_v1", "4号轨": "cinemag_v1", "影图": "cinemag_v1", "影图轨": "cinemag_v1",
+    "cinemag": "cinemag_v1", "cinemag_v1": "cinemag_v1",
+    "5": "truestory_v1", "5号": "truestory_v1", "5号轨": "truestory_v1", "实证": "truestory_v1", "实证轨": "truestory_v1",
+    "truestory": "truestory_v1", "truestory_v1": "truestory_v1",
+    "6": "cine3d_v2", "6号": "cine3d_v2", "6号轨": "cine3d_v2", "空间": "cine3d_v2", "空间轨": "cine3d_v2",
+    "cine3d": "cine3d_v2", "cine3d_v2": "cine3d_v2",
+    "7": "metaphor_v1", "7号": "metaphor_v1", "7号轨": "metaphor_v1", "隐喻": "metaphor_v1", "隐喻轨": "metaphor_v1",
+    "思辨": "metaphor_v1", "思辨轨": "metaphor_v1", "metaphor": "metaphor_v1", "metaphor_v1": "metaphor_v1",
     "observatory": "observatory_v1", "observatory_v1": "observatory_v1", "黑金轨": "observatory_v1",
 }
 
+# 只有这些轨道在当前 produce_ep.py 中有完整编译分支。
+# 其他轨道即使已有视觉规范或单独舞台文件，也不得静默降级为 anim_v2。
+SUPPORTED_COMPILE_TRACKS = {"anim_v2", "dossier_v1", "collage_v1", "observatory_v1"}
+DECLARED_TRACK_LAYOUTS = {"cinemag_v1", "truestory_v1", "cine3d_v2", "metaphor_v1"}
+
 
 def resolve_track_layout(brief: dict) -> str:
-    raw = str(brief.get("track") or brief.get("layout") or "anim_v2").strip().lower()
-    return TRACK_ALIASES.get(raw, raw)
+    raw_track = str(brief.get("track") or "").strip().lower()
+    if raw_track:
+        if raw_track in TRACK_ALIASES:
+            return TRACK_ALIASES[raw_track]
+        raise ValueError(f"未知 track='{raw_track}'；请使用 TRACKS.md 中登记的轨道编号或别名")
+
+    raw_layout = str(brief.get("layout") or "").strip().lower()
+    if not raw_layout:
+        return "anim_v2"
+    if raw_layout in TRACK_ALIASES:
+        return TRACK_ALIASES[raw_layout]
+    if raw_layout in SUPPORTED_COMPILE_TRACKS or raw_layout in DECLARED_TRACK_LAYOUTS:
+        return raw_layout
+    # 兼容旧版 brief：layout=v3/v8/v10 表示视觉规范版本，不是轨道 ID。
+    if re.fullmatch(r"v\d+", raw_layout):
+        return "anim_v2"
+    raise ValueError(f"未知 layout='{raw_layout}'；若它表示视觉规范版本，请写入其他字段并明确 track")
 
 
 def is_dossier_brief(brief: dict) -> bool:
@@ -221,6 +249,16 @@ def validate_brief(brief: dict) -> list[str]:
             errs.append(f"缺少必填字段: {k}")
     if errs:
         return errs
+
+    try:
+        track_layout = resolve_track_layout(brief)
+    except ValueError as exc:
+        return [str(exc)]
+    if track_layout not in SUPPORTED_COMPILE_TRACKS:
+        return [
+            f"轨道 '{track_layout}' 已在 TRACKS.md 登记，但当前生产编译器尚未接入。"
+            "为防止静默生成错误轨道，本次已阻止编译；请勿改用默认 anim_v2 冒充该轨道。"
+        ]
 
     shots = brief["shots"]
     if len(shots) < 6:
@@ -952,6 +990,11 @@ def compile_collage_episode(brief: dict) -> Path:
 
 
 def compile_episode(brief: dict) -> Path:
+    track_layout = resolve_track_layout(brief)
+    if track_layout not in SUPPORTED_COMPILE_TRACKS:
+        raise RuntimeError(
+            f"轨道 '{track_layout}' 尚未接入 produce_ep.py；拒绝静默降级为 anim_v2。"
+        )
     if is_collage_brief(brief):
         return compile_collage_episode(brief)
     if is_observatory_brief(brief):
