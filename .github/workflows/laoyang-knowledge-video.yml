@@ -23,6 +23,8 @@ jobs:
         run: |
           pip install numpy pillow fonttools playwright==1.56.0
           python -m playwright install --with-deps chromium
+      - name: 轨道路由单元测试
+        run: python -m unittest discover -s laoyang/mac-render/tests -p 'test_*.py'
       - name: 回归测试
         run: python laoyang/knowledge-video/core/regress.py
       - name: 上传对比图
