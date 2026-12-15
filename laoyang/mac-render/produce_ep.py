@@ -168,10 +168,6 @@ def is_dossier_brief(brief: dict) -> bool:
     return resolve_track_layout(brief) == "dossier_v1"
 
 
-def is_dossier_brief(brief: dict) -> bool:
-    return resolve_track_layout(brief) == "dossier_v1"
-
-
 def is_observatory_brief(brief: dict) -> bool:
     return resolve_track_layout(brief) == "observatory_v1"
 
