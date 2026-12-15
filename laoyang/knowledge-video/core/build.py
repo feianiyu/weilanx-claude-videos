@@ -1163,9 +1163,22 @@ json.dump(meta, open("build/meta.json", "w"), ensure_ascii=False, indent=1)
 
 chars = "".join(sorted(set(re.sub(r"<[^>]+>", "", tpl) + (json.dumps(CARDS, ensure_ascii=False) + "▶→●" if DEEP else "") + (json.dumps(STINGER_DATA, ensure_ascii=False) if STINGER_DATA else "") + json.dumps(D.get("secs", []), ensure_ascii=False) + ep_js + "".join(L[k]["sub"] for k in keys) + "0123456789.%：（）·＋…≠“”《》→—✕▶❚播放暂停" + D["series"]["title"] + D["series"]["sub"])))
 open("build/chars.txt", "w").write(chars)
-subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Black.ttf", "--text-file=build/chars.txt",
+# 仓库目前只随附 NotoSansSC.ttf；Black/Bold 是历史文件名，不能作为 CI 必需资产。
+# 优先使用专用字重；不存在时退回仓库内的完整中文字体，保证构建可复现。
+_font_regular = os.path.join(CORE, "assets", "NotoSansSC.ttf")
+_font_black = os.path.join(CORE, "assets", "NotoSansSC-Black.ttf")
+_font_bold = os.path.join(CORE, "assets", "NotoSansSC-Bold.ttf")
+if not os.path.isfile(_font_regular):
+    sys.exit(f"缺少中文字体资产：{_font_regular}")
+if not os.path.isfile(_font_black):
+    print("提示：NotoSansSC-Black.ttf 不存在，使用 NotoSansSC.ttf 作为粗体回退源")
+    _font_black = _font_regular
+if not os.path.isfile(_font_bold):
+    print("提示：NotoSansSC-Bold.ttf 不存在，使用 NotoSansSC.ttf 作为常规字重回退源")
+    _font_bold = _font_regular
+subprocess.run(["pyftsubset", _font_black, "--text-file=build/chars.txt",
                 "--output-file=build/font.ttf", "--layout-features=*"], check=True)
-subprocess.run(["pyftsubset", f"{CORE}/assets/NotoSansSC-Bold.ttf", "--text-file=build/chars.txt",
+subprocess.run(["pyftsubset", _font_bold, "--text-file=build/chars.txt",
                 "--output-file=build/font_b.ttf", "--layout-features=*"], check=True)
 
 dj = json.dumps(data, ensure_ascii=False)
