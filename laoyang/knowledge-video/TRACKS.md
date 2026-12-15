@@ -12,6 +12,7 @@
 | **6号 / 空间轨** | **新增（3D/2D混合）** | 科技奢华黑金 3D 物理剖面 × 2D 去方框化数据雕塑 · 视频号安全区版式 | 工程建筑/工地现场、厂房算力设施、物理空间网络（抽象逻辑自动切 2D） | `"6号"` / `"空间轨"` / `"cine3d_v2"` | `cine3d_v2` |
 | **1号 / 咨询轨** | **按需备用** | 黑底橙字 · 麦肯锡/高盛图表（58+ 组件） | 纯麦肯锡/高盛商业框架与企业经营模型拆解（注意与黑橙同类号区隔） | `"1号"` / `"咨询轨"` / 省略 | `anim_v2` |
 | **3号 / 拼贴轨** | **按需备用** | 浅纸底 · 财经报纸剪贴（4 套纸艺 + 翻纸拟音） | 极少数外贸/消费反差轻快快评 | `"3号"` / `"拼贴轨"` / `"collage"` | `collage_v1` |
+| **8号 / 研报白卡轨** | **新增（顶流研报精读）** | 纯黑母版外框 × 中段暖纸白卡（`#F7F6F2`）× 4 大信息原语 · 强制老杨克隆音色 | 国际顶流投行/咨询旗舰研报、反常识宏观与产业结构拆解 | `"8号"` / `"研报白卡轨"` / `"research_card_v1"` | `research_card_v1` |
 
 ## 统一调用约定
 
@@ -68,3 +69,61 @@
   - `ortho_snap`：FOV 从 `45°` 平滑拉长至 `22°` 获得准正交工程蓝图视角（适用 `replace_fade` 或切 2D 前）。
 - **零硬编码动态 3D 引线（`data.callouts`）与聚焦降噪**：每条引线配置 `{ "anchor", "label", "side", "atStep" }`，锚点实时跟随 3D 部件投影；当第 `i` 条引线随 `curCard.st` 点亮（`opacity: 1`）时，前序 `0..i-1` 条引线平滑降至 `opacity: 0.35`，保证单帧唯一焦点。
 - **微信视频号安全区版式**：顶部品牌与 2 行金色主题、64px 严格单行白标题、中心 3D/2D 舞台与无边框 62px 金色 KPI、6 段连续章节进度条、1 号轨同款底部 Logo / 18 根声波条 / 逐词卡拉OK字幕（严格避开视频号底部 UI）。
+
+## 8. `gflow` CLI 7 轨道智能素材调度、`videoClip` 规范与「三降一护」背景图铁律
+
+### 8.1 `gflow` CLI v0.118.0 实测标准调用语法
+- **生图（`t2i`）**：
+  `gflow image t2i "<prompt>" --aspect 9:16 --model nano2 --count 1 --out-file <episodes/<期>/assets/bg_<cardId>.png>`
+  （可用模型：`nano2` / `nano2.1` / `nano3` / `imagen4`）
+- **图生视频（`i2v`）**：
+  `gflow video i2v --initial-frame <episodes/<期>/assets/bg_<cardId>.png> "<motion_prompt>" --aspect 9:16 --model veo-lite --count 1 --out-file <episodes/<期>/assets/clips/<cardId>.mp4>`
+  （可用模型：`veo-lite` 默认最省额度、`omni-1.2-flash`；支持 `--max-credits N`；**严禁对失败的视频调用做静默重试，防止重复扣费**）
+- **调度脚本**：`python3 core/gen_gflow_assets.py episodes/<期> [--dry-run] [--max-videos N] [--max-credits N] [--video-model veo-lite]`
+  - `--dry-run`：仅打印 `cardId | sec | track | mode | fit | English prompt | est_vid` 对照表，零网络调用、零扣费。
+  - `--resume`（默认开启）：自动跳过已存在且非空的 `bg_<cardId>.png` / `clips/<cardId>.mp4`。
+
+### 8.2 7 轨道严格分流矩阵（单期严控 2–4 条视频）
+| 轨道组 | 覆盖 `layout` | `t2i` 静态图策略 | `t2i → i2v` 动态视频策略 | `fit` / `dim` |
+| :--- | :--- | :--- | :--- | :--- |
+| **4号影图轨 / 5号实证轨** | `cinemag_v1`, `truestory_v1` | 其余卡片全量 `t2i` | 镜 01（0–5s 钩子）+ 最多 3 条关键纪实 B-roll 卡（上限 4 条） | `fit: "bg_full"`, `dim: true` |
+| **6号空间轨** | `cine3d_v2` | 抽象 2D 卡（`space_number_2d` / `space_chain_2d` / `space_quote_2d`）**严格仅 `t2i`** | 仅真实物理实体卡（`space_cutaway` / `space_facility` / `space_network` 或口播命中服务器/机柜/厂房/产线/建筑/港口/桥梁/电网/仓库/芯片/设备等物理实体词，上限 4 条） | `fit: "stage_window"`, `dim: false` |
+| **1/2/3/7号轨** | `anim_v2`, `dossier_v1`, `collage_v1`, 7号及扩展轨 | 默认每卡生成专属 `t2i` 底图（不再回退跨期复用 `cube_lib`） | 最多仅开场 0–5s 启用 1 条定场 `i2v` | `fit: "bg_full"`, `dim: true` |
+
+### 8.3 防乱码英文 Prompt 强约束
+- `gen_gflow_assets.py` 自动将每卡中文文案/主题词转译为无中文残留的电影感英文视觉描述，并在 **每一条 `t2i` 与 `i2v` Prompt** 末尾强制追加：
+  `no text, no typography, no labels, no subtitles, no logos, no watermarks, clean dark cinematic lighting, vertical 9:16`
+
+### 8.4 `lines.json` `videoClip` 字段规范与 30fps 确定性帧序列合入
+- 回写产物路径：
+  - 静态图：`episodes/<期>/assets/bg_<cardId>.png` → 回写 `card["bg"]` 与顶层 `bgs`（同时设 `"cubeBg": false`）。
+  - 动态视频：`episodes/<期>/assets/clips/<cardId>.mp4` → 回写：
+    ```json
+    "videoClip": {
+      "src": "assets/clips/<cardId>.mp4",
+      "trim": [0.0, 6.0],
+      "fit": "bg_full",
+      "dim": true
+    }
+    ```
+- **三降一护与 `stage_window` 规则（`core/build.py` + `core/videoclip_layer.js`）**：
+  - `build.py` 在算出每卡精确配音时长 `[t0, t1]` 后，用 FFmpeg 强制 `-an` 剥离原音轨，按 `trim` 截取并用 `setpts=(cardDur/clipDur)*PTS` 严丝合缝对齐卡片时长，统一 `fps=30` 导出轻量化帧序列 `build/vc/<cardId>/f_%04d.jpg`（0 起始编号）。
+  - 当 `fit == "bg_full"` 或 `dim == true` 时，强制施加 **三降一护**（降明暗 `brightness=-0.18`、降对比 `contrast=0.82`、降饱和 `saturation=0.55` + 暗角与上下文字阅读护底渐变），确保前景大字、图表与字幕对比度清晰。
+  - 当 `fit == "stage_window"` 时，保留写实高光质感裁切至 `1080×750`，由 `videoclip_layer.js` 精准绘入中央主舞台 `y=380..1130px` 并加 72px 上下纯黑羽化。
+  - `render.py` 强制 `await` `render(t)` 返回的 Promise（含 `VC_WAIT()`），杜绝 8 路并行渲染时的竞态白帧或漏帧。
+  - `build.py` 尊重 `lines.json` 中的 `card["bg"]` / `bgs` 与 `cubeBg: false`，**彻底禁止用 `cube_lib` 跨期旧图覆盖当期定制底图**。
+  - `produce_ep.py` 支持可选参数 `--gflow` / `--gflow-dry-run` / `--gflow-max-videos N`（不加参数时 100% 保持原流水线兼容）。
+
+## 9. 8号 / 研报白卡轨（`layout: "research_card_v1"`）规范与老杨专属声音铁律
+
+- **底层引擎位置**：`laoyang/knowledge-video/core/shell_research_card_v1.html` + `laoyang/knowledge-video/core/research_card_v1/render_track8.py`。
+- **纯黑母版外框（100% 锁定，严禁外部参考图覆盖）**：
+  - 顶部细进度条（`#F5A623`）+ 页码（`01/04 · 01`）→ 左上镂空 `#3EF09A` 绿魔方 + `老杨魔方 企业经营观察` → 左对齐双行 `#F5A623` 标题。
+  - 底部居中圆圈镂空 `#3EF09A` 绿魔方 + 右侧上下叠放「18 根实时声压 `#F5A623` 声波 / 粗白 `老杨魔方`」→ 居中双行卡拉 OK 字幕 → 底栏细线 + `LAOYANG CUBE / 产业实务` & `EP.xx`。**严禁出现任何深红色元素**。
+- **中段暖纸白卡（`#F7F6F2`）4 大原语（Calm + Sharp 零过冲）**：
+  1. `cover_split`：左栏结构拆解 + 右栏原版研报封面卡
+  2. `chart_spotlight`：多组对比柱状图 + 聚光灯降噪（非焦点降至 0.26）+ 顶部独立拐点标注卡
+  3. `kpi_compare`：核心数据跃升双卡对比 + 增幅箭头 + 底部增量拆解条
+  4. `quote_redact`：原版英文/中文摘录 + 金橙荧光笔跨行划重点 + 白话结论 + 民企经营落点
+- **封面标题字数铁律**：严格**不超过 10 个字，8 个字最佳**，主谓宾直陈述、无标点、禁用营销词。
+- **声音铁律（强制拦截）**：本轨道正式管线**必须调用 `/Users/yangfan/laoyang-render/tts.env`（`VOLC_SPEAKER_ID` 老杨魔方火山引擎复刻音色）**，`render_track8.py` 对缺失 `VOLC_SPEAKER_ID` 直接硬报错拦截，**禁止任何通用/系统音色兜底**。

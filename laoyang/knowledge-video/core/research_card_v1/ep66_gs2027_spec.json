@@ -1,0 +1,33 @@
+{
+  "ep": "EP.66",
+  "layout": "research_card_v1",
+  "voice_policy": {
+    "provider": "volcengine_doubao_clone",
+    "env_file": "/Users/yangfan/laoyang-render/tts.env",
+    "require_laoyang_clone": true,
+    "allow_generic_fallback": false
+  },
+  "title_lines": [
+    "高盛2027宏观展望",
+    "全球稳健下的结构暗流"
+  ],
+  "source": "Goldman Sachs Global Economics Analyst · Macro Outlook 2027（2026.11.12）",
+  "pages": [
+    {
+      "type": "cover_split",
+      "narration": "高盛最新发布的二零二七年宏观展望，给出一个关键判断：全球经济表面稳健，但水下暗流正在加速分化。"
+    },
+    {
+      "type": "chart_spotlight",
+      "narration": "高盛预计二零二七年全球增速只有百分之二点八，中国百分之四点五，美国百分之二点四，但欧元区将骤降到百分之零点九，远低于市场预期。"
+    },
+    {
+      "type": "kpi_compare",
+      "narration": "真正撑住大盘的只有一条主线：全球人工智能资本开支，将从一点一万亿美元飙升到一点八万亿美元，仅美国硬件就新增超五千亿。"
+    },
+    {
+      "type": "quote_redact",
+      "narration": "高盛在原文里直言，这轮人工智能热潮对资本估值和巨头利润的拉动，远大于对实体经济的贡献。做制造和外贸的老板，警惕欧洲失速，必须抢占高景气供应链。"
+    }
+  ]
+}

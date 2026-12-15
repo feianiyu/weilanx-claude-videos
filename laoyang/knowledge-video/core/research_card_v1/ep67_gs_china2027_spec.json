@@ -1,0 +1,96 @@
+{
+  "ep": "EP.67",
+  "layout": "research_card_v1",
+  "voice_policy": {
+    "provider": "volcengine_doubao_clone",
+    "env_file": "/Users/yangfan/laoyang-render/tts.env",
+    "require_laoyang_clone": true,
+    "allow_generic_fallback": false
+  },
+  "cover_title": "高盛点破外热内冷",
+  "title_lines": [
+    "高盛2027中国展望",
+    "外热内冷下的真实机会"
+  ],
+  "source": "Goldman Sachs Research · China 2027 Outlook（2026.11.30）",
+  "pages": [
+    {
+      "index": 1,
+      "type": "cover_split",
+      "left": {
+        "kicker": "高盛研究部｜2027中国展望",
+        "h1": "外热内冷\n明年怎么走",
+        "pill": "EP.67 / 研报精读",
+        "h2": "增速 4.5% 背后\n藏着 0.5% 的物价背离",
+        "question": "2027年，老板该押消费还是出海？"
+      },
+      "right_cover": {
+        "brand": "Goldman Sachs",
+        "date": "Nov 30, 2026",
+        "series": "Global Investment Research",
+        "title": "China 2027 Outlook",
+        "subtitle": "GDP 4.5% as Export Growth Remains Solid",
+        "year_tag": "2027"
+      },
+      "narration": "很多老板最近最困惑的一件事，就是新闻里产业升级和出口一片火热，自己门前的订单和利润却感觉偏冷。高盛刚刚发布的二零二七年中国经济展望，用几组极其反常识的数据，直接把这层温差捅破了。"
+    },
+    {
+      "index": 2,
+      "type": "chart_spotlight",
+      "tag": "CHART SPOTLIGHT · 预期剧烈背离",
+      "title": "2027年中国核心指标：高盛 vs 市场共识",
+      "unit": "单位：%（高盛研究部 / IMF）",
+      "bars": [
+        { "label": "实际GDP", "value": "4.5%", "height_pct": 75, "highlight": false },
+        { "label": "实际出口", "value": "6.0%", "height_pct": 100, "highlight": false },
+        { "label": "经常账户/GDP", "value": "4.9%", "height_pct": 82, "highlight": false },
+        { "label": "IMF通胀预期", "value": "1.5%", "height_pct": 32, "highlight": false },
+        { "label": "高盛CPI预测", "value": "0.5%", "height_pct": 15, "highlight": true }
+      ],
+      "callout": {
+        "kicker": "最大反常识 · 仅 0.5% CPI",
+        "value": "远低于市场与IMF预期，低利率还将延续"
+      },
+      "narration": "高盛一边把中国明年实际增速看高到百分之四点五，预计实际出口还能保持百分之六的强劲增长，经常账户顺差冲到占GDP的百分之四点九；另一边却把明年CPI通胀压到只有百分之零点五，远低于市场和国际货币基金组织预期。这意味着产能依然充沛，国内价格战短期不会消失，低利率环境也会继续拉长。"
+    },
+    {
+      "index": 3,
+      "type": "kpi_compare",
+      "tag": "STRUCTURE GAP · 真正的内需增量",
+      "title": "居民服务消费占比：中国 vs 美日发达经济体",
+      "unit": "单位：占居民总支出比重（高盛测算）",
+      "left_card": {
+        "label": "中国 2025 年",
+        "value": "46%",
+        "note": "实物商品饱和，价格内卷加剧"
+      },
+      "arrow": {
+        "pill": "+14 pct",
+        "sub": "结构追赶空间"
+      },
+      "right_card": {
+        "label": "美日等发达经济体",
+        "value": "60%",
+        "note": "服务消费成 2027 最确定内需增量"
+      },
+      "strip": {
+        "badge": "地产拖累见顶",
+        "text": "高盛测算地产与财政拖累明年合计收窄 1 个百分点，房价负财富效应已过峰值"
+      },
+      "narration": "不过好消息是，高盛测算地产和财政对经济的拖累，明年合计会收窄整整一个百分点，房价负财富效应的高峰已经过去。而在内需里，真正还能跑赢大盘的不是卖实物，而是服务消费。中国服务消费只占居民支出的百分之四十六，美日已经达到百分之六十，这十四个百分点的缺口，才是明年国内最确定的增量池。"
+    },
+    {
+      "index": 4,
+      "type": "quote_redact",
+      "kicker": "ORIGINAL EXCERPT · 研报原文划重点",
+      "quote_prefix": "“As a result, ",
+      "quote_highlight": "high-tech expansion is unlikely to deliver a proportionate lift to household income and consumption",
+      "quote_suffix": ".”",
+      "verdict_normal": "硬科技冲产值，",
+      "verdict_highlight": "但吸纳不了同等就业与消费",
+      "action_badge": "民企经营落点",
+      "action_text": "制造业继续借成本优势向新兴市场出海，国内业务果断向高粘性服务与配套转型",
+      "narration": "最后看高盛原文最狠的一句提醒：高科技产业扩张，不太可能按比例转化为居民收入和消费，再加上社保征管趋严抬高了用工成本，明年就业和大众消费体感依然偏紧。给实体老板两条实操落点：做制造的继续凭供应链效率抢新兴市场出海份额，做内需的少拼低价标品，果断往高粘性服务和产业配套里切。"
+    }
+  ]
+}
