@@ -3,10 +3,10 @@
 name: 知识分享版回归测试
 on:
   pull_request:
-    paths: ['laoyang/knowledge-video/**', '.github/workflows/laoyang-knowledge-video.yml']
+    paths: ['laoyang/knowledge-video/**', 'laoyang/mac-render/**', '.github/workflows/laoyang-knowledge-video.yml']
   push:
     branches: [main]
-    paths: ['laoyang/knowledge-video/**']
+    paths: ['laoyang/knowledge-video/**', 'laoyang/mac-render/**']
   workflow_dispatch:
 jobs:
   regress:
