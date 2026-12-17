@@ -1,0 +1,192 @@
+{
+  "description": "老杨魔方跨期视频素材去重台账（每期新选实拍/AI视频前必须核对，严禁重复使用已登记素材）",
+  "updated_at": "2026-12-17",
+  "episodes": {
+    "EP.68_投资换道六网接棒": [
+      {
+        "clip_key": "p1_port_aerial",
+        "desc": "集装箱港口航拍（ONE粉色集装箱船与桥吊）"
+      },
+      {
+        "clip_key": "p4_pudong_1",
+        "desc": "城市金融核心区摩天楼群航拍"
+      },
+      {
+        "clip_key": "s1_crane",
+        "desc": "高层建筑工地塔吊与施工现场"
+      },
+      {
+        "clip_key": "s2_substation",
+        "desc": "特高压变电站与电力输电铁塔"
+      },
+      {
+        "clip_key": "s3_tech",
+        "desc": "高科技工业产线/半导体与数据中心设备"
+      }
+    ],
+    "EP.69_欧美加息中国宽松": [
+      {
+        "clip_key": "f1_finance",
+        "desc": "金融交易所玻璃幕墙与多币种实时行情大屏（8K）"
+      },
+      {
+        "clip_key": "f2_cargo",
+        "desc": "大型远洋油轮/散货船穿越跨海大桥顶视航拍（4K）"
+      }
+    ],
+    "EP.70_企业退路三国暗差": [
+      {
+        "clip_key": "pexels_6101337_c1_judge_gavel",
+        "desc": "法庭暗调法槌与法官签署法律文书（4K DCI）"
+      },
+      {
+        "clip_key": "pexels_7643345_c2_boss_sign",
+        "desc": "西装企业主办公桌阅读并签署合同特写（4K）"
+      },
+      {
+        "clip_key": "pexels_5828502_c3_manhattan_night",
+        "desc": "曼哈顿金融区摩天楼群夜景高空航拍（4K）"
+      },
+      {
+        "clip_key": "pexels_32258501_c4_city_aerial",
+        "desc": "高对比暗调黑白都会夜景航拍（4K 50fps）"
+      },
+      {
+        "clip_key": "pexels_30989331_c5_tokyo_night",
+        "desc": "东京商业楼宇峡谷与高架夜色车流航拍（1080p）"
+      },
+      {
+        "clip_key": "pexels_7578633_c6_pen_sign",
+        "desc": "钢笔签署法律协议微距特写（4K DCI）"
+      },
+      {
+        "clip_key": "pexels_36244112_v1_night_towers",
+        "desc": "暗调夜幕金融摩天楼群（4K真动态实拍）"
+      },
+      {
+        "clip_key": "pexels_32023790_v2_pen_macro",
+        "desc": "高对比暗调钢笔书写微距特写（1080p真动态实拍）"
+      },
+      {
+        "clip_key": "pexels_30635115_v3_dark_corridor",
+        "desc": "暗调建筑长廊独行剪影（4K 60fps真动态实拍）"
+      },
+      {
+        "clip_key": "pexels_6755996_v4_manhattan_sunrise",
+        "desc": "曼哈顿破晓晨光云海摩天楼延时（1080p真动态实拍）"
+      },
+      {
+        "clip_key": "pexels_31365792_v5_tokyo_rain",
+        "desc": "东京雨夜霓虹浅景深黑伞人流（1080p真动态实拍）"
+      },
+      {
+        "clip_key": "pexels_8302387_v6_sun_glass",
+        "desc": "现代玻璃幕墙摩天楼金色炫光航拍（4K DCI真动态实拍）"
+      }
+    ],
+    "EP.71_AI外星人已降临": [
+      {
+        "clip_key": "pixabay_240062_c1_server_dark",
+        "desc": "c1_server_dark (dark server room data center lights)"
+      },
+      {
+        "clip_key": "pixabay_47713_c2_neural_network",
+        "desc": "c2_neural_network (abstract digital network particles dark)"
+      },
+      {
+        "clip_key": "pixabay_111204_c3_dark_corridor",
+        "desc": "c3_dark_corridor (Dubai, cityscape, skyline, sunset, dusk, sky, clou)"
+      },
+      {
+        "clip_key": "pixabay_131816_c4_night_city_rain",
+        "desc": "c4_night_city_rain (city, skyline, skyscraper, high-rise, building, ni)"
+      },
+      {
+        "clip_key": "pixabay_10000_c5_power_grid",
+        "desc": "c5_power_grid (power plant, power station, electricity, energy, i)"
+      },
+      {
+        "clip_key": "pixabay_40797_c6_executive_window",
+        "desc": "c6_executive_window (man, silhouette, window, city, night, cityscape, s)"
+      }
+    ],
+    "EP.72_传统上市不换即卖": [
+      {
+        "clip_key": "pixabay_204292_c1_stock_chart",
+        "desc": "c1_stock_chart (stock-market, stock-exchange, trading, finance, in)"
+      },
+      {
+        "clip_key": "pixabay_91744_c2_construction_site",
+        "desc": "c2_construction_site (city skyline, skyscraper, high-rise, urban, elevat)"
+      },
+      {
+        "clip_key": "pixabay_262188_c3_lab_engineer",
+        "desc": "c3_lab_engineer (microscope, laboratory, scientist, biology, resear)"
+      },
+      {
+        "clip_key": "pixabay_135851_c4_industrial_factory",
+        "desc": "c4_industrial_factory (welder, welding, welding-helmet, spark, metal, ste)"
+      },
+      {
+        "clip_key": "pixabay_358512_c5_business_contract",
+        "desc": "c5_business_contract (handshake, hello, businessperson, silhouette, part)"
+      },
+      {
+        "clip_key": "pixabay_22608_c6_city_twilight",
+        "desc": "c6_city_twilight (bridge, cable-stayed bridge, river, Portland, Oreg)"
+      }
+    ],
+    "EP.73_壳权归零老登出路": [
+      {
+        "clip_key": "pixabay_368875_v1_stock_candlestick",
+        "desc": "v1_stock_candlestick (stock-market, financial-chart, candlestick-chart, tradi)"
+      },
+      {
+        "clip_key": "pixabay_204306_v2_stock_ticker",
+        "desc": "v2_stock_ticker (stock market, stock exchange, finance, trading, financi)"
+      },
+      {
+        "clip_key": "pixabay_200193_v3_china_finance",
+        "desc": "v3_china_finance (Shanghai, Pudong, China, Oriental Pearl Tower, Skyscrap)"
+      },
+      {
+        "clip_key": "pixabay_174459_v4_shipyard_port",
+        "desc": "v4_shipyard_port (seaport, harbor, container terminal, container, crane, )"
+      },
+      {
+        "clip_key": "pixabay_267744_v5_shenzhen_tower",
+        "desc": "v5_shenzhen_tower (Hong Kong, China, city, urban, night, aerial view, skys)"
+      },
+      {
+        "clip_key": "pixabay_212404_v6_china_dawn",
+        "desc": "v6_china_dawn (Shanghai, skyline, skyscraper, cityscape, night, dusk, )"
+      }
+    ],
+    "EP.71_AI外星人已降临_v4": [
+      {
+        "clip_key": "pixabay_18088_b1_university",
+        "desc": "4K 剑桥国王学院礼拜堂全景实拍"
+      },
+      {
+        "clip_key": "pixabay_22544_b4_metropolis",
+        "desc": "黄金时段跨海高架与城市天际线航拍"
+      },
+      {
+        "clip_key": "pixabay_380334_b3_datacenter",
+        "desc": "2.5K 发光超算数据走廊高速穿梭"
+      },
+      {
+        "clip_key": "pixabay_124090_v3_c2_microchip",
+        "desc": "精密芯片微距实拍"
+      },
+      {
+        "clip_key": "pixabay_337459_v4_flythrough_city",
+        "desc": "4K 夜间现代大都会高空穿越航拍"
+      },
+      {
+        "clip_key": "pixabay_215289_b5_architecture",
+        "desc": "日光商业摩天楼群高空航拍"
+      }
+    ]
+  }
+}
