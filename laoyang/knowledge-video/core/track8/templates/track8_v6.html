@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>老杨魔方 · Track 8 OS v7.0（一个底座 × 8A–8D 四套轮换模式）</title>
+<style>
+@font-face { font-family: "T8Black"; src: url("../../assets/NotoSansSC-Black.ttf"); }
+@font-face { font-family: "T8Bold";  src: url("../../assets/NotoSansSC-Bold.ttf"); }
+@font-face { font-family: "T8Serif"; src: url("../../assets/DreamHanSerifCN-W27.ttf"); }
+
+:root {
+  --bg: #070709;
+  --stage-bg: #070709;
+  --ivory: #F4F1EA;
+  --silver: #C8C4BC;
+  --muted: #8E8A82;
+  --gold-hi: #F7D488;
+  --gold: #EAB052;
+  --gold-deep: #A66E20;
+  --title-orange: #E8962E;
+  --title-rule: rgba(232, 150, 46, 0.72);
+  --emerald: #3EF09A;
+  --accent-cool: #5BB5F5;
+  /* 8B 护眼羊皮暖灰纸（降半档亮度防夜刷刺眼） */
+  --paper-bg: #EAE3D5;
+  --paper-card: #F5F0E4;
+  --paper-ink: #1A1815;
+  --paper-ink2: #4C473F;
+  --paper-muted: #6E675C;
+  --paper-orange: #C2621A;
+  --paper-alert: #C7411A;
+  /* 全组件语义化色彩变量（暗底 / 8B 暖纸自动切换） */
+  --fg-main: #F4F1EA;
+  --fg-sub: #C8C4BC;
+  --fg-accent: #EAB052;
+  --fg-accent-hi: #F7D488;
+  --fg-muted: #8E8A82;
+  --fg-rule: rgba(234, 176, 82, 0.34);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+body { font-family: "T8Bold", sans-serif; color: var(--ivory); position: relative; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.abs { position: absolute; }
+.serif { font-family: "T8Serif", serif; }
+
+/* 实拍态上下保护暗角（干净实拍大片） */
+#vig {
+  left: 0; top: 0; width: 1080px; height: 1920px;
+  background: linear-gradient(to bottom,
+    rgba(6,6,8,0.96) 0%, rgba(6,6,8,0.92) 16.5%, rgba(6,6,8,0.0) 25.5%,
+    rgba(6,6,8,0.0) 68.0%, rgba(6,6,8,0.88) 76.0%, rgba(6,6,8,0.98) 83.5%, rgba(6,6,8,1) 100%);
+  transition: opacity 0.2s linear;
+}
+
+/* B 档动态舞台底（默认 8A 黑金微点阵 + 暖琥珀聚光灯） */
+#spotlight {
+  left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0;
+  background-color: #070709;
+  background-image:
+    radial-gradient(ellipse 72% 46% at 50% 52%, rgba(206, 146, 56, 0.16) 0%, rgba(110, 74, 24, 0.05) 46%, rgba(7, 7, 9, 0.0) 76%),
+    radial-gradient(rgba(234, 176, 82, 0.10) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 30px 30px;
+}
+
+/* 8B 护眼羊皮暖灰档案纸底纹（带物理推入上沿阴影） */
+body.mode-8B #spotlight {
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 48%, rgba(248, 244, 234, 0.65) 0%, rgba(224, 216, 200, 0.45) 100%),
+    repeating-linear-gradient(0deg, rgba(26,24,21,0.032) 0px, rgba(26,24,21,0.032) 1px, transparent 1px, transparent 36px);
+  background-size: 100% 100%, 100% 36px;
+  box-shadow: inset 0 24px 48px rgba(26, 24, 21, 0.14);
+}
+
+/* 8C 咨询精算默认皮肤：墨玉青 #081716（按频道视觉偏好固定默认） */
+body.mode-8C, body.mode-8C_jade { --stage-bg: #081716; }
+body.mode-8C #spotlight,
+body.mode-8C_jade #spotlight {
+  background-color: #081716;
+  background-image:
+    radial-gradient(ellipse 74% 48% at 50% 50%, rgba(46, 217, 155, 0.14) 0%, rgba(240, 124, 62, 0.05) 52%, rgba(8, 23, 22, 0.0) 80%),
+    linear-gradient(rgba(46, 217, 155, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46, 217, 155, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* 8C_blue 深海蓝显式覆盖皮肤（仅显式指定 mode-8C_blue 时启用） */
+body.mode-8C_blue { --stage-bg: #091322; }
+body.mode-8C_blue #spotlight {
+  background-color: #091322;
+  background-image:
+    radial-gradient(ellipse 75% 48% at 50% 50%, rgba(91, 181, 245, 0.16) 0%, rgba(245, 166, 35, 0.05) 52%, rgba(9, 19, 34, 0.0) 80%),
+    linear-gradient(rgba(91, 181, 245, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 181, 245, 0.065) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* 8D 纪实画报特辑：实拍直出，无 B 档遮底 */
+body.mode-8D { --stage-bg: #0B0D11; }
+body.mode-8D #spotlight { opacity: 0 !important; }
+
+/* 可选暗底微颗粒层（默认关闭；仅 manifest.grain === true 且暗底 8A/8C/8C_jade 激活，静态 128×128 平铺，不影响 88px 安全区与盒模型） */
+#grain {
+  left: 0; top: 0; width: 1080px; height: 1920px;
+  pointer-events: none;
+  opacity: 0;
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body.mode-8B #grain, body.mode-8D #grain, body:not(.grain-on) #grain {
+  opacity: 0 !important;
+}
+
+/* 顶部锁定区（严格锁死 X=88..992 安全区，宽 904px） */
+#brand { left: 88px; top: 126px; width: 904px; height: 44px; display: flex; align-items: center; gap: 14px; }
+#cubeWrap { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex: none; border-radius: 9px; }
+#brand svg { width: 38px; height: 38px; flex: none; }
+#brand .name { font-family: "T8Black"; font-size: 32px; line-height: 40px; color: var(--ivory); letter-spacing: 0.03em; }
+#brand .bar  { width: 2px; height: 22px; background: rgba(244,241,234,0.28); }
+#brand .col  { font-family: "T8Bold"; font-size: 26px; line-height: 36px; color: rgba(244,241,234,0.62); letter-spacing: 0.04em; }
+
+/* 全程固定 68px 超粗黑体琥珀橙主标题（v7.0 压场规范） */
+#mainTitle {
+  left: 88px; top: 184px; width: 904px;
+  font-family: "T8Black"; font-size: 68px; line-height: 84px;
+  color: var(--title-orange); letter-spacing: -0.01em; white-space: nowrap;
+  text-shadow: 0 5px 20px rgba(0,0,0,0.88);
+}
+#topRule {
+  left: 88px; top: 286px; width: 904px; height: 2px;
+  background: linear-gradient(to right, var(--title-rule), rgba(232,150,46,0.16) 78%, transparent);
+}
+
+/* 舞台左上方动态章节标题（X=88..992） */
+#secHeader { left: 88px; top: 322px; width: 904px; }
+#secTitle {
+  font-family: "T8Black"; font-size: 50px; line-height: 66px; color: var(--ivory);
+  letter-spacing: 0.01em; text-shadow: 0 4px 18px rgba(0,0,0,0.78);
+}
+#secSub {
+  margin-top: 10px; font-family: "T8Bold"; font-size: 31px; line-height: 42px;
+  color: var(--gold-hi); opacity: 0.90; letter-spacing: 0.02em;
+}
+body.mode-8C #secSub { color: #9FD4FF; }
+body.mode-8C_jade #secSub { color: #8CECD0; }
+
+#stage { left: 0; top: 0; width: 1080px; height: 1920px; }
+
+/* 底部安全高位字幕（严格锁在 X=88..992, y=1395px，单行 ≤15 字） */
+#subtitle {
+  left: 88px; top: 1395px; width: 904px; text-align: center;
+  font-family: "T8Black"; font-size: 44px; line-height: 64px;
+  color: var(--ivory); letter-spacing: 0.02em; white-space: nowrap;
+  text-shadow: 0 4px 16px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.95);
+}
+#srcNote {
+  left: 88px; top: 1326px; width: 904px; text-align: center;
+  font-family: "T8Bold"; font-size: 25px; line-height: 34px;
+  color: rgba(184, 180, 172, 0.65);
+}
+
+/* 8B 暖纸态激活（语义变量自动翻转，全线 28 组件跨暗底/暖纸零 Bug 通用） */
+body.paper-active {
+  --stage-bg: var(--paper-bg);
+  --fg-main: var(--paper-ink);
+  --fg-sub: var(--paper-ink2);
+  --fg-accent: #B46A10;
+  --fg-accent-hi: var(--paper-orange);
+  --fg-muted: var(--paper-muted);
+  --fg-rule: rgba(180, 106, 16, 0.38);
+}
+body.cinematic-open #brand, body.cinematic-open #mainTitle, body.cinematic-open #topRule, body.cinematic-open #secHeader {
+  opacity: 0 !important;
+}
+body.paper-active #vig { opacity: 0; }
+body.paper-active #cubeWrap { background: #1A1815; width: 44px; height: 44px; }
+body.paper-active #brand svg { width: 30px; height: 30px; }
+body.paper-active #brand .name { color: var(--paper-ink); }
+body.paper-active #brand .bar  { background: rgba(26,24,21,0.25); }
+body.paper-active #brand .col  { color: var(--paper-muted); }
+body.paper-active #mainTitle   { color: var(--paper-orange); text-shadow: none; }
+body.paper-active #topRule     { background: linear-gradient(to right, rgba(194,98,26,0.75), rgba(26,24,21,0.16) 78%, transparent); height: 2.5px; }
+body.paper-active #secTitle    { color: var(--paper-ink); text-shadow: none; }
+body.paper-active #secSub      { color: #B46A10; }
+body.paper-active #srcNote     { color: var(--paper-muted); }
+body.paper-active #subtitle    { color: #4E4840; text-shadow: none; }
+
+/* v7.4 双语粗细反差与定向光学柔影规范（粗黑中文 × 细体全大写古典衬线英文） */
+:root { --en-serif-col: #A86E2A; }
+body.mode-8B, body.paper-active { --en-serif-col: #83796B; }
+body.mode-8C { --en-serif-col: #6D9EC2; }
+body.mode-8C_jade { --en-serif-col: #74DFBE; }
+body.mode-8D { --en-serif-col: rgba(244, 241, 234, 0.50); }
+.cn-editorial {
+  font-family: "T8Black"; letter-spacing: -0.025em; line-height: 1.08;
+}
+.en-editorial {
+  font-family: "Baskerville", "Georgia", "Times New Roman", serif;
+  font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--en-serif-col);
+}
+.opt-shadow {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+body.paper-active .opt-shadow, body.mode-8B .opt-shadow { text-shadow: none; }
+.dir-vignette {
+  left: 0; top: 680px; width: 1080px; height: 1240px; pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(7, 7, 9, 0.42) 0%,
+    rgba(7, 7, 9, 0.78) 28%,
+    rgba(7, 7, 9, 0.86) 58%,
+    rgba(7, 7, 9, 0.96) 100%);
+}
+body.mode-8C .dir-vignette {
+  background: linear-gradient(to bottom,
+    rgba(9, 19, 34, 0.0) 0%,
+    rgba(9, 19, 34, 0.66) 28%,
+    rgba(9, 19, 34, 0.88) 58%,
+    rgba(9, 19, 34, 0.96) 100%);
+}
+body.mode-8C_jade .dir-vignette {
+  background: linear-gradient(to bottom,
+    rgba(8, 23, 22, 0.0) 0%,
+    rgba(8, 23, 22, 0.66) 28%,
+    rgba(8, 23, 22, 0.88) 58%,
+    rgba(8, 23, 22, 0.96) 100%);
+}
+body.mode-8B .dir-vignette, body.paper-active .dir-vignette { display: none; }
+
+/* 3D 精雕黑底资产无缝融入微点阵聚光灯底 */
+.obj3d {
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 58%, transparent 94%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 58%, transparent 94%);
+}
+/* Blender 真透明 RGBA 资产：不走 lighten、不做圆形裁切，保留金属暗部与外环细节 */
+.obj3d-alpha {
+  mix-blend-mode: normal;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.55));
+}
+.blk { font-family: "T8Black"; }
+.bld { font-family: "T8Bold"; }
+.gold { color: var(--fg-accent); }
+.gold-hi { color: var(--fg-accent-hi); }
+.ivory { color: var(--fg-main); }
+.silver { color: var(--fg-sub); }
+.muted { color: var(--fg-muted); }
+
+/* 8B 原件推镜卡片样式 */
+.doc-sheet {
+  left: 88px; top: 472px; width: 904px; height: 688px;
+  background: var(--paper-card);
+  border: 1.5px solid rgba(26,24,21,0.18);
+  border-radius: 10px;
+  box-shadow: 0 22px 48px rgba(26,24,21,0.13), 0 4px 12px rgba(26,24,21,0.06);
+  padding: 40px 44px;
+  overflow: hidden;
+  transform-origin: center center;
+}
+.doc-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 16px; border-bottom: 2px solid #1A1815;
+  font-size: 21px; font-family: "T8Black"; color: #6E675C; letter-spacing: 0.06em;
+}
+.doc-badge {
+  background: #1A1815; color: #F4EFE6; padding: 5px 14px; border-radius: 4px;
+  font-size: 19px; letter-spacing: 0.06em;
+}
+.doc-focus-box {
+  margin-top: 22px; padding: 22px 26px;
+  background: rgba(234, 176, 82, 0.16);
+  border-left: 6px solid var(--paper-alert);
+  border-top: 1.5px solid rgba(199, 65, 26, 0.35);
+  border-right: 1.5px solid rgba(199, 65, 26, 0.35);
+  border-bottom: 1.5px solid rgba(199, 65, 26, 0.35);
+  border-radius: 4px; position: relative;
+}
+.doc-focus-tag {
+  position: absolute; top: -18px; right: 18px;
+  background: var(--paper-alert); color: #FAF7F0; font-size: 19px; font-family: "T8Black";
+  padding: 4px 14px; border-radius: 4px; letter-spacing: 0.05em;
+}
+.doc-hl {
+  background: linear-gradient(180deg, transparent 52%, rgba(234, 176, 82, 0.62) 52%);
+  padding: 0 4px;
+}
+
+/* 8D 半透明暗玻 HUD 卡片样式 */
+.hud-card {
+  background: rgba(10, 14, 20, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(234, 176, 82, 0.55);
+  border-radius: 8px;
+  padding: 20px 24px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+.hud-kicker {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 20px; font-family: "T8Black"; color: #3EF09A; letter-spacing: 0.08em;
+}
+.hud-dot { width: 9px; height: 9px; border-radius: 50%; background: #3EF09A; box-shadow: 0 0 10px #3EF09A; }
+.hud-tag {
+  right: 88px; top: 472px;
+  background: rgba(10, 14, 20, 0.68);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(244,241,234,0.28);
+  padding: 8px 18px; border-radius: 6px;
+  font-size: 21px; font-family: "T8Black"; color: #F4F1EA; letter-spacing: 0.06em;
+}
+
+/* visual-asset-router 公共组件（2026-12-25）：交叉线纯色光晕 & 透明抠图外边距细引线 */
+.halo {
+  display: inline-block;
+  padding: 0 4px;
+  background: transparent;
+  line-height: 1.15;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px rgba(7, 7, 9, 0.80);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+body.paper-active .halo, body.mode-8B .halo {
+  -webkit-text-stroke: 6px rgba(234, 227, 213, 0.88);
+  text-shadow: none;
+}
+.cutout-stage {
+  left: 88px;
+  top: 472px;
+  width: 904px;
+  height: 760px;
+  position: relative;
+}
+.cutout-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: 68%;
+  max-height: 78%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+}
+.cutout-leader {
+  stroke: var(--fg-accent);
+  stroke-width: 1.5;
+  stroke-opacity: 0.82;
+  fill: none;
+}
+.cutout-label {
+  position: absolute;
+  font-family: "T8Bold";
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--fg-main);
+  background: transparent;
+  border: none;
+  padding: 0;
+  max-width: 240px;
+}
+.cutout-label .cl-num {
+  font-family: "T8Black";
+  color: var(--fg-accent);
+  margin-right: 6px;
+}
+.cutout-label .cl-sub {
+  display: block;
+  font-size: 19px;
+  line-height: 26px;
+  color: var(--fg-muted);
+  margin-top: 2px;
+}
+
+/* 实体全屏快切图层（photo_cutaways · 8A–8D 全轨通用） */
+#cutawayLayer {
+  left: 0; top: 0; width: 1080px; height: 1920px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background: #070709;
+}
+#cutawayImg {
+  position: absolute;
+  left: 0; top: 0; width: 1080px; height: 1920px;
+  object-fit: cover;
+  object-position: 50% 50%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+#cutawayVig {
+  left: 0; top: 0; width: 1080px; height: 1920px;
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(6, 6, 8, 0.90) 0%,
+    rgba(6, 6, 8, 0.72) 15.5%,
+    rgba(6, 6, 8, 0.0) 27.0%,
+    rgba(6, 6, 8, 0.0) 62.0%,
+    rgba(6, 6, 8, 0.68) 73.5%,
+    rgba(6, 6, 8, 0.92) 84.0%,
+    rgba(6, 6, 8, 0.96) 100%);
+}
+.cutaway-caption {
+  left: 88px;
+  width: 904px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: "T8Bold", sans-serif;
+  font-size: 38px;
+  line-height: 48px;
+  color: var(--ivory);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.78), 0 8px 24px rgba(0, 0, 0, 0.68);
+}
+.cutaway-caption.pos-bottom_right {
+  top: 1295px;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  text-align: right;
+}
+.cutaway-caption.pos-top_left {
+  top: 328px;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+}
+.cutaway-caption .cw-txt {
+  display: inline-block;
+  max-width: 886px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cutaway-caption .cw-bar {
+  display: inline-block;
+  width: 4px;
+  height: 32px;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(234, 176, 82, 0.55);
+  flex: none;
+}
+body.mode-8C .cutaway-caption .cw-bar,
+body.mode-8C_jade .cutaway-caption .cw-bar,
+body.mode-8D .cutaway-caption .cw-bar {
+  background: var(--emerald);
+  box-shadow: 0 0 10px rgba(62, 240, 154, 0.50);
+}
+body.mode-8C_blue .cutaway-caption .cw-bar {
+  background: var(--accent-cool);
+  box-shadow: 0 0 10px rgba(91, 181, 245, 0.50);
+}
+
+/* 快切图激活态：确保 8B 暖纸模式下顶部品牌/主标题/底部字幕临时切为高对比亮色 + 阴影 */
+body.cutaway-active #cubeWrap,
+body.paper-active.cutaway-active #cubeWrap { background: transparent; width: 40px; height: 40px; }
+body.cutaway-active #brand svg,
+body.paper-active.cutaway-active #brand svg { width: 38px; height: 38px; }
+body.cutaway-active #brand .name,
+body.paper-active.cutaway-active #brand .name { color: var(--ivory); text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85); }
+body.cutaway-active #brand .bar,
+body.paper-active.cutaway-active #brand .bar { background: rgba(244, 241, 234, 0.34); }
+body.cutaway-active #brand .col,
+body.paper-active.cutaway-active #brand .col { color: rgba(244, 241, 234, 0.78); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.82); }
+body.cutaway-active #mainTitle,
+body.paper-active.cutaway-active #mainTitle { color: var(--title-orange); text-shadow: 0 5px 20px rgba(0, 0, 0, 0.92); }
+body.cutaway-active #topRule,
+body.paper-active.cutaway-active #topRule { background: linear-gradient(to right, var(--title-rule), rgba(232, 150, 46, 0.22) 78%, transparent); height: 2px; }
+body.cutaway-active #subtitle,
+body.paper-active.cutaway-active #subtitle { color: var(--ivory); text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.95); }
+</style>
+</head>
+<body>
+<div id="vig" class="abs"></div>
+<div id="spotlight" class="abs"></div>
+<div id="grain" class="abs"></div>
+<div id="stage" class="abs"></div>
+
+<div id="cutawayLayer" class="abs">
+  <img id="cutawayImg" alt="" />
+  <div id="cutawayVig" class="abs"></div>
+  <div id="cutawayCaption" class="abs cutaway-caption pos-bottom_right"></div>
+</div>
+
+<div id="brand" class="abs">
+  <div id="cubeWrap">
+    <svg viewBox="-56 -56 112 112">
+      <g fill="none" stroke="#3EF09A" stroke-width="11.5" stroke-linejoin="round">
+        <polyline points="-29,-33 0,-50 29,-33"/><polyline points="-45,-24 0,2 45,-24"/>
+        <polyline points="-41,-8 -41,24 -12,41"/><polyline points="41,-8 41,24 12,41"/>
+      </g>
+      <polygon points="-5.75,2 5.75,2 5.75,46.7 0,50 -5.75,46.7" fill="#3EF09A"/>
+    </svg>
+  </div>
+  <span class="name">老杨魔方</span><span class="bar"></span><span class="col" id="col">商业周期深水区</span>
+</div>
+<div id="mainTitle" class="abs"></div>
+<div id="topRule" class="abs"></div>
+
+<div id="secHeader" class="abs">
+  <div id="secTitle"></div>
+  <div id="secSub"></div>
+</div>
+<div id="srcNote" class="abs"></div>
+<div id="subtitle" class="abs"></div>
+
+<script>
+"use strict";
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const eo = x => { const t = clamp(x); return 1 - Math.pow(1 - t, 3); };
+const eExpo = x => { const t = clamp(x); return t === 1 ? 1 : 1 - Math.pow(2, -10*t); };
+const esc = s => String(s == null ? "" : s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const $ = id => document.getElementById(id);
+
+const MODE_ALIAS = {
+  "8A": "8A", "black_gold": "8A",
+  "8B": "8B", "paper_dossier": "8B", "paper": "8B",
+  "8C": "8C_jade", "policy_blue": "8C_blue", "blue": "8C_blue", "8C_blue": "8C_blue",
+  "8C_jade": "8C_jade", "capital_jade": "8C_jade", "jade": "8C_jade",
+  "8D": "8D", "cinematic_hud": "8D", "hud": "8D"
+};
+
+const SVG_DEFS = `
+<defs>
+  <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFE8A8"/>
+    <stop offset="40%" stop-color="#EAB052"/>
+    <stop offset="78%" stop-color="#B07220"/>
+    <stop offset="100%" stop-color="#6B4010"/>
+  </linearGradient>
+  <linearGradient id="silverMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FFFFFF"/>
+    <stop offset="42%" stop-color="#D2CEC7"/>
+    <stop offset="80%" stop-color="#8A867F"/>
+    <stop offset="100%" stop-color="#44423E"/>
+  </linearGradient>
+  <linearGradient id="goldFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#EAB052" stop-opacity="0.25"/>
+    <stop offset="50%" stop-color="#FFF2C8" stop-opacity="1"/>
+    <stop offset="100%" stop-color="#EAB052" stop-opacity="0.35"/>
+  </linearGradient>
+  <linearGradient id="wfNeg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#5BB5F5"/><stop offset="100%" stop-color="#2864A8"/>
+  </linearGradient>
+  <linearGradient id="wfPos" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#3EF09A"/><stop offset="100%" stop-color="#198F5C"/>
+  </linearGradient>
+  <linearGradient id="wfNet" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#FFD07A"/><stop offset="100%" stop-color="#E58B16"/>
+  </linearGradient>
+  <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFFDF5" stop-opacity="1"/>
+    <stop offset="30%" stop-color="#F5B84E" stop-opacity="0.82"/>
+    <stop offset="68%" stop-color="#EAB052" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#EAB052" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="glowSoft" x="-35%" y="-35%" width="170%" height="170%">
+    <feGaussianBlur stdDeviation="6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.65"/>
+  </filter>
+</defs>
+`;
+
+const glowDot = (x, y, r = 24, core = 6, op = 1, lt = 0, phase = 0) => {
+  const breath = lt > 0 ? (0.86 + 0.14 * Math.sin(lt * 3.2 + phase)) : 1.0;
+  return `
+  <g opacity="${(clamp(op) * breath).toFixed(3)}">
+    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * (0.94 + 0.08 * breath)).toFixed(1)}" fill="url(#nodeGlow)"/>
+    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${core}" fill="#FFF9E6"/>
+  </g>`;
+};
+
+function render3d(src, lt, styleStr) {
+  if (!src) return "";
+  if (typeof src === "string") {
+    return `<img src="${src}" class="abs obj3d" style="${styleStr}"/>`;
+  }
+  let url = src.url || "";
+  if (src.seq && src.frames > 0) {
+    const fps = src.fps || 30;
+    const raw = Math.floor(Math.max(0, lt) * fps);
+    const idx = (src.loop !== false) ? (raw % src.frames) : Math.min(raw, src.frames - 1);
+    const num = String((src.start ?? 1) + idx).padStart(src.pad ?? 4, "0");
+    url = src.seq.replace("{frame}", num);
+  }
+  const cls = src.alpha ? "abs obj3d-alpha" : "abs obj3d";
+  return url ? `<img src="${url}" class="${cls}" style="${styleStr}"/>` : "";
+}
+
+/* 自动缩放单行文字确保严格不越过 904px 安全区 */
+function fitSingleLine(el, maxPx, minPx, maxWidth = 904) {
+  let sz = maxPx;
+  el.style.fontSize = sz + "px";
+  while (sz > minPx && el.scrollWidth > maxWidth) {
+    sz -= 2;
+    el.style.fontSize = sz + "px";
+  }
+}
+
+/* 8C 聚光灯降噪引擎（Spotlight Dimming）：口播讲到哪亮哪，其余压暗至 0.26 */
+function resolveFocus(d, lt) {
+  const steps = d && Array.isArray(d.focus_steps) ? d.focus_steps : null;
+  if (!steps || !steps.length) return { active: false, mul: () => 1.0, isHot: () => false };
+  let cur = null;
+  for (const s of steps) {
+    if (lt >= (s.t ?? 0)) cur = s;
+  }
+  if (!cur) return { active: false, mul: () => 1.0, isHot: () => false };
+  const raw = cur.keys ?? cur.idx;
+  if (raw == null) return { active: false, mul: () => 1.0, isHot: () => false };
+  const set = new Set(Array.isArray(raw) ? raw : [raw]);
+  const w = eo((lt - (cur.t ?? 0)) / 0.35);
+  return {
+    active: true,
+    isHot: k => set.has(k),
+    mul: k => set.has(k) ? 1.0 : (1.0 - 0.74 * w),
+  };
+}
+
+const SPOTLIGHT_KINDS = new Set([
+  "quote_authority", "fractal_tree", "star_hub_ring", "fan_divergence", "tri_converge",
+  "vertical_spine_3", "network_evolution", "compound_curves", "hairline_matrix",
+  "metal_cross_ribbon", "slot_dual_flow", "slot_object_split", "slot_concentric_rings",
+  "text_verdict_slam", "text_total_dir", "text_solo_focus", "text_poll_finale",
+  "doc_zoom", "doc_contrast", "waterfall", "sankey", "tilemap", "nyt_chart",
+  "balance_sheet", "quadrant", "cutout_diagram",
+  "asset_cliff_drop", "passthrough_pipe", "tilt_beam_scale", "stat_timeline_strip",
+  "margin_squeeze_bar", "tax_shift_relay",
+  "convergence_decay_curve", "income_driver_shift"
+]);
+
+/* v8.1 物理阻尼收敛曲线（Calm-Sharp 精密金属质感，微阻尼无玩具弹跳） */
+const eDamp = x => {
+  const t = clamp(x);
+  if (t <= 0 || t >= 1) return t;
+  return 1 - Math.exp(-6.2 * t) * Math.cos(t * Math.PI * 1.45);
+};
+
+const R = {};
+
+/* 0. 实拍态 */
+R.cinema_clean = () => "";
+
+/* ==================== A. 纯文字与排版美学类 ==================== */
+
+/* 1. 权威/经典专著引述卡（支持真实书籍封面 book_cover） */
+R.quote_authority = (d, lt, dur = 10) => {
+  const span = Math.max(2.2, dur * 0.65);
+  const p1 = eo(lt / 0.45);
+  const p2 = eo((lt - span * 0.18) / 0.55);
+  const pRule = eExpo((lt - span * 0.42) / 0.70);
+  const p3 = eo((lt - span * 0.62) / 0.50);
+  const hasBook = Boolean(d.book_cover);
+  const textW = hasBook ? 640 : 904;
+  return `
+  <div class="abs" style="left:88px;top:410px;width:904px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:36px">
+      <div style="width:${textW}px">
+        ${d.role ? `<div class="blk gold-hi" style="font-size:36px;line-height:48px;opacity:${p1.toFixed(3)}">${esc(d.role)}</div>` : ""}
+        <div style="margin-top:20px;display:flex;align-items:baseline;gap:22px;opacity:${p1.toFixed(3)};transform:translateY(${(14*(1-p1)).toFixed(1)}px)">
+          <span class="blk ivory" style="font-size:76px;line-height:90px">${esc(d.subject || "")}</span>
+          ${d.sub_label ? `<span class="bld muted" style="font-size:38px;line-height:52px">${esc(d.sub_label)}</span>` : ""}
+        </div>
+      </div>
+      ${hasBook ? `<img src="${esc(d.book_cover)}" style="width:210px;height:290px;object-fit:cover;border-radius:6px;border:1.5px solid rgba(234,176,82,0.65);box-shadow:0 18px 36px rgba(0,0,0,0.65);opacity:${p1.toFixed(3)}"/>` : ""}
+    </div>
+    <div class="blk gold" style="margin-top:${hasBook ? 54 : 96}px;font-size:60px;line-height:88px;opacity:${p2.toFixed(3)};transform:translateY(${(18*(1-p2)).toFixed(1)}px)">
+      ${(d.quote_lines || []).map(l => `<div>${esc(l)}</div>`).join("")}
+    </div>
+    <div style="margin:88px 0 40px;width:${(904*pRule).toFixed(1)}px;height:3px;background:linear-gradient(to right,#EAB052,#F7D488 70%,rgba(234,176,82,0.35))"></div>
+    <div style="opacity:${p3.toFixed(3)}">
+      ${d.source_title ? `<div class="blk ivory" style="font-size:40px;line-height:54px">${esc(d.source_title)}</div>` : ""}
+      ${d.source_date  ? `<div class="bld silver" style="margin-top:12px;font-size:32px;line-height:44px">${esc(d.source_date)}</div>` : ""}
+    </div>
+  </div>`;
+};
+
+/* 2. 聚光灯巨字判词（X=88..992，可选 en_lines 启用 v7.4 细体古典衬线英文底座） */
+R.text_verdict_slam = (d, lt, dur = 10) => {
+  const span = Math.max(2.0, dur * 0.65);
+  const p1 = eo(lt / 0.45), pRule = eExpo((lt - span * 0.18) / 0.60);
+  const p2 = eo((lt - span * 0.34) / 0.50), p3 = eo((lt - span * 0.62) / 0.50);
+  const pEn = eo((lt - span * 0.62 - 0.15) / 0.50);
+  const enLines = Array.isArray(d.en_lines) ? d.en_lines : (d.en ? [d.en] : []);
+  return `
+  <div class="abs" style="left:88px;top:590px;width:904px;text-align:center">
+    ${d.kicker ? `<div class="bld gold-hi" style="font-size:38px;line-height:52px;opacity:${p1.toFixed(3)}">${esc(d.kicker)}</div>` : ""}
+    <div style="margin:32px auto;width:${(600*pRule).toFixed(1)}px;height:2px;background:linear-gradient(to right,transparent,#EAB052,transparent)"></div>
+    <div class="cn-editorial opt-shadow ivory" style="font-size:74px;opacity:${p2.toFixed(3)};transform:translateY(${(16*(1-p2)).toFixed(1)}px)">${esc(d.line1 || "")}</div>
+    ${d.line2 ? `<div class="cn-editorial opt-shadow gold" style="margin-top:8px;font-size:76px;opacity:${p3.toFixed(3)};transform:translateY(${(16*(1-p3)).toFixed(1)}px)">${esc(d.line2)}</div>` : ""}
+    ${enLines.length ? `<div class="en-editorial" style="margin-top:16px;font-size:44px;line-height:52px;opacity:${pEn.toFixed(3)}">${enLines.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : ""}
+  </div>`;
+};
+
+/* 2b. [v7.4 旗舰动画页] AI震撼大片/8B洞石百叶 双语粗细反差判词页（左对齐 X=88，定向柔暗场 + 菱形细线生长） */
+R.hero_bilingual_verdict = (d, lt, dur = 10) => {
+  const cnLines = Array.isArray(d.cn_lines) ? d.cn_lines : [d.line1, d.line2].filter(Boolean);
+  const enLines = Array.isArray(d.en_lines) ? d.en_lines : (d.en ? [d.en] : []);
+  const topY = d.top ?? 860;
+  const cnSize = d.cn_size ?? 108;
+  const enSize = d.en_size ?? Math.round(cnSize * 0.56);
+  const pCn1 = eo(lt / 0.45);
+  const pCn2 = eo((lt - 0.14) / 0.45);
+  const pEn  = eo((lt - 0.32) / 0.50);
+  const pRule = eExpo((lt - 0.48) / 0.72);
+  const is8B = ACTIVE_MODE === "8B";
+  const cnCol = d.cn_color || (is8B ? "#964715" : "#F4F1EA");
+  const ruleCol = is8B ? "#964715" : (ACTIVE_MODE === "8C" ? "#6D9EC2" : (ACTIVE_MODE === "8C_jade" ? "#3D9A82" : "#EAB052"));
+  const showVig = d.vignette !== false && !is8B;
+  return `
+  ${showVig ? `<div class="abs dir-vignette" style="opacity:${eo(lt / 0.35).toFixed(3)}"></div>` : ""}
+  <div class="abs" style="left:88px;top:${topY}px;width:904px;text-align:left">
+    ${cnLines.map((ln, idx) => {
+      const p = idx === 0 ? pCn1 : pCn2;
+      return `<div class="cn-editorial opt-shadow" style="font-size:${cnSize}px;color:${cnCol};opacity:${p.toFixed(3)};transform:translateY(${(18*(1-p)).toFixed(1)}px)">${esc(ln)}</div>`;
+    }).join("")}
+    ${enLines.length ? `
+    <div class="en-editorial" style="margin-top:12px;font-size:${enSize}px;line-height:${Math.round(enSize*1.12)}px;opacity:${pEn.toFixed(3)};transform:translateY(${(10*(1-pEn)).toFixed(1)}px)">
+      ${enLines.map(ln => `<div>${esc(ln)}</div>`).join("")}
+    </div>` : ""}
+    <svg width="904" height="24" viewBox="0 0 904 24" style="margin-top:26px;display:block;overflow:visible">
+      <polygon points="8,4 16,12 8,20 0,12" fill="${ruleCol}" opacity="${pRule.toFixed(3)}"/>
+      <line x1="22" y1="12" x2="${(22 + 882 * pRule).toFixed(1)}" y2="12" stroke="${ruleCol}" stroke-width="1.8" stroke-opacity="0.72"/>
+    </svg>
+  </div>`;
+};
+
+/* 3. 总—分—总极简大字目录 */
+R.text_total_dir = (d, lt, dur = 10) => {
+  const items = d.items || [], span = Math.max(2.2, dur * 0.68);
+  const pH = eo(lt / 0.40), pR = eExpo((lt - 0.2) / 0.55);
+  const step = items.length > 1 ? (span * 0.72) / items.length : 0.4;
+  return `
+  <div class="abs" style="left:88px;top:535px;width:904px">
+    <div class="blk gold" style="font-size:46px;line-height:64px;text-align:center;opacity:${pH.toFixed(3)}">${esc(d.heading || "")}</div>
+    <div style="margin:26px auto 50px;width:${(740*pR).toFixed(1)}px;height:1.5px;background:linear-gradient(to right,transparent,rgba(234,176,82,0.65),transparent)"></div>
+    ${items.map((it, i) => {
+      const ip = eo((lt - 0.38 - i * step) / 0.45);
+      return `<div class="blk ivory" style="font-size:48px;line-height:72px;margin-bottom:40px;text-align:center;opacity:${ip.toFixed(3)};transform:translateY(${(14*(1-ip)).toFixed(1)}px)">${esc(it)}</div>`;
+    }).join("")}
+  </div>`;
+};
+
+/* 4. 单条大字/滚动大数聚焦 */
+R.text_solo_focus = (d, lt, dur = 10) => {
+  const span = Math.max(2.0, dur * 0.65);
+  const p1 = eo(lt / 0.42), pR = eExpo((lt - span * 0.16) / 0.55);
+  const p2 = eo((lt - span * 0.34) / 0.48), p3 = eo((lt - span * 0.62) / 0.48);
+  let metric = esc(d.metric || "");
+  if (d.count_to != null) metric = `${esc(d.pre || "")}${(d.count_to * eExpo((lt - 0.15) / Math.max(1.2, span * 0.45))).toFixed(d.dec || 0)}${esc(d.suf || "")}`;
+  return `
+  <div class="abs" style="left:88px;top:535px;width:904px;text-align:center">
+    <div class="blk gold" style="font-size:${metric.length <= 6 ? 120 : 84}px;line-height:136px;opacity:${p1.toFixed(3)}">${metric}</div>
+    <div style="margin:24px auto 40px;width:${(540*pR).toFixed(1)}px;height:2px;background:linear-gradient(to right,transparent,#EAB052,transparent)"></div>
+    <div class="blk ivory" style="font-size:62px;line-height:84px;opacity:${p2.toFixed(3)}">${esc(d.title || "")}</div>
+    ${d.anchor ? `<div class="blk gold-hi" style="margin-top:34px;font-size:46px;line-height:64px;opacity:${p3.toFixed(3)}">${esc(d.anchor)}</div>` : ""}
+  </div>`;
+};
+
+/* 5. 片尾 1/2/3 合规互动卡 */
+R.text_poll_finale = (d, lt, dur) => R.text_total_dir({ heading: d.question || "你怎么看？评论区打个数字", items: d.options || [] }, lt, dur);
+
+/* ==================== B. 极简细线 + 发光节点逻辑动态类 ==================== */
+
+/* 6. 分形衍生树（1 -> 4 -> 16，全在 X=88..992 内） */
+R.fractal_tree = (d, lt, dur = 10) => {
+  const span = Math.max(2.5, dur * 0.68);
+  const pTop = eo(lt / 0.45);
+  const pL1 = eExpo((lt - span * 0.12) / (span * 0.30));
+  const pL2 = eExpo((lt - span * 0.38) / (span * 0.34));
+  const pFoot = eo((lt - span * 0.66) / 0.45);
+  const xs1 = [184, 421, 659, 896];
+  const y0 = 640, y1 = 815, y2 = 1045;
+  const l1Labels = Array.isArray(d.l1_labels) ? d.l1_labels : [];
+  let paths1 = "", paths2 = "", dots1 = "", dots2 = "", l1Texts = "";
+  xs1.forEach((x1, i) => {
+    paths1 += `<path d="M 540,${y0} C 540,${y0+74} ${x1},${y1-68} ${x1},${y1}" fill="none" stroke="#EAB052" stroke-width="3.2" stroke-dasharray="520" stroke-dashoffset="${(520*(1-pL1)).toFixed(1)}"/>`;
+    const op1 = eo((pL1 - 0.55) / 0.45);
+    dots1 += glowDot(x1, y1, 22, 6, op1, lt, i * 0.9);
+    if (l1Labels[i]) {
+      l1Texts += `<text x="${x1}" y="${y1 - 26}" text-anchor="middle" font-family="T8Black" font-size="28" fill="#F4F1EA" opacity="${op1.toFixed(3)}">${esc(l1Labels[i])}</text>`;
+    }
+    [-66, -22, 22, 66].forEach((dx, j) => {
+      const x2 = x1 + dx;
+      paths2 += `<path d="M ${x1},${y1} C ${x1},${y1+95} ${x2},${y2-65} ${x2},${y2}" fill="none" stroke="#EAB052" stroke-width="2.2" opacity="0.86" stroke-dasharray="320" stroke-dashoffset="${(320*(1-pL2)).toFixed(1)}"/>`;
+      dots2 += glowDot(x2, y2, 13, 4.2, eo((pL2 - 0.65) / 0.35), lt, i + j * 0.7);
+    });
+  });
+  const topSlot = d.img_url
+    ? render3d(d.img_url, lt, `left:415px;top:435px;width:250px;height:250px;object-fit:contain;opacity:${pTop.toFixed(3)}`)
+    : `<div class="abs blk gold-hi" style="left:290px;top:510px;width:500px;height:106px;border:2px solid rgba(234,176,82,0.72);border-radius:12px;background:rgba(16,24,22,0.92);display:flex;align-items:center;justify-content:center;font-size:42px;opacity:${pTop.toFixed(3)}">${esc(d.root_label || "核心起点")}</div>`;
+  const vText = d.verdict || "";
+  const vSize = Math.max(30, Math.min(42, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${paths1}${paths2}${dots1}${dots2}${l1Texts}
+    ${d.l2_label ? `<text x="540" y="1118" text-anchor="middle" font-family="T8Bold" font-size="28" fill="#8CECD0" opacity="${pFoot.toFixed(3)}">${esc(d.l2_label)}</text>` : ""}
+  </svg>${topSlot}
+  ${vText ? `<div class="abs blk gold" style="left:88px;top:1168px;width:904px;text-align:center;font-size:${vSize}px;line-height:${Math.round(vSize*1.32)}px;opacity:${pFoot.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 7. 单点扇面发散（X=118..962） */
+R.fan_divergence = (d, lt, dur = 10) => {
+  const span = Math.max(2.5, dur * 0.68);
+  const pH = eo(lt / 0.40);
+  const pLines = eExpo((lt - 0.25) / (span * 0.55));
+  const pFoot = eo((lt - span * 0.62) / 0.45);
+  const rawBranches = Array.isArray(d.branches) && d.branches.length ? d.branches : null;
+  const srcLabel = d.src_label || "";
+  const srcSub = d.src_sub || "";
+  const vText = d.verdict || "";
+  const vSize = Math.max(30, Math.min(40, Math.floor(860 / Math.max(12, vText.length))));
+
+  if (rawBranches) {
+    const items = rawBranches.slice(0, 7).map(b => typeof b === "string" ? { label: b, sub: "", hot: false } : b);
+    const n = items.length;
+    const x0 = 338, y0 = 845, x1 = 606;
+    const topY = n <= 5 ? 595 : 548;
+    const botY = n <= 5 ? 1095 : 1142;
+    let paths = "", dots = "", labelsHtml = "";
+    items.forEach((it, i) => {
+      const frac = n === 1 ? 0.5 : i / (n - 1);
+      const y1 = topY + frac * (botY - topY);
+      const itemP = eExpo((lt - 0.22 - i * (span * 0.06)) / (span * 0.36));
+      const col = it.hot ? "#F5A623" : "url(#goldMetal)";
+      const sw = it.hot ? 3.8 : 2.8;
+      paths += `<path d="M ${x0},${y0} C ${x0 + 115},${y0} ${x1 - 115},${y1.toFixed(1)} ${x1},${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" opacity="${it.hot ? 1.0 : 0.88}" stroke-dasharray="620" stroke-dashoffset="${(620 * (1 - itemP)).toFixed(1)}"/>`;
+      const dotOp = eo((itemP - 0.55) / 0.45);
+      dots += glowDot(x1, y1, it.hot ? 18 : 13, it.hot ? 6 : 4.5, dotOp, lt, i * 0.65);
+      const txtCol = it.hot ? "#FFD07A" : "#F4F1EA";
+      const subCol = it.hot ? "#EAB052" : "#9FD4FF";
+      labelsHtml += `
+        <div class="abs" style="left:628px;top:${(y1 - (it.sub ? 28 : 18)).toFixed(1)}px;width:364px;opacity:${dotOp.toFixed(3)};transform:translateX(${(12*(1-dotOp)).toFixed(1)}px)">
+          <div class="blk" style="font-size:${n >= 7 ? 29 : 33}px;line-height:1.18;color:${txtCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.label || "")}</div>
+          ${it.sub ? `<div class="bld" style="margin-top:4px;font-size:21px;line-height:1.2;color:${subCol};opacity:0.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.sub)}</div>` : ""}
+        </div>`;
+    });
+    return `
+    <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+      ${SVG_DEFS}
+      ${paths}${dots}
+      ${glowDot(x0, y0, 26, 7.5, pH, lt, 0)}
+    </svg>
+    <div class="abs" style="left:88px;top:${y0 - 78}px;width:242px;padding:24px 18px;border:2px solid rgba(234,176,82,0.82);border-radius:12px;background:linear-gradient(155deg,rgba(24,34,30,0.94),rgba(10,16,15,0.96));box-shadow:0 16px 40px rgba(0,0,0,0.55);text-align:center;opacity:${pH.toFixed(3)}">
+      <div class="blk gold-hi" style="font-size:32px;line-height:1.25">${esc(srcLabel || "风险源头")}</div>
+      ${srcSub ? `<div class="bld silver" style="margin-top:10px;font-size:22px;line-height:1.3">${esc(srcSub)}</div>` : ""}
+    </div>
+    ${labelsHtml}
+    ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1214px;width:904px;text-align:center;font-size:${vSize}px;line-height:${Math.round(vSize*1.32)}px;opacity:${pFoot.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+  }
+
+  // Fallback: 传统 13 线扇面（仍强制限制 verdict 在 904px 安全区内）
+  const n = 13, x0 = 128, y0 = 875, x1 = 958;
+  let paths = "", dots = "";
+  for (let i = 0; i < n; i++) {
+    const frac = i / (n - 1);
+    const y1 = 595 + frac * 560;
+    paths += `<path d="M ${x0},${y0} C 435,${y0} 550,${y1} ${x1},${y1}" fill="none" stroke="url(#goldMetal)" stroke-width="2.6" opacity="0.88" stroke-dasharray="1050" stroke-dashoffset="${(1050*(1-pLines)).toFixed(1)}"/>`;
+    dots += glowDot(x1, y1, 14, 5, eo((pLines - 0.72)/0.28), lt, i * 0.5);
+  }
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${d.top_tag ? `<text x="540" y="518" text-anchor="middle" font-family="T8Black" font-size="34" fill="#F7D488" opacity="${pH.toFixed(3)}">${esc(d.top_tag)}</text>` : ""}
+    ${paths}${dots}
+    <circle cx="${x0}" cy="${y0}" r="64" fill="rgba(234,176,82,0.16)" opacity="${pH.toFixed(3)}"/>
+    <circle cx="${x0}" cy="${y0}" r="26" fill="#EAB052" opacity="${pH.toFixed(3)}"/>
+    <circle cx="${x0}" cy="${y0}" r="10" fill="#FFFDF5" opacity="${pH.toFixed(3)}"/>
+  </svg>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1214px;width:904px;text-align:center;font-size:${vSize}px;line-height:${Math.round(vSize*1.32)}px;opacity:${pFoot.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 8. 三点收敛锚点 */
+R.tri_converge = (d, lt, dur = 10) => {
+  const span = Math.max(2.4, dur * 0.68);
+  const items = d.items || ["要素一", "要素二", "要素三"];
+  const xs = [210, 540, 870];
+  const pLine = eExpo((lt - span * 0.25) / (span * 0.45));
+  const pBot = eo((lt - span * 0.65) / 0.50);
+  const pulse = 44 + 10 * Math.sin(lt * 3.8);
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${items.slice(0, 3).map((txt, i) => {
+      const tp = eo((lt - i * 0.26) / 0.42);
+      return `
+        <text x="${xs[i]}" y="660" text-anchor="middle" font-family="T8Black" font-size="46" fill="#F4F1EA" opacity="${tp.toFixed(3)}">${esc(txt)}</text>
+        ${glowDot(xs[i], 722, 24, 6.5, tp, lt, i * 1.1)}`;
+    }).join("")}
+    <path d="M 210,722 C 210,835 420,910 540,982" fill="none" stroke="#EAB052" stroke-width="3.2" stroke-dasharray="480" stroke-dashoffset="${(480*(1-pLine)).toFixed(1)}"/>
+    <path d="M 540,722 L 540,982" fill="none" stroke="#EAB052" stroke-width="3.2" stroke-dasharray="300" stroke-dashoffset="${(300*(1-pLine)).toFixed(1)}"/>
+    <path d="M 870,722 C 870,835 660,910 540,982" fill="none" stroke="#EAB052" stroke-width="3.2" stroke-dasharray="480" stroke-dashoffset="${(480*(1-pLine)).toFixed(1)}"/>
+    <g opacity="${pBot.toFixed(3)}">
+      <circle cx="540" cy="982" r="${pulse.toFixed(1)}" fill="url(#nodeGlow)"/>
+      <circle cx="540" cy="982" r="18" fill="#EAB052"/>
+      <circle cx="540" cy="982" r="8" fill="#FFFDF5"/>
+      <text x="540" y="1142" text-anchor="middle" font-family="T8Black" font-size="68" fill="#EAB052">${esc(d.target || "高利润环节")}</text>
+    </g>
+  </svg>`;
+};
+
+/* 9. 双线复利剪刀差曲线（全在 X=88..992 内，无黑勾边，65%-75% 幕长活态推进） */
+R.compound_curves = (d, lt, dur = 10) => {
+  const span = Math.max(2.5, dur * 0.68);
+  const pGrid = eo(lt / 0.40);
+  const pSilver = eExpo((lt - 0.25) / (span * 0.55));
+  const pGold = eExpo((lt - span * 0.20) / (span * 0.65));
+  const pLbl = eo((lt - span * 0.52) / 0.50);
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g opacity="${(pGrid*0.42).toFixed(3)}">
+      ${[600, 740, 880, 1020, 1160].map(y => `<line x1="88" y1="${y}" x2="992" y2="${y}" stroke="rgba(234,176,82,0.34)" stroke-width="1.2"/>`).join("")}
+    </g>
+    <path d="M 96,1152 C 370,1138 665,1095 982,985" fill="none" stroke="#C8C4BC" stroke-width="6" stroke-linecap="round"
+          stroke-dasharray="1020" stroke-dashoffset="${(1020*(1-pSilver)).toFixed(1)}"/>
+    <path d="M 96,1135 C 360,1085 630,925 982,618" fill="none" stroke="#EAB052" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="1220" stroke-dashoffset="${(1220*(1-pGold)).toFixed(1)}" filter="url(#glowSoft)"/>
+    ${glowDot(96, 1135, 22, 6, pGold, lt, 0.0)}
+    ${glowDot(540, 935, 26, 7, eo((pGold - 0.45)/0.35), lt, 1.2)}
+    ${glowDot(982, 618, 34, 9, eo((pGold - 0.78)/0.22), lt, 2.4)}
+    <g opacity="${pLbl.toFixed(3)}">
+      ${d.start_note ? `<text x="96" y="1022" font-family="T8Black" font-size="42" fill="#F7D488">${esc(d.start_note)}</text>` : ""}
+      ${d.gold_label ? `<text x="982" y="572" text-anchor="end" font-family="T8Black" font-size="36" fill="#EAB052">${esc(d.gold_label)}</text>` : ""}
+      ${d.silver_label ? `<text x="982" y="1116" text-anchor="end" font-family="T8Bold" font-size="32" fill="#C8C4BC">${esc(d.silver_label)}</text>` : ""}
+    </g>
+  </svg>`;
+};
+
+/* 10. 极简发丝线无框对照表（X=88..992） */
+R.hairline_matrix = (d, lt, dur = 10) => {
+  const rows = d.rows || [], span = Math.max(2.2, dur * 0.68);
+  const pHead = eo(lt / 0.42), rowH = rows.length <= 4 ? 148 : 122;
+  const step = rows.length > 0 ? (span * 0.68) / rows.length : 0.4;
+  return `
+  <div class="abs" style="left:88px;top:492px;width:904px">
+    <div style="display:grid;grid-template-columns:196px 1fr 1fr;gap:16px;align-items:center;padding-bottom:24px;border-bottom:1.5px solid rgba(234,176,82,0.34);opacity:${pHead.toFixed(3)}">
+      <div class="bld muted" style="font-size:26px;letter-spacing:0.06em">对比维度</div>
+      <div class="blk ivory" style="font-size:35px;line-height:1.28;text-align:center;word-break:keep-all">${esc(d.col_a || "对照组")}</div>
+      <div class="blk gold"  style="font-size:35px;line-height:1.28;text-align:center;word-break:keep-all">${esc(d.col_b || "核心方")}</div>
+    </div>
+    ${rows.map((r, i) => {
+      const rp = eo((lt - 0.30 - i * step) / 0.42);
+      return `
+      <div style="display:grid;grid-template-columns:196px 1fr 1fr;gap:16px;align-items:center;height:${rowH}px;border-bottom:1px solid rgba(234,176,82,0.18);opacity:${rp.toFixed(3)};transform:translateY(${(10*(1-rp)).toFixed(1)}px)">
+        <div class="bld silver" style="font-size:32px;word-break:keep-all">${esc(r.dim)}</div>
+        <div class="blk ivory"  style="font-size:33px;line-height:1.3;text-align:center;word-break:keep-all">${esc(r.a)}</div>
+        <div class="blk gold-hi" style="font-size:33px;line-height:1.3;text-align:center;word-break:keep-all">${esc(r.b)}</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+};
+
+/* 11. 三阶段节点网络演进 */
+R.network_evolution = (d, lt, dur = 10) => {
+  const span = Math.max(2.4, dur * 0.68);
+  const labels = d.labels || ["第一阶段", "第二阶段", "第三阶段"];
+  const cx = [212, 540, 868], cy = 835;
+  const makeNet = (mx, count, r, seed, op) => {
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + seed;
+      const rr = r * (0.45 + 0.55 * Math.abs(Math.sin(i * 2.3 + seed)));
+      pts.push([mx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+    }
+    let edges = "", nodes = "";
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dist = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+        if (dist < (count > 16 ? 76 : 108)) {
+          edges += `<line x1="${pts[i][0].toFixed(1)}" y1="${pts[i][1].toFixed(1)}" x2="${pts[j][0].toFixed(1)}" y2="${pts[j][1].toFixed(1)}" stroke="#EAB052" stroke-width="1.6" opacity="${(0.55*op).toFixed(3)}"/>`;
+        }
+      }
+      const b = 0.8 + 0.2 * Math.sin(lt * 3.0 + i);
+      nodes += `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="4.2" fill="#FFE6A3" opacity="${(op*b).toFixed(3)}"/>`;
+    }
+    return edges + nodes;
+  };
+  const p1 = eo(lt / 0.5), p2 = eo((lt - span * 0.26) / 0.55), p3 = eo((lt - span * 0.52) / 0.55), pF = eo((lt - span * 0.76) / 0.45);
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${makeNet(cx[0], 10, 110, 0.2, p1)}
+    ${makeNet(cx[1], 18, 120, 1.1, p2)}
+    ${makeNet(cx[2], 26, 124, 2.3, p3)}
+    <g opacity="${p2.toFixed(3)}"><line x1="348" y1="${cy}" x2="394" y2="${cy}" stroke="#EAB052" stroke-width="4"/><polyline points="380,${cy-12} 396,${cy} 380,${cy+12}" fill="none" stroke="#EAB052" stroke-width="4"/></g>
+    <g opacity="${p3.toFixed(3)}"><line x1="686" y1="${cy}" x2="732" y2="${cy}" stroke="#EAB052" stroke-width="4"/><polyline points="718,${cy-12} 734,${cy} 718,${cy+12}" fill="none" stroke="#EAB052" stroke-width="4"/></g>
+    <text x="${cx[0]}" y="1050" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA" opacity="${p1.toFixed(3)}">${esc(labels[0])}</text>
+    <text x="${cx[1]}" y="1050" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA" opacity="${p2.toFixed(3)}">${esc(labels[1])}</text>
+    <text x="${cx[2]}" y="1050" text-anchor="middle" font-family="T8Black" font-size="42" fill="#EAB052" opacity="${p3.toFixed(3)}">${esc(labels[2])}</text>
+    ${d.verdict ? `<text x="540" y="1192" text-anchor="middle" font-family="T8Black" font-size="46" fill="#F7D488" opacity="${pF.toFixed(3)}">${esc(d.verdict)}</text>` : ""}
+  </svg>`;
+};
+
+/* 12. 交叉换道立体丝带图（去黑粗勾边） */
+R.metal_cross_ribbon = (d, lt, dur = 10) => {
+  const span = Math.max(2.4, dur * 0.68);
+  const pTop = eo(lt / 0.40);
+  const pR1 = eExpo((lt - 0.35) / Math.min(2.2, span * 0.28));
+  const pR2 = eExpo((lt - 0.95) / Math.min(2.2, span * 0.28));
+  const pBot = eo((lt - Math.min(2.6, span * 0.36)) / 0.48);
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g opacity="${pTop.toFixed(3)}">
+      <line x1="88" y1="510" x2="425" y2="510" stroke="rgba(234,176,82,0.28)" stroke-width="1.5"/>
+      <text x="540" y="523" text-anchor="middle" font-family="T8Black" font-size="36" fill="#F7D488">${esc(d.top_time || "今天")}</text>
+      <line x1="655" y1="510" x2="992" y2="510" stroke="rgba(234,176,82,0.28)" stroke-width="1.5"/>
+      <text x="290" y="614" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA">${esc(d.left_label || "旧优势")}</text>
+      <text x="790" y="614" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA">${esc(d.right_label || "新变量")}</text>
+    </g>
+    <g filter="url(#dropShadow)" opacity="${clamp(pR1*1.4).toFixed(3)}">
+      <path d="M 790,665 C 790,845 290,845 290,1025" fill="none" stroke="url(#silverMetal)" stroke-width="54" stroke-dasharray="780" stroke-dashoffset="${(780*(1-pR1)).toFixed(1)}"/>
+      ${pR1 > 0.85 ? `<polygon points="216,1002 364,1002 290,1078" fill="url(#silverMetal)"/>` : ""}
+    </g>
+    <g filter="url(#dropShadow)" opacity="${clamp(pR2*1.4).toFixed(3)}">
+      <path d="M 290,665 C 290,845 790,845 790,1025" fill="none" stroke="url(#goldMetal)" stroke-width="54" stroke-dasharray="780" stroke-dashoffset="${(780*(1-pR2)).toFixed(1)}"/>
+      ${pR2 > 0.85 ? `<polygon points="716,1002 864,1002 790,1078" fill="url(#goldMetal)"/>` : ""}
+    </g>
+    <g opacity="${pBot.toFixed(3)}">
+      <text x="290" y="1166" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA">${esc(d.left_bottom || "?")}</text>
+      <text x="790" y="1166" text-anchor="middle" font-family="T8Black" font-size="42" fill="#EAB052">${esc(d.right_bottom || "?")}</text>
+      <line x1="88" y1="1244" x2="425" y2="1244" stroke="rgba(234,176,82,0.28)" stroke-width="1.5"/>
+      <text x="540" y="1257" text-anchor="middle" font-family="T8Black" font-size="36" fill="#F7D488">${esc(d.bottom_time || "明天")}</text>
+      <line x1="655" y1="1244" x2="992" y2="1244" stroke="rgba(234,176,82,0.28)" stroke-width="1.5"/>
+    </g>
+  </svg>`;
+};
+
+/* ==================== C. 3D 精雕主题母体物件插槽类（严格 X>=88 安全区） ==================== */
+
+/* 13. 垂直三节点 3D 图标脊线 */
+R.vertical_spine_3 = (d, lt, dur = 10) => {
+  const rows = d.rows || [], ys = [605, 855, 1105];
+  const cues = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.22, Math.min(dur * 0.30, 3.6), Math.min(dur * 0.60, 7.2)];
+  const pLine = eExpo((lt - 0.15) / Math.max(1.2, cues[2] + 0.6));
+  const foc = resolveFocus(d, lt);
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <line x1="436" y1="605" x2="436" y2="${(605 + 500 * pLine).toFixed(1)}" stroke="rgba(234,176,82,0.52)" stroke-width="2.5"/>
+    ${rows.slice(0, 3).map((r, i) => {
+      const rp = eo((lt - cues[i]) / 0.42);
+      const fm = foc.mul(i);
+      const hot = foc.isHot(i);
+      return `
+        <line x1="406" y1="${ys[i]}" x2="466" y2="${ys[i]}" stroke="rgba(234,176,82,${hot ? 0.95 : 0.5})" stroke-width="${hot ? 3 : 2}" opacity="${(rp * fm).toFixed(3)}"/>
+        ${glowDot(436, ys[i], hot ? 30 : 20, hot ? 8 : 5.5, rp * fm, lt, i * 1.1)}
+        ${i < 2 ? `<line x1="436" y1="${ys[i]+125}" x2="992" y2="${ys[i]+125}" stroke="rgba(234,176,82,0.18)" stroke-width="1.2" opacity="${rp.toFixed(3)}"/>` : ""}`;
+    }).join("")}
+  </svg>
+  ${rows.slice(0, 3).map((r, i) => {
+    const rp = eo((lt - cues[i]) / 0.42);
+    const fm = foc.mul(i);
+    const hot = foc.isHot(i);
+    const sc = hot ? 1.04 : 1.0;
+    return `
+      ${render3d(r.img_url, lt, `left:92px;top:${ys[i]-115}px;width:230px;height:230px;object-fit:contain;opacity:${(rp * fm).toFixed(3)};transform:scale(${sc})`)}
+      <div class="abs" style="left:492px;top:${ys[i]-58}px;width:500px;opacity:${(rp * fm).toFixed(3)};transform:translateY(${(12*(1-rp)).toFixed(1)}px) scale(${sc});transform-origin:left center">
+        <div class="blk ${hot ? "gold" : "ivory"}" style="font-size:44px;line-height:58px">${esc(r.title)}</div>
+        <div class="bld gold-hi" style="margin-top:12px;font-size:32px;line-height:44px">${esc(r.desc)}</div>
+      </div>`;
+  }).join("")}`;
+};
+
+/* 14. 星型生态连接环 */
+R.star_hub_ring = (d, lt, dur = 10) => {
+  const nodes = d.nodes || ["节点一", "节点二", "节点三", "节点四", "节点五"];
+  const cx = 540, cy = 845, rad = 236, angs = [-90, -18, 54, 126, 198];
+  const span = Math.max(2.4, dur * 0.68);
+  const pRing = eExpo((lt - 0.2) / (span * 0.40));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="rgba(234,176,82,0.58)" stroke-width="3"
+            stroke-dasharray="1500" stroke-dashoffset="${(1500*(1-pRing)).toFixed(1)}"/>
+    ${nodes.slice(0, 5).map((lb, i) => {
+      const a = angs[i] * Math.PI / 180;
+      const nx = cx + Math.cos(a) * rad, ny = cy + Math.sin(a) * rad;
+      const ix = cx + Math.cos(a) * 116, iy = cy + Math.sin(a) * 116;
+      const tx = cx + Math.cos(a) * (rad + 72), ty = cy + Math.sin(a) * (rad + 64);
+      const np = eo((lt - 0.42 - i * (span * 0.11)) / 0.42);
+      return `
+        <line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#EAB052" stroke-width="3.2" opacity="${np.toFixed(3)}"/>
+        ${glowDot(nx, ny, 22, 6, np, lt, i * 0.8)}
+        <text x="${tx.toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="38" fill="#F4F1EA" opacity="${np.toFixed(3)}">${esc(lb)}</text>`;
+    }).join("")}
+  </svg>
+  ${render3d(d.img_url, lt, "left:400px;top:705px;width:280px;height:280px;object-fit:contain")}`;
+};
+
+/* 15. 同心旋转飞轮 */
+R.slot_concentric_rings = (d, lt) => {
+  const rot1 = (lt * 26) % 360, rot2 = (-lt * 18) % 360, rot3 = (lt * 12) % 360;
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g transform="translate(540,845)">
+      <circle r="210" fill="none" stroke="rgba(234,176,82,0.28)" stroke-width="2"/>
+      <circle r="210" fill="none" stroke="#EAB052" stroke-width="6" stroke-dasharray="310 180 210 260" transform="rotate(${rot1.toFixed(1)})"/>
+      <circle r="268" fill="none" stroke="rgba(234,176,82,0.22)" stroke-width="2"/>
+      <circle r="268" fill="none" stroke="#F7D488" stroke-width="5" stroke-dasharray="400 250 270 250" transform="rotate(${rot2.toFixed(1)})"/>
+      <circle r="326" fill="none" stroke="rgba(234,176,82,0.18)" stroke-width="2"/>
+      <circle r="326" fill="none" stroke="#EAB052" stroke-width="6" stroke-dasharray="500 330 360 330" transform="rotate(${rot3.toFixed(1)})"/>
+    </g>
+  </svg>
+  ${render3d(d.img_url, lt, "left:395px;top:700px;width:290px;height:290px;object-fit:contain")}`;
+};
+
+/* 16. 双 3D 物件能量传导 / 对照（严格收进 X=88..992） */
+R.slot_dual_flow = (d, lt, dur = 10) => {
+  const span = Math.max(2.2, dur * 0.65);
+  const pL = eo(lt / 0.50), pR = eo((lt - span * 0.25) / 0.50), pF = eo((lt - span * 0.58) / 0.45);
+  const bx = 468 + ((lt * 115) % 144);
+  return `
+  ${render3d(d.left_img,  lt, `left:88px;top:605px;width:360px;height:360px;object-fit:contain;opacity:${pL.toFixed(3)}`)}
+  ${render3d(d.right_img, lt, `left:632px;top:605px;width:360px;height:360px;object-fit:contain;opacity:${pR.toFixed(3)}`)}
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g opacity="${pR.toFixed(3)}">
+      <line x1="462" y1="765" x2="618" y2="765" stroke="url(#goldFlow)" stroke-width="4"/>
+      <line x1="462" y1="785" x2="618" y2="785" stroke="url(#goldFlow)" stroke-width="5"/>
+      <line x1="462" y1="805" x2="618" y2="805" stroke="url(#goldFlow)" stroke-width="4"/>
+      <circle cx="${bx.toFixed(1)}" cy="785" r="22" fill="url(#nodeGlow)"/>
+    </g>
+  </svg>
+  <div class="abs blk ivory" style="left:88px;top:1008px;width:390px;text-align:center;font-size:35px;line-height:1.28;word-break:keep-all;opacity:${pL.toFixed(3)}">${esc(d.left_label || "")}</div>
+  <div class="abs blk gold"  style="left:602px;top:1008px;width:390px;text-align:center;font-size:35px;line-height:1.28;word-break:keep-all;opacity:${pR.toFixed(3)}">${esc(d.right_label || "")}</div>
+  ${d.verdict ? `<div class="abs blk gold-hi" style="left:88px;top:1150px;width:904px;text-align:center;font-size:${Math.max(30, Math.min(40, Math.floor(860 / Math.max(12, (d.verdict||"").length))))}px;line-height:1.35;opacity:${pF.toFixed(3)}">${esc(d.verdict)}</div>` : ""}`;
+};
+
+/* 17. 单 3D 物件 + 右侧极简分栏（严守 3D 物件宽 <=450px 且左边界 >=88px） */
+R.slot_object_split = (d, lt, dur = 10) => {
+  const span = Math.max(2.0, dur * 0.65);
+  const pO = eo(lt / 0.50), pR = eo((lt - span * 0.22) / 0.50);
+  return `
+  ${render3d(d.img_url, lt, `left:88px;top:560px;width:440px;height:560px;object-fit:contain;opacity:${pO.toFixed(3)}`)}
+  <div class="abs" style="left:564px;top:650px;width:428px;opacity:${pR.toFixed(3)};transform:translateY(${(14*(1-pR)).toFixed(1)}px)">
+    <div class="bld gold-hi" style="font-size:36px">${esc(d.kicker || "")}</div>
+    <div style="margin:22px 0 34px;width:380px;height:1.5px;background:rgba(244,241,234,0.34)"></div>
+    <div class="blk ivory" style="font-size:58px;line-height:78px">${esc(d.line1 || "")}</div>
+    <div class="blk gold"  style="font-size:58px;line-height:78px;margin-top:8px">${esc(d.line2 || "")}</div>
+    ${d.sub ? `<div class="bld silver" style="margin-top:30px;font-size:32px">${esc(d.sub)}</div>` : ""}
+  </div>`;
+};
+
+/* ==================== D. v7.0 新增：8B / 8C / 8D 收编旗舰组件 ==================== */
+
+/* 18. [8B 实证原件轨] 两段式一手原件推镜（源自 5 号轨 truestory_doc_zoom） */
+R.doc_zoom = (d, lt, dur = 10) => {
+  const delay = d.reveal_delay ?? 0.85;
+  const pCard = eo(lt / 0.42);
+  const pZoom = eExpo((lt - delay) / Math.max(0.75, dur * 0.16));
+  const pHl = eo((lt - delay - 0.35) / Math.max(0.9, dur * 0.24));
+  const pCall = eo((lt - delay - Math.max(0.9, dur * 0.32)) / 0.50);
+  const scale = 1.0 + 0.035 * pZoom;
+  const hlBg = `linear-gradient(180deg, transparent 52%, rgba(234,176,82,${(0.62*pHl).toFixed(3)}) 52%)`;
+  const callouts = (d.callouts || []).slice(0, 2);
+  const renderClause = txt => {
+    let out = esc(txt || "");
+    (d.highlights || []).forEach(kw => {
+      if (!kw) return;
+      const e = esc(kw);
+      out = out.split(e).join(`<span style="background:${hlBg};padding:0 4px">${e}</span>`);
+    });
+    return out;
+  };
+  return `
+  <div class="abs doc-sheet" style="opacity:${pCard.toFixed(3)};transform:scale(${scale.toFixed(4)})">
+    <div class="doc-meta">
+      <span>${esc(d.file_no || "PRIMARY SOURCE · 一手原件")}</span>
+      <span class="doc-badge">${esc(d.badge_type || "一手原件")}</span>
+    </div>
+    ${d.img_url ? `
+      <div style="margin-top:22px;width:100%;height:550px;overflow:hidden;border-radius:6px;position:relative">
+        <img src="${esc(d.img_url)}" style="width:100%;height:100%;object-fit:contain;transform:scale(${(1 + 0.18*pZoom).toFixed(3)});transform-origin:${(d.focus_x ?? 50)}% ${(d.focus_y ?? 50)}%"/>
+      </div>` : `
+      <div class="serif" style="margin-top:24px;font-size:32px;font-weight:900;color:#1A1815;line-height:46px">${esc(d.doc_title || "")}</div>
+      ${d.context_before ? `<div class="serif" style="margin-top:16px;font-size:25px;line-height:42px;color:#4C473F;opacity:${(1 - 0.35*pZoom).toFixed(3)}">${esc(d.context_before)}</div>` : ""}
+      <div class="doc-focus-box" style="box-shadow:0 10px 28px rgba(199,65,26,${(0.14*pZoom).toFixed(3)})">
+        <span class="doc-focus-tag" style="opacity:${pZoom.toFixed(3)}">${esc(d.focus_tag || "推镜锁定 · 核心条款")}</span>
+        <div class="serif" style="font-size:30px;font-weight:900;line-height:48px;color:#1A1815">${renderClause(d.focus_clause || "")}</div>
+      </div>
+      ${d.context_after ? `<div class="serif" style="margin-top:18px;font-size:22px;line-height:36px;color:#4C473F;opacity:${(0.55 - 0.25*pZoom).toFixed(3)}">${esc(d.context_after)}</div>` : ""}
+    `}
+  </div>
+  ${callouts.length ? `
+  <div class="abs" style="left:88px;top:1186px;width:904px;display:flex;gap:20px;opacity:${pCall.toFixed(3)};transform:translateY(${(12*(1-pCall)).toFixed(1)}px)">
+    ${callouts.map((c, idx) => `
+      <div style="flex:1;padding:18px 22px;background:#EBE4D6;border-top:3px solid ${idx === 1 ? "#C7411A" : "#B46A10"};border-radius:4px">
+        <div class="blk" style="font-size:21px;color:${idx === 1 ? "#C7411A" : "#B46A10"}">${esc(c.k || "")}</div>
+        <div class="blk" style="margin-top:6px;font-size:29px;color:#1A1815">${esc(c.v || "")}</div>
+      </div>`).join("")}
+  </div>` : ""}`;
+};
+
+/* 19. [8C 咨询精算轨] 麦肯锡瀑布拆解桥（源自 1 号轨 waterfall，严格 X=88..992） */
+R.waterfall = (d, lt, dur = 10) => {
+  const items = d.items || [];
+  if (!items.length) return "";
+  const span = Math.max(2.4, dur * 0.68);
+  const n = items.length;
+  const gap = 36, usableW = 904, barW = Math.min(144, Math.floor((usableW - gap * (n - 1)) / n));
+  const totalW = barW * n + gap * (n - 1);
+  const startX = Math.round(88 + (usableW - totalW) / 2);
+
+  // Compute running cumulative bounds for clean scaling inside y=590..1110
+  let cum = 0, pts = [];
+  let minV = 0, maxV = 0;
+  items.forEach(it => {
+    const v = Number(it.v || 0);
+    if (it.kind === "total") {
+      const y0 = 0, y1 = v;
+      pts.push({ y0, y1, v, it });
+      minV = Math.min(minV, y0, y1); maxV = Math.max(maxV, y0, y1);
+    } else {
+      const y0 = cum, y1 = cum + v;
+      cum = y1;
+      pts.push({ y0, y1, v, it });
+      minV = Math.min(minV, y0, y1); maxV = Math.max(maxV, y0, y1);
+    }
+  });
+  const vRange = Math.max(0.01, maxV - minV);
+  const topY = 600, botY = 1100;
+  const toY = val => topY + ((maxV - val) / vRange) * (botY - topY);
+  const zeroY = toY(0);
+  const step = (span * 0.72) / n;
+  const pVerdict = eo((lt - span * 0.78) / 0.45);
+
+  const foc = resolveFocus(d, lt);
+  let barsSvg = "", connsSvg = "";
+  pts.forEach((pt, i) => {
+    const p = eExpo((lt - 0.20 - i * step) / Math.max(0.45, step * 1.15));
+    const fm = foc.mul(i);
+    const hotF = foc.isHot(i) ? ' filter="url(#glowSoft)"' : "";
+    const x = startX + i * (barW + gap);
+    const ya = toY(pt.y0), yb = toY(pt.y1);
+    const fullH = Math.max(6, Math.abs(yb - ya));
+    const curH = fullH * p;
+    const isUp = pt.y1 >= pt.y0;
+    const rectY = isUp ? (ya - curH) : ya;
+    const fill = pt.it.kind === "total" ? "url(#wfNet)" : (pt.v >= 0 ? "url(#wfPos)" : "url(#wfNeg)");
+    const valCol = pt.it.kind === "total" ? "#F5A623" : (pt.v >= 0 ? "#3EF09A" : "#9FD4FF");
+    const txt = pt.it.text || (pt.v > 0 ? `+${pt.v}` : `${pt.v}`);
+    const lblY = isUp ? (Math.min(ya, yb) - 18) : (Math.max(ya, yb) + 42);
+
+    barsSvg += `
+      <rect x="${x}" y="${rectY.toFixed(1)}" width="${barW}" height="${curH.toFixed(1)}" rx="6" fill="${fill}" opacity="${(clamp(p*1.4)*fm).toFixed(3)}"${hotF}/>
+      <text x="${(x + barW/2).toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="${pt.it.kind === "total" ? 40 : 34}" fill="${valCol}" opacity="${(eo((p-0.4)/0.6)*fm).toFixed(3)}">${esc(txt)}</text>
+      <text x="${(x + barW/2).toFixed(1)}" y="1186" text-anchor="middle" font-family="T8Black" font-size="25" fill="${pt.it.kind === "total" ? "#FFD07A" : "#EEF4FC"}" opacity="${(clamp(p*1.5)*fm).toFixed(3)}">${esc(pt.it.label || "")}</text>`;
+
+    if (i < n - 1) {
+      const nextX = startX + (i + 1) * (barW + gap);
+      connsSvg += `<line x1="${x + barW}" y1="${yb.toFixed(1)}" x2="${nextX}" y2="${yb.toFixed(1)}" stroke="rgba(238,244,252,0.45)" stroke-width="1.8" stroke-dasharray="4 4" opacity="${eo((p-0.6)/0.4).toFixed(3)}"/>`;
+    }
+  });
+
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <line x1="88" y1="${zeroY.toFixed(1)}" x2="992" y2="${zeroY.toFixed(1)}" stroke="rgba(238,244,252,0.45)" stroke-width="2"/>
+    ${d.unit ? `<text x="992" y="${(zeroY - 16).toFixed(1)}" text-anchor="end" font-family="T8Bold" font-size="24" fill="#829AB8">${esc(d.unit)}</text>` : ""}
+    ${connsSvg}${barsSvg}
+    ${d.verdict ? `
+      <line x1="88" y1="1236" x2="992" y2="1236" stroke="rgba(245,166,35,0.38)" stroke-width="1.5" opacity="${pVerdict.toFixed(3)}"/>
+      <text x="540" y="1286" text-anchor="middle" font-family="T8Black" font-size="35" fill="#FFD07A" opacity="${pVerdict.toFixed(3)}">${esc(d.verdict)}</text>` : ""}
+  </svg>`;
+};
+
+/* 20. [8D 纪实画报特辑] 半透明暗玻 HUD 工程引线浮层（直叠高清实拍） */
+R.hud_callouts = (d, lt, dur = 10) => {
+  const cards = (d.cards || []).slice(0, 3);
+  const span = Math.max(2.0, dur * 0.65);
+  const pFrame = eo(lt / 0.40);
+  const step = cards.length > 0 ? (span * 0.60) / cards.length : 0.4;
+  let linesSvg = "", cardsHtml = "";
+
+  cards.forEach((c, i) => {
+    const p = eo((lt - 0.25 - i * step) / 0.48);
+    const accent = c.accent || (i % 2 === 0 ? "#EAB052" : "#3EF09A");
+    const cx = c.x ?? (i % 2 === 0 ? 88 : 562);
+    const cy = c.y ?? (i === 0 ? 525 : 1040);
+    const cw = Math.min(c.w ?? 420, 992 - cx);
+    if (c.ax != null && c.ay != null) {
+      const sx = c.sx ?? (cx + cw * 0.45), sy = c.sy ?? (cy < c.ay ? cy + 195 : cy);
+      const midY = (sy + c.ay) / 2;
+      linesSvg += `
+        <polyline points="${sx.toFixed(0)},${sy.toFixed(0)} ${sx.toFixed(0)},${midY.toFixed(0)} ${c.ax},${c.ay}" fill="none" stroke="${accent}" stroke-width="2.6" opacity="${p.toFixed(3)}"/>
+        ${glowDot(c.ax, c.ay, 16, 5.5, p, lt, i * 1.4)}`;
+    }
+    cardsHtml += `
+    <div class="abs hud-card" style="left:${cx}px;top:${cy}px;width:${cw}px;border-color:${accent};opacity:${p.toFixed(3)};transform:translateY(${(12*(1-p)).toFixed(1)}px)">
+      <div class="hud-kicker"><span class="hud-dot"></span>${esc(c.kicker || "TELEMETRY")}</div>
+      <div class="blk" style="margin-top:8px;font-size:60px;line-height:68px;color:${accent}">${esc(c.num || "")}</div>
+      <div class="bld" style="margin-top:6px;font-size:25px;line-height:35px;color:#F4F1EA">${esc(c.desc || "")}</div>
+    </div>`;
+  });
+
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g stroke="rgba(234,176,82,0.55)" stroke-width="2" fill="none" opacity="${pFrame.toFixed(3)}">
+      <polyline points="88,510 88,480 118,480"/><polyline points="992,510 992,480 962,480"/>
+      <polyline points="88,1255 88,1285 118,1285"/><polyline points="992,1255 992,1285 962,1285"/>
+    </g>
+    ${linesSvg}
+  </svg>
+  ${d.tag ? `<div class="abs hud-tag" style="opacity:${pFrame.toFixed(3)}">${esc(d.tag)}</div>` : ""}
+  ${cardsHtml}`;
+};
+
+/* 21. [8B 实证原件轨] 双证据上下对照卡（源自 5 号轨 truestory_contrast） */
+R.doc_contrast = (d, lt, dur = 10) => {
+  const span = Math.max(2.2, dur * 0.65);
+  const p1 = eo(lt / 0.45), p2 = eo((lt - span * 0.30) / 0.48), p3 = eo((lt - span * 0.65) / 0.45);
+  const mkCard = (tag, val, desc, top, borderCol, valCol, op) => `
+    <div class="abs" style="left:88px;top:${top}px;width:904px;padding:30px 36px;background:#FAF7F0;border:1.5px solid rgba(26,24,21,0.16);border-left:7px solid ${borderCol};border-radius:8px;box-shadow:0 14px 32px rgba(26,24,21,0.09);opacity:${op.toFixed(3)};transform:translateY(${(12*(1-op)).toFixed(1)}px)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span class="blk" style="font-size:24px;color:${borderCol};letter-spacing:0.06em">${esc(tag || "")}</span>
+        <span class="blk" style="font-size:56px;color:${valCol}">${esc(val || "")}</span>
+      </div>
+      <div class="serif" style="margin-top:14px;font-size:29px;font-weight:900;line-height:44px;color:#1A1815">${esc(desc || "")}</div>
+    </div>`;
+  return `
+  ${mkCard(d.top_tag || "证据 A", d.top_val || "", d.top_desc || "", 490, "#2F5F9E", "#2F5F9E", p1)}
+  <div class="abs blk" style="left:490px;top:768px;width:100px;height:44px;border-radius:999px;background:#1A1815;color:#F4EFE6;display:flex;align-items:center;justify-content:center;font-size:22px;opacity:${p2.toFixed(3)}">${esc(d.vs_label || "VS")}</div>
+  ${mkCard(d.bottom_tag || "证据 B", d.bottom_val || "", d.bottom_desc || "", 836, "#C7411A", "#C7411A", p2)}
+  ${d.gap_note ? `<div class="abs blk" style="left:88px;top:1148px;width:904px;padding:20px 28px;background:#EBE4D6;border-top:3px solid #B46A10;border-radius:6px;text-align:center;font-size:34px;color:#1A1815;opacity:${p3.toFixed(3)}">${esc(d.gap_note)}</div>` : ""}`;
+};
+
+/* 22. [8C 咨询精算轨] 资金/股权桑基分流图（源自 1 号轨 sankey，X=88..992） */
+R.sankey = (d, lt, dur = 10) => {
+  const left = d.left || [{ label: "资金源", v: 100 }], right = d.right || [{ label: "去向 A", v: 60 }, { label: "去向 B", v: 40 }];
+  const span = Math.max(2.4, dur * 0.68);
+  const topY = 540, hTotal = 600, gapY = 22;
+  const layoutCol = (arr) => {
+    const sum = Math.max(1, arr.reduce((a, b) => a + Math.max(1, Number(b.v || 1)), 0));
+    const usable = hTotal - gapY * Math.max(0, arr.length - 1);
+    let cy = topY;
+    return arr.map(it => {
+      const h = Math.max(36, (Math.max(1, Number(it.v || 1)) / sum) * usable);
+      const out = { ...it, y: cy, h };
+      cy += h + gapY;
+      return out;
+    });
+  };
+  const L = layoutCol(left), Rcol = layoutCol(right);
+  const links = d.links || Rcol.map((r, i) => ({ from: 0, to: i, v: r.v, hot: r.hot }));
+  const pL = eo(lt / 0.45), pFlow = eExpo((lt - 0.35) / (span * 0.55)), pR = eo((lt - span * 0.50) / 0.45);
+  const pVer = eo((lt - span * 0.78) / 0.45);
+
+  const foc = resolveFocus(d, lt);
+  const lOff = L.map(() => 0), rOff = Rcol.map(() => 0);
+  let pathsSvg = "";
+  links.forEach((lk, i) => {
+    const src = L[lk.from ?? 0], dst = Rcol[lk.to ?? i];
+    if (!src || !dst) return;
+    const fm = foc.mul(i);
+    const sw = Math.max(10, Math.min(src.h * 0.85, dst.h * 0.85));
+    const y1 = src.y + Math.min(src.h - sw / 2, lOff[lk.from ?? 0] + sw / 2);
+    const y2 = dst.y + Math.min(dst.h - sw / 2, rOff[lk.to ?? i] + sw / 2);
+    lOff[lk.from ?? 0] += sw * 0.85; rOff[lk.to ?? i] += sw * 0.85;
+    const col = lk.hot ? "#F5A623" : (i % 2 === 0 ? "#5BB5F5" : "#3EF09A");
+    const baseOp = foc.isHot(i) ? 0.62 : 0.36;
+    pathsSvg += `<path d="M 328,${y1.toFixed(1)} C 510,${y1.toFixed(1)} 570,${y2.toFixed(1)} 752,${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw.toFixed(1)}" stroke-opacity="${(baseOp * pFlow * fm).toFixed(3)}" stroke-dasharray="600" stroke-dashoffset="${(600 * (1 - pFlow)).toFixed(1)}"/>`;
+  });
+
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${pathsSvg}
+    ${L.map(it => `
+      <g opacity="${pL.toFixed(3)}">
+        <rect x="88" y="${it.y.toFixed(1)}" width="240" height="${it.h.toFixed(1)}" rx="8" fill="rgba(91,181,245,0.22)" stroke="#5BB5F5" stroke-width="2"/>
+        <text x="208" y="${(it.y + it.h/2 - 6).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="30" fill="#EEF4FC">${esc(it.label || "")}</text>
+        ${it.text ? `<text x="208" y="${(it.y + it.h/2 + 28).toFixed(1)}" text-anchor="middle" font-family="T8Bold" font-size="24" fill="#9FD4FF">${esc(it.text)}</text>` : ""}
+      </g>`).join("")}
+    ${Rcol.map(it => `
+      <g opacity="${pR.toFixed(3)}">
+        <rect x="752" y="${it.y.toFixed(1)}" width="240" height="${it.h.toFixed(1)}" rx="8" fill="${it.hot ? "rgba(245,166,35,0.24)" : "rgba(62,240,154,0.16)"}" stroke="${it.hot ? "#F5A623" : "#3EF09A"}" stroke-width="2"/>
+        <text x="872" y="${(it.y + it.h/2 - 6).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="30" fill="${it.hot ? "#FFD07A" : "#EEF4FC"}">${esc(it.label || "")}</text>
+        ${it.text ? `<text x="872" y="${(it.y + it.h/2 + 28).toFixed(1)}" text-anchor="middle" font-family="T8Bold" font-size="24" fill="${it.hot ? "#F5A623" : "#8CECD0"}">${esc(it.text)}</text>` : ""}
+      </g>`).join("")}
+    ${d.verdict ? `<text x="540" y="1232" text-anchor="middle" font-family="T8Black" font-size="36" fill="#FFD07A" opacity="${pVer.toFixed(3)}">${esc(d.verdict)}</text>` : ""}
+  </svg>`;
+};
+
+/* 23. [8C 咨询精算轨] 中国 34 省方块热力地图（源自 1 号轨 tilemap，X=88..992） */
+const CN_TILES = [
+  ["黑",9,0],["吉",9,1],["辽",8,2],["蒙",5,1],["京",7,2],["津",8,3],["冀",7,3],["晋",6,3],
+  ["新",1,2],["甘",3,2],["宁",4,2],["陕",5,3],["青",2,3],["藏",1,4],["鲁",8,4],["豫",6,4],
+  ["苏",8,5],["皖",7,5],["鄂",6,5],["川",4,4],["渝",5,4],["沪",9,5],["浙",8,6],["赣",7,6],
+  ["湘",6,6],["贵",5,5],["云",3,5],["闽",8,7],["粤",7,7],["桂",5,6],["琼",5,7],["港",7,8],["澳",6,8],["台",9,7]
+];
+R.tilemap = (d, lt, dur = 10) => {
+  const hotSet = new Set(d.hot || []), posSet = new Set(d.pos || []), negSet = new Set(d.neg || []);
+  const span = Math.max(2.4, dur * 0.68);
+  const cell = 76, gap = 10, startX = 115, startY = 515;
+  const pVer = eo((lt - span * 0.78) / 0.45);
+  const foc = resolveFocus(d, lt);
+  const tilesSvg = CN_TILES.map(([name, gx, gy], i) => {
+    const p = eo((lt - 0.15 - (i / CN_TILES.length) * span * 0.68) / 0.35);
+    const fm = foc.mul(name);
+    const x = startX + gx * (cell + gap), y = startY + gy * (cell + gap);
+    let fill = "rgba(238,244,252,0.08)", stroke = "rgba(91,181,245,0.28)", txtCol = "#829AB8";
+    if (hotSet.has(name) || foc.isHot(name)) { fill = "rgba(245,166,35,0.36)"; stroke = "#F5A623"; txtCol = "#FFF4D6"; }
+    else if (posSet.has(name)) { fill = "rgba(62,240,154,0.26)"; stroke = "#3EF09A"; txtCol = "#ECF7F5"; }
+    else if (negSet.has(name)) { fill = "rgba(91,181,245,0.28)"; stroke = "#5BB5F5"; txtCol = "#EEF4FC"; }
+    return `
+      <g opacity="${(p * fm).toFixed(3)}"${foc.isHot(name) ? ' filter="url(#glowSoft)"' : ""}>
+        <rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${(hotSet.has(name) || foc.isHot(name)) ? 2.6 : 1.4}"/>
+        <text x="${x + cell/2}" y="${y + cell/2 + 11}" text-anchor="middle" font-family="T8Black" font-size="30" fill="${txtCol}">${name}</text>
+      </g>`;
+  }).join("");
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${tilesSvg}
+    ${d.verdict ? `<text x="540" y="1285" text-anchor="middle" font-family="T8Black" font-size="36" fill="#FFD07A" opacity="${pVer.toFixed(3)}">${esc(d.verdict)}</text>` : ""}
+  </svg>`;
+};
+
+/* 24. [8C 咨询精算轨] NYT 动态折线/区间带数据图（源自 1 号轨 nyt_chart，X=88..992） */
+R.nyt_chart = (d, lt, dur = 10) => {
+  const sA = d.series || [], sB = d.series_b || [], xLbls = d.x_labels || [];
+  if (sA.length < 2) return "";
+  const span = Math.max(2.4, dur * 0.68);
+  const allVals = [...sA, ...sB, ...(d.band_high || []), ...(d.band_low || [])].map(Number);
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  const pad = Math.max(0.1, (maxV - minV) * 0.16);
+  const lo = minV - pad, hi = maxV + pad;
+  const x0 = 112, x1 = 968, y0 = 635, y1 = 1125;
+  const toX = i => x0 + (i / (sA.length - 1)) * (x1 - x0);
+  const toY = v => y1 - ((v - lo) / Math.max(0.01, hi - lo)) * (y1 - y0);
+  const mkPath = arr => arr.map((v, i) => `${i === 0 ? "M" : "L"} ${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+  const pLine = eExpo((lt - 0.25) / (span * 0.62));
+  const pAnn = eo((lt - span * 0.58) / 0.45);
+  const unitSuf = d.point_suffix ?? (d.counter && d.counter.suffix ? d.counter.suffix.trim() : "");
+
+  let bandSvg = "";
+  if (d.band_high && d.band_low && d.band_high.length === sA.length) {
+    const topPts = d.band_high.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+    const botPts = [...d.band_low].reverse().map((v, ri) => `${toX(sA.length - 1 - ri).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+    bandSvg = `<polygon points="${topPts} ${botPts}" fill="rgba(91,181,245,0.16)" opacity="${pLine.toFixed(3)}"/>`;
+  }
+  const hiIdx = d.highlight_idx ?? (sA.length - 1);
+  const hx = toX(hiIdx), hy = toY(sA[hiIdx]);
+  const sx0 = toX(0), sy0 = toY(sA[0]);
+  const counterHtml = d.counter ? (() => {
+    const c = d.counter, val = c.from + (c.to - c.from) * eExpo((lt - 0.2) / (span * 0.55));
+    return `<text x="108" y="568" font-family="T8Black" font-size="78" fill="#F5A623">${esc(c.prefix || "")}${val.toFixed(c.decimals ?? 1)}${esc(c.suffix || "")}</text>
+            <text x="108" y="606" font-family="T8Bold" font-size="26" fill="#9FD4FF">${esc(c.label || "")}</text>`;
+  })() : "";
+
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(35, Math.floor(880 / Math.max(14, vText.length))));
+
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${counterHtml}
+    ${[0, 0.25, 0.5, 0.75, 1].map(f => `<line x1="88" y1="${(y0 + f*(y1-y0)).toFixed(1)}" x2="992" y2="${(y0 + f*(y1-y0)).toFixed(1)}" stroke="rgba(91,181,245,0.18)" stroke-width="1.2"/>`).join("")}
+    ${bandSvg}
+    ${sB.length === sA.length ? `<path d="${mkPath(sB)}" fill="none" stroke="#5BB5F5" stroke-width="5" stroke-linecap="round" stroke-dasharray="1400" stroke-dashoffset="${(1400*(1-pLine)).toFixed(1)}"/>` : ""}
+    <path d="${mkPath(sA)}" fill="none" stroke="#F5A623" stroke-width="7" stroke-linecap="round" stroke-dasharray="1400" stroke-dashoffset="${(1400*(1-pLine)).toFixed(1)}" filter="url(#glowSoft)"/>
+    ${glowDot(sx0, sy0, 18, 5.5, eo(lt / 0.45), lt, 0.0)}
+    <text x="${(sx0 + 10).toFixed(1)}" y="${(sy0 - 22).toFixed(1)}" font-family="T8Black" font-size="30" fill="#F4F1EA" opacity="${eo(lt / 0.45).toFixed(3)}">${esc(String(sA[0]) + unitSuf)}</text>
+    ${glowDot(hx, hy, 26, 7.5, pAnn, lt, 0.6)}
+    <text x="${(hx - 10).toFixed(1)}" y="${(hy - 26).toFixed(1)}" text-anchor="end" font-family="T8Black" font-size="34" fill="#FFD07A" opacity="${pAnn.toFixed(3)}">${esc(String(sA[hiIdx]) + unitSuf)}</text>
+    ${xLbls.map((lb, i) => (i === 0 || i === xLbls.length - 1 || i === Math.floor(xLbls.length / 2)) ? `<text x="${toX(i).toFixed(1)}" y="1178" text-anchor="middle" font-family="T8Bold" font-size="26" fill="#829AB8">${esc(lb)}</text>` : "").join("")}
+  </svg>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1218px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pAnn.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 25. [8C 咨询精算轨] 复式资产负债表天平（源自 1 号轨 balance_sheet，X=88..992） */
+R.balance_sheet = (d, lt, dur = 10) => {
+  const L = d.left_items || [], Ritems = d.right_items || [];
+  const span = Math.max(2.2, dur * 0.68);
+  const allItems = [
+    ...L.map(it => ({ ...it, side: "L" })),
+    ...Ritems.map(it => ({ ...it, side: "R" })),
+  ];
+  const maxV = Math.max(1, ...allItems.map(it => Math.abs(Number(it.v || 0))));
+  const pHead = eo(lt / 0.38);
+  const pG = eo((lt - span * 0.66) / 0.45);
+  const step = Math.max(0.28, (span * 0.56) / Math.max(1, allItems.length));
+
+  const renderGroup = (title, items, topY, accent, trackCol, startIdx) => {
+    const rowsHtml = items.map((it, idx) => {
+      const i = startIdx + idx;
+      const p = eExpo((lt - 0.22 - i * step) / 0.65);
+      const pct = clamp(Math.abs(Number(it.v || 0)) / maxV, 0.06, 1.0);
+      const barW = (pct * 100 * p).toFixed(1);
+      return `
+      <div style="margin-top:26px;opacity:${eo((lt - 0.18 - i * step) / 0.35).toFixed(3)}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span class="bld ivory" style="font-size:32px">${esc(it.label || "")}</span>
+          <span class="blk" style="font-size:44px;color:${accent};letter-spacing:-0.01em">${esc(it.val || String(it.v || ""))}</span>
+        </div>
+        <div style="margin-top:10px;width:100%;height:14px;border-radius:999px;background:rgba(244,241,234,0.08);position:relative;overflow:visible">
+          <div style="width:${barW}%;height:14px;border-radius:999px;background:${trackCol};box-shadow:0 0 18px ${accent}44"></div>
+          <div style="position:absolute;left:calc(${barW}% - 7px);top:-3px;width:20px;height:20px;border-radius:50%;background:#FFFDF5;border:4px solid ${accent};box-shadow:0 0 14px ${accent};opacity:${eo((p - 0.35) / 0.65).toFixed(3)}"></div>
+        </div>
+      </div>`;
+    }).join("");
+    return `
+    <div class="abs" style="left:88px;top:${topY}px;width:904px;padding:26px 32px 30px;border-top:2px solid ${accent};background:linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.01));border-radius:4px;opacity:${pHead.toFixed(3)}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:10px;height:10px;border-radius:50%;background:${accent};box-shadow:0 0 10px ${accent}"></span>
+        <span class="blk" style="font-size:28px;letter-spacing:0.06em;color:${accent}">${esc(title)}</span>
+      </div>
+      ${rowsHtml}
+    </div>`;
+  };
+
+  const gText = d.gap_text || "";
+  const gSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(14, gText.length))));
+  return `
+  ${renderGroup(d.left_title || "经营端表现", L, 488, "#3EF09A", "linear-gradient(90deg,#198F5C,#3EF09A)", 0)}
+  ${renderGroup(d.right_title || "减值与结果", Ritems, 838, "#F5A623", "linear-gradient(90deg,#B85418,#F5A623)", L.length)}
+  ${gText ? `
+    <div class="abs blk gold-hi" style="left:88px;top:1202px;width:904px;padding:18px 24px;border-top:1.5px solid rgba(245,166,35,0.45);border-bottom:1.5px solid rgba(245,166,35,0.45);background:rgba(245,166,35,0.08);text-align:center;font-size:${gSize}px;line-height:1.35;opacity:${pG.toFixed(3)}">${esc(gText)}</div>` : ""}`;
+};
+
+/* 26. [8C 咨询精算轨] BCG 四象限战略矩阵（源自 1 号轨 quadrant，X=88..992） */
+R.quadrant = (d, lt, dur = 10) => {
+  const items = d.items || [], quads = d.quads || ["左上象限", "核心突破区", "左下象限", "右下象限"];
+  const span = Math.max(2.2, dur * 0.68);
+  const x0 = 118, x1 = 962, y0 = 540, y1 = 1140, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  const pAxis = eo(lt / 0.45);
+  const fq = d.focus_quad ?? 1;
+  const fqRect = [[x0, y0], [mx, y0], [x0, my], [mx, my]][fq] || [mx, y0];
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <rect x="${fqRect[0]}" y="${fqRect[1]}" width="${mx - x0}" height="${my - y0}" fill="rgba(245,166,35,0.10)" opacity="${pAxis.toFixed(3)}"/>
+    <g stroke="rgba(238,244,252,0.38)" stroke-width="2" opacity="${pAxis.toFixed(3)}">
+      <line x1="${x0}" y1="${my}" x2="${x1}" y2="${my}"/><line x1="${mx}" y1="${y0}" x2="${mx}" y2="${y1}"/>
+    </g>
+    <text x="${x0 + 18}" y="${y0 + 38}" font-family="T8Bold" font-size="25" fill="#829AB8">${esc(quads[0] || "")}</text>
+    <text x="${x1 - 18}" y="${y0 + 38}" text-anchor="end" font-family="T8Black" font-size="27" fill="#F5A623">${esc(quads[1] || "")}</text>
+    <text x="${x0 + 18}" y="${y1 - 18}" font-family="T8Bold" font-size="25" fill="#829AB8">${esc(quads[2] || "")}</text>
+    <text x="${x1 - 18}" y="${y1 - 18}" text-anchor="end" font-family="T8Bold" font-size="25" fill="#829AB8">${esc(quads[3] || "")}</text>
+    ${(() => { const foc = resolveFocus(d, lt); return items.map((it, i) => {
+      const p = eo((lt - 0.35 - i * ((span * 0.55) / Math.max(1, items.length))) / 0.45);
+      const fm = foc.mul(i);
+      const bx = x0 + clamp(it.x ?? 0.5, 0.08, 0.92) * (x1 - x0);
+      const by = y1 - clamp(it.y ?? 0.5, 0.08, 0.92) * (y1 - y0);
+      const r = (it.r || 26) * (0.92 + 0.08 * Math.sin(lt * 3.0 + i));
+      const col = (it.hot || foc.isHot(i)) ? "#F5A623" : "#5BB5F5";
+      return `
+        <g opacity="${(p * fm).toFixed(3)}"${foc.isHot(i) ? ' filter="url(#glowSoft)"' : ""}>
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(r + 12).toFixed(1)}" fill="${col}" fill-opacity="0.16"/>
+          <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.78" stroke="#FFFDF5" stroke-width="2"/>
+          <text x="${bx.toFixed(1)}" y="${(by - r - 12).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="28" fill="${(it.hot || foc.isHot(i)) ? "#FFD07A" : "#EEF4FC"}">${esc(it.label || "")}</text>
+        </g>`;
+    }).join(""); })()}
+    ${d.x_axis ? `<text x="${mx}" y="1196" text-anchor="middle" font-family="T8Bold" font-size="27" fill="#9FD4FF">${esc(d.x_axis)} →</text>` : ""}
+    ${d.y_axis ? `<text x="${mx}" y="512" text-anchor="middle" font-family="T8Bold" font-size="27" fill="#9FD4FF">↑ ${esc(d.y_axis)}</text>` : ""}
+  </svg>`;
+};
+
+/* 27. [8D 纪实画报特辑] 电影巨字冲击开场（源自 4 号轨 cinemag_mask，直叠高清实拍） */
+R.cinemag_mask = (d, lt, dur = 10) => {
+  const span = Math.max(2.0, dur * 0.65);
+  const p1 = eo(lt / 0.42), p2 = eo((lt - span * 0.22) / 0.48), p3 = eo((lt - span * 0.48) / 0.45);
+  const mt = String(d.mask_title || "");
+  const titleSz = mt.length <= 7 ? 104 : (mt.length <= 9 ? 90 : 76);
+  return `
+  <div class="abs" style="left:0;top:430px;width:1080px;height:860px;pointer-events:none;background:linear-gradient(to bottom,rgba(6,8,10,0.0) 0%,rgba(6,8,10,0.58) 22%,rgba(6,8,10,0.68) 76%,rgba(6,8,10,0.0) 100%);opacity:${p1.toFixed(3)}"></div>
+  <div class="abs" style="left:88px;top:520px;width:904px;text-align:left">
+    ${d.badge ? `<div class="blk" style="display:inline-block;padding:8px 20px;border-radius:6px;background:rgba(8,14,14,0.82);border:1.5px solid #3EF09A;color:#3EF09A;font-size:24px;letter-spacing:0.06em;opacity:${p1.toFixed(3)}">${esc(d.badge)}</div>` : ""}
+    <div class="blk" style="margin-top:26px;font-size:${titleSz}px;line-height:${Math.round(titleSz*1.16)}px;color:#F4F1EA;text-shadow:0 6px 26px rgba(0,0,0,0.95);opacity:${p1.toFixed(3)};transform:translateY(${(18*(1-p1)).toFixed(1)}px)">${esc(mt)}</div>
+    ${d.big_num ? `
+      <div style="margin-top:34px;display:flex;align-items:baseline;gap:22px;opacity:${p2.toFixed(3)}">
+        <span class="blk" style="font-size:94px;line-height:102px;color:#E8962E;text-shadow:0 6px 24px rgba(0,0,0,0.95)">${esc(d.big_num)}</span>
+        <span class="blk" style="font-size:36px;color:#F4F1EA;text-shadow:0 4px 18px rgba(0,0,0,0.95)">${esc(d.big_label || "")}</span>
+      </div>` : ""}
+    ${d.hook_line ? `<div class="bld" style="margin-top:34px;padding:18px 24px;background:rgba(8,14,14,0.80);border-left:5px solid #E8962E;border-radius:4px;font-size:32px;line-height:46px;color:#F7D488;opacity:${p3.toFixed(3)}">${esc(d.hook_line)}</div>` : ""}
+  </div>`;
+};
+
+/* 28. [visual-asset-router 通用] 透明抠图 + 外边距细引线无框 HTML 标签组件 */
+R.cutout_diagram = (d, lt, dur = 10) => {
+  const span = Math.max(2.0, dur * 0.65);
+  const pImg = eo(lt / 0.48);
+  const labels = (d.labels || []).slice(0, 6);
+  const step = labels.length > 0 ? (span * 0.60) / labels.length : 0.35;
+  const linesSvg = labels.map((lb, i) => {
+    const p = eo((lt - 0.30 - i * step) / 0.42);
+    const sx = lb.ax ?? 452, sy = lb.ay ?? 380;
+    const tx = lb.tx ?? (sx < 452 ? 180 : 724), ty = lb.ty ?? sy;
+    return `
+      <g opacity="${p.toFixed(3)}">
+        <polyline class="cutout-leader" points="${sx},${sy} ${tx},${ty}"/>
+        <circle cx="${sx}" cy="${sy}" r="4.5" fill="var(--fg-accent)"/>
+      </g>`;
+  }).join("");
+  const labelsHtml = labels.map((lb, i) => {
+    const p = eo((lt - 0.38 - i * step) / 0.42);
+    const align = lb.align || ((lb.tx ?? 500) < 452 ? "left" : "right");
+    const pos = align === "left"
+      ? `left:${lb.lx ?? 0}px;top:${lb.ly ?? ((lb.ty ?? 300) - 20)}px;text-align:left;`
+      : `right:${lb.rx ?? 0}px;top:${lb.ly ?? ((lb.ty ?? 300) - 20)}px;text-align:right;`;
+    return `
+      <div class="cutout-label" style="${pos}opacity:${p.toFixed(3)};transform:translateY(${(8*(1-p)).toFixed(1)}px)">
+        ${lb.num ? `<span class="cl-num">${esc(lb.num)}</span>` : ""}${esc(lb.text || "")}
+        ${lb.sub ? `<span class="cl-sub">${esc(lb.sub)}</span>` : ""}
+      </div>`;
+  }).join("");
+  return `
+  <div class="abs cutout-stage">
+    ${d.img_url ? `<img src="${esc(d.img_url)}" class="cutout-img" style="opacity:${pImg.toFixed(3)}"/>` : ""}
+    <svg class="abs" width="904" height="760" viewBox="0 0 904 760" style="left:0;top:0;overflow:visible">${linesSvg}</svg>
+    ${labelsHtml}
+  </div>`;
+};
+
+
+/* ==================== E. v8.0 自生长原生组件（EP.93 首发，永久沉淀） ==================== */
+
+/* 29. [v8.0 自生长] 悬崖式资产缩水/折价落差图（5.11亿 → 745万 = 1.46%） */
+R.asset_cliff_drop = (d, lt, dur = 10) => {
+  const c = Array.isArray(d.cues) && d.cues.length >= 4 ? d.cues : [0.0, Math.min(dur * 0.28, 2.8), Math.min(dur * 0.48, 4.8), Math.min(dur * 0.72, 7.6)];
+  const pL = eExpo((lt - c[0]) / 1.15);
+  const pArc = eExpo((lt - c[1]) / 1.05);
+  const pR = eExpo((lt - c[2]) / 0.95);
+  const pF = eo((lt - c[3]) / 0.45);
+  const dimLeft = 1.0 - 0.56 * eo((lt - c[2] - 0.35) / 0.55);
+  const lv = Math.max(1, Number(d.left_v ?? 511));
+  const rv = Math.max(0.1, Number(d.right_v ?? 7.457));
+  const baseY = 1096, maxH = 440;
+  const lh = maxH * pL;
+  const rhFull = Math.max(9, Math.round((rv / lv) * maxH));
+  const rh = rhFull * pR;
+  const lx = 176, lw = 210, rx = 694, rw = 210;
+  const leftDisp = d.left_count_to != null ? `${(d.left_count_to * pL).toFixed(d.left_dec ?? 2)}${d.left_unit || "亿"}` : (d.left_val || "5.11亿");
+  const rightDisp = d.right_count_to != null ? `${(d.right_count_to * pR).toFixed(d.right_dec ?? 1)}${d.right_unit || "万"}` : (d.right_val || "745.7万");
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <line x1="88" y1="${baseY}" x2="992" y2="${baseY}" stroke="rgba(244,241,234,0.28)" stroke-width="1.6"/>
+    <g opacity="${dimLeft.toFixed(3)}">
+      <rect x="${lx}" y="${(baseY - lh).toFixed(1)}" width="${lw}" height="${lh.toFixed(1)}" rx="4" fill="url(#goldMetal)" filter="url(#dropShadow)" opacity="${clamp(pL*1.4).toFixed(3)}"/>
+      <line x1="${lx}" y1="${(baseY - lh).toFixed(1)}" x2="${lx + lw}" y2="${(baseY - lh).toFixed(1)}" stroke="#FFF4D2" stroke-width="3" opacity="${pL.toFixed(3)}"/>
+      <text x="${lx + lw/2}" y="${(baseY - maxH - 36).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="64" fill="#F7D488" opacity="${eo((pL - 0.15)/0.85).toFixed(3)}">${esc(leftDisp)}</text>
+      <text x="${lx + lw/2}" y="${baseY + 46}" text-anchor="middle" font-family="T8Bold" font-size="30" fill="#F4F1EA" opacity="${pL.toFixed(3)}">${esc(d.left_label || "公开挂牌中标")}</text>
+    </g>
+    <path d="M ${lx + lw + 12},${baseY - maxH + 16} C 560,${baseY - maxH + 16} 615,${baseY - 120} ${rx - 14},${baseY - rhFull/2}"
+          fill="none" stroke="#EAB052" stroke-width="3.2" stroke-dasharray="10 8" stroke-dashoffset="${(640 * (1 - pArc)).toFixed(1)}" opacity="${(0.90 * pArc).toFixed(3)}"/>
+    ${d.bridge_note ? `<text x="548" y="${baseY - maxH - 22}" text-anchor="middle" font-family="T8Bold" font-size="24" fill="#C8C4BC" opacity="${pArc.toFixed(3)}">${esc(d.bridge_note)}</text>` : ""}
+    <g opacity="${pR.toFixed(3)}">
+      <rect x="${rx}" y="${(baseY - rh).toFixed(1)}" width="${rw}" height="${rh.toFixed(1)}" rx="2" fill="#EAB052" filter="url(#glowSoft)"/>
+      <line x1="${rx + rw/2}" y1="${(baseY - rhFull - 10).toFixed(1)}" x2="${rx + rw/2}" y2="${baseY - 185}" stroke="rgba(234,176,82,0.85)" stroke-width="2.2"/>
+      ${glowDot(rx + rw/2, baseY - rhFull/2, 26, 6.5, pR, lt, 1.2)}
+      <text x="${rx + rw/2}" y="${baseY - 210}" text-anchor="middle" font-family="T8Black" font-size="58" fill="#FFFDF5">${esc(rightDisp)}</text>
+      ${d.ratio_badge ? `
+        <line x1="${rx + 18}" y1="${baseY - 295}" x2="${rx + rw - 18}" y2="${baseY - 295}" stroke="rgba(234,176,82,0.68)" stroke-width="1.8"/>
+        <text x="${rx + rw/2}" y="${baseY - 310}" text-anchor="middle" font-family="T8Black" font-size="36" fill="#EAB052" filter="url(#glowSoft)">${esc(d.ratio_badge)}</text>` : ""}
+      <text x="${rx + rw/2}" y="${baseY + 46}" text-anchor="middle" font-family="T8Bold" font-size="30" fill="#EAB052">${esc(d.right_label || "内部协议转让")}</text>
+    </g>
+  </svg>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1212px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)};transform:translateY(${(12*(1-pF)).toFixed(1)}px)">${esc(vText)}</div>` : ""}`;
+};
+
+/* 30. [v8.1 自生长] 过路资金“当日归零”两段踩点穿透流光管（先3.54亿→归零，再5.31亿→归零） */
+R.passthrough_pipe = (d, lt, dur = 10) => {
+  const c = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.35, Math.min(dur * 0.46, 5.2), Math.min(dur * 0.78, 9.2)];
+  const pHub = eo(lt / 0.40);
+  const pIn1 = eExpo((lt - c[0]) / 0.85), pOut1 = eExpo((lt - c[0] - 0.65) / 0.85);
+  const pIn2 = eExpo((lt - c[1]) / 0.85), pOut2 = eExpo((lt - c[1] - 0.65) / 0.85);
+  const pF = eo((lt - c[2]) / 0.45);
+  const dim1 = 1.0 - 0.52 * eo((lt - c[1]) / 0.45);
+  const ins = (d.inflows || [{ val: "3.54亿", sub: "2024年底注资" }, { val: "5.31亿", sub: "判决后7天注资" }]).slice(0, 2);
+  const outs = (d.outflows || [{ val: "3.54亿", sub: "当日转回集团" }, { val: "5.31亿", sub: "当日转兄弟公司" }]).slice(0, 2);
+  const ys = [715, 955];
+  const pIns = [pIn1, pIn2], pOuts = [pOut1, pOut2], dims = [dim1, 1.0];
+  const inFlash1 = lt >= c[0] + 0.35 && lt < c[0] + 1.05;
+  const inFlash2 = lt >= c[1] + 0.35 && lt < c[1] + 1.05;
+  const balText = inFlash2 ? `+${ins[1].val}` : (inFlash1 ? `+${ins[0].val}` : (d.hub_balance || "¥ 0"));
+  const balCol = (inFlash1 || inFlash2) ? "#F7D488" : "#C8C4BC";
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    ${ys.map((y, idx) => {
+      const pIn = pIns[idx], pOut = pOuts[idx], dm = dims[idx];
+      const pxA = 140 + (((lt - c[idx]) * 360) % 790);
+      const pxB = 140 + ((((lt - c[idx]) + 1.1) * 360) % 790);
+      return `
+      <g opacity="${dm.toFixed(3)}">
+        <rect x="120" y="${y-5}" width="${(292*pIn).toFixed(1)}" height="10" rx="5" fill="url(#goldMetal)" opacity="0.94"/>
+        <line x1="412" y1="${y}" x2="668" y2="${y}" stroke="rgba(234,176,82,0.48)" stroke-width="5" stroke-dasharray="8 8" opacity="${pOut.toFixed(3)}"/>
+        <rect x="668" y="${y-5}" width="${(280*pOut).toFixed(1)}" height="10" rx="5" fill="url(#goldMetal)" opacity="0.94"/>
+        <polygon points="944,${y-11} 966,${y} 944,${y+11}" fill="#F7D488" opacity="${eo((pOut-0.55)/0.45).toFixed(3)}"/>
+        ${pOut > 0.25 ? glowDot(pxA, y, 22, 6, pOut, lt, idx * 1.4) + glowDot(pxB, y, 16, 4.5, pOut * 0.85, lt, idx * 2.1) : ""}
+      </g>`;
+    }).join("")}
+    <g opacity="${pHub.toFixed(3)}">
+      <rect x="412" y="612" width="256" height="446" rx="6" fill="rgba(7,7,9,0.78)" stroke="${(inFlash1||inFlash2)?"#F7D488":"rgba(234,176,82,0.68)"}" stroke-width="${(inFlash1||inFlash2)?3:2}" stroke-dasharray="10 6"/>
+      <text x="540" y="672" text-anchor="middle" font-family="T8Black" font-size="29" fill="#F4F1EA">${esc(d.hub_label || "被执行账户")}</text>
+      <text x="540" y="798" text-anchor="middle" font-family="T8Bold" font-size="24" fill="#EAB052">${esc(d.hub_sub || "当日进 · 当日出")}</text>
+      <text x="540" y="886" text-anchor="middle" font-family="T8Black" font-size="${(inFlash1||inFlash2)?54:68}" fill="${balCol}">${esc(balText)}</text>
+      <text x="540" y="1028" text-anchor="middle" font-family="T8Bold" font-size="22" fill="#8E8A82">${(inFlash1||inFlash2)?"瞬时过账":"当日归零余额"}</text>
+    </g>
+    ${ins.map((it, i) => `
+      <g opacity="${(pIns[i] * dims[i]).toFixed(3)}">
+        <text x="120" y="${ys[i] - 28}" font-family="T8Black" font-size="44" fill="#F7D488">${esc(it.val || "")}</text>
+        <text x="120" y="${ys[i] + 42}" font-family="T8Bold" font-size="24" fill="#C8C4BC">${esc(it.sub || "")}</text>
+      </g>`).join("")}
+    ${outs.map((it, i) => `
+      <g opacity="${(pOuts[i] * dims[i]).toFixed(3)}">
+        <text x="960" y="${ys[i] - 28}" text-anchor="end" font-family="T8Black" font-size="44" fill="#EAB052">${esc(it.val || "")}</text>
+        <text x="960" y="${ys[i] + 42}" text-anchor="end" font-family="T8Bold" font-size="24" fill="#F4F1EA">${esc(it.sub || "")}</text>
+      </g>`).join("")}
+  </svg>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1168px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)};transform:translateY(${(10*(1-pF)).toFixed(1)}px)">${esc(vText)}</div>` : ""}`;
+};
+
+/* 31. [v8.1 自生长] 精密金属杠杆失衡天平（阻尼倾斜 + 左右聚光灯切换） */
+R.tilt_beam_scale = (d, lt, dur = 10) => {
+  const c = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.0, Math.min(dur * 0.34, 3.0), Math.min(dur * 0.66, 6.2)];
+  const pBase = eo((lt - c[0]) / 0.42);
+  const pTilt = eDamp((lt - c[1]) / 1.35);
+  const pF = eo((lt - c[2]) / 0.45);
+  const leftDim = 1.0 - 0.48 * eo((lt - c[1] - 0.3) / 0.55);
+  const maxDeg = Number(d.tilt_deg ?? 13);
+  const deg = maxDeg * pTilt;
+  const rad = deg * Math.PI / 180;
+  const cx = 540, cy = 780, half = 310;
+  const lx = cx - half * Math.cos(rad), ly = cy - half * Math.sin(rad);
+  const rx = cx + half * Math.cos(rad), ry = cy + half * Math.sin(rad);
+  const drop = 155;
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g opacity="${pBase.toFixed(3)}">
+      <line x1="360" y1="1085" x2="720" y2="1085" stroke="rgba(234,176,82,0.55)" stroke-width="2.5"/>
+      <polygon points="540,${cy} 476,1085 604,1085" fill="rgba(200,196,188,0.12)" stroke="#C8C4BC" stroke-width="2.5"/>
+      <line x1="${lx.toFixed(1)}" y1="${ly.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="url(#goldMetal)" stroke-width="8" stroke-linecap="round"/>
+      ${glowDot(cx, cy, 22, 6.5, pBase, lt, 0)}
+      ${glowDot(lx, ly, 14, 4.5, pBase * leftDim, lt, 1.0)}
+      ${glowDot(rx, ry, 20, 6.0, pBase, lt, 2.0)}
+    </g>
+    <g opacity="${(pBase * leftDim).toFixed(3)}">
+      <line x1="${lx.toFixed(1)}" y1="${ly.toFixed(1)}" x2="${(lx-76).toFixed(1)}" y2="${(ly+drop).toFixed(1)}" stroke="rgba(200,196,188,0.65)" stroke-width="2"/>
+      <line x1="${lx.toFixed(1)}" y1="${ly.toFixed(1)}" x2="${(lx+76).toFixed(1)}" y2="${(ly+drop).toFixed(1)}" stroke="rgba(200,196,188,0.65)" stroke-width="2"/>
+      <path d="M ${(lx-92).toFixed(1)},${(ly+drop).toFixed(1)} L ${(lx+92).toFixed(1)},${(ly+drop).toFixed(1)} Q ${lx.toFixed(1)},${(ly+drop+36).toFixed(1)} ${(lx-92).toFixed(1)},${(ly+drop).toFixed(1)} Z" fill="url(#silverMetal)"/>
+      <text x="${lx.toFixed(1)}" y="${(ly-82).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="42" fill="#F4F1EA">${esc(d.left_title || "甲方优势")}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly-42).toFixed(1)}" text-anchor="middle" font-family="T8Bold" font-size="25" fill="#C8C4BC">${esc(d.left_sub || "")}</text>
+    </g>
+    <g opacity="${pBase.toFixed(3)}">
+      <line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${(rx-76).toFixed(1)}" y2="${(ry+drop).toFixed(1)}" stroke="rgba(234,176,82,0.88)" stroke-width="2.4"/>
+      <line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${(rx+76).toFixed(1)}" y2="${(ry+drop).toFixed(1)}" stroke="rgba(234,176,82,0.88)" stroke-width="2.4"/>
+      <path d="M ${(rx-96).toFixed(1)},${(ry+drop).toFixed(1)} L ${(rx+96).toFixed(1)},${(ry+drop).toFixed(1)} Q ${rx.toFixed(1)},${(ry+drop+40).toFixed(1)} ${(rx-96).toFixed(1)},${(ry+drop).toFixed(1)} Z" fill="url(#goldMetal)" filter="url(#glowSoft)"/>
+      <text x="${rx.toFixed(1)}" y="${(ry-82).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="44" fill="#EAB052">${esc(d.right_title || "民企承压")}</text>
+      <text x="${rx.toFixed(1)}" y="${(ry-42).toFixed(1)}" text-anchor="middle" font-family="T8Bold" font-size="26" fill="#F7D488">${esc(d.right_sub || "")}</text>
+    </g>
+  </svg>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1182px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)};transform:translateY(${(10*(1-pF)).toFixed(1)}px)">${esc(vText)}</div>` : ""}`;
+};
+
+/* 32. [v8.1 自生长] 高密度叙事微知识卡：三至四节点步进时间轴 stat_timeline_strip */
+R.stat_timeline_strip = (d, lt, dur = 10) => {
+  const nodes = (d.nodes || []).slice(0, 4);
+  if (!nodes.length) return "";
+  const n = nodes.length;
+  const step = Math.min(2.6, (dur * 0.68) / n);
+  const cues = Array.isArray(d.cues) && d.cues.length >= n ? d.cues : nodes.map((_, i) => 0.20 + i * step);
+  const foc = resolveFocus(d, lt);
+  const topY = n <= 3 ? 600 : 545;
+  const gapY = n <= 3 ? 215 : 172;
+  const lineEndY = topY + (n - 1) * gapY;
+  const pLine = eExpo((lt - 0.12) / Math.max(1.0, cues[n - 1] + 0.5));
+  const pF = eo((lt - (cues[n - 1] + 0.7)) / 0.45);
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <line x1="188" y1="${topY}" x2="188" y2="${(topY + (lineEndY - topY) * pLine).toFixed(1)}" stroke="rgba(234,176,82,0.58)" stroke-width="2.6"/>
+    ${nodes.map((nd, i) => {
+      const y = topY + i * gapY;
+      const np = eo((lt - cues[i]) / 0.38);
+      const fm = foc.mul(i);
+      const hot = foc.isHot(i) || (!foc.active && i === n - 1);
+      return `${glowDot(188, y, hot ? 26 : 18, hot ? 7 : 5, np * fm, lt, i * 0.9)}`;
+    }).join("")}
+  </svg>
+  ${nodes.map((nd, i) => {
+    const y = topY + i * gapY;
+    const np = eo((lt - cues[i]) / 0.38);
+    const fm = foc.mul(i);
+    const hot = foc.isHot(i) || (!foc.active && nd.hot);
+    return `
+    <div class="abs" style="left:242px;top:${y - 44}px;width:750px;opacity:${(np * fm).toFixed(3)};transform:translateX(${(14*(1-np)).toFixed(1)}px)">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px">
+        <span class="bld ${hot ? "gold" : "muted"}" style="font-size:26px;letter-spacing:0.04em">${esc(nd.tag || "")}</span>
+        <span class="blk ${hot ? "gold-hi" : "ivory"}" style="font-size:${hot ? 50 : 44}px;line-height:1.1">${esc(nd.val || "")}</span>
+      </div>
+      <div class="blk ivory" style="margin-top:6px;font-size:34px;line-height:1.3">${esc(nd.title || "")}</div>
+      ${nd.sub ? `<div class="bld silver" style="margin-top:4px;font-size:24px;line-height:1.3">${esc(nd.sub)}</div>` : ""}
+    </div>`;
+  }).join("")}
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1218px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 33. [v8.1 EP.94 自生长] 渠道毛利挤压对比条 margin_squeeze_bar（旧拆价玩法 vs 全额并入税基） */
+R.margin_squeeze_bar = (d, lt, dur = 10) => {
+  const c = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.2, Math.min(dur * 0.36, 3.6), Math.min(dur * 0.70, 7.2)];
+  const pTop = eExpo((lt - c[0]) / 0.95);
+  const pBot = eExpo((lt - c[1]) / 1.05);
+  const pF = eo((lt - c[2]) / 0.45);
+  const dimTop = 1.0 - 0.50 * eo((lt - c[1] - 0.25) / 0.50);
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  const oldTaxPct = clamp(Number(d.old_tax_pct ?? 0.22), 0.1, 0.5);
+  const newTaxPct = clamp(Number(d.new_tax_pct ?? 0.52), 0.2, 0.8);
+  const cutVal = d.cut_count_to != null ? `${(d.cut_count_to * pBot).toFixed(0)}${d.cut_unit || "元"}` : (d.cut_val || "-1,500~3,000元");
+  return `
+  <div class="abs" style="left:88px;top:510px;width:904px;opacity:${dimTop.toFixed(3)}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span class="blk silver" style="font-size:32px">${esc(d.old_title || "旧模式：低裸车价 + 拆分装潢包")}</span>
+      <span class="blk" style="font-size:34px;color:#3EF09A">${esc(d.old_badge || "装潢包未入税基")}</span>
+    </div>
+    <div style="margin-top:20px;width:904px;height:68px;border-radius:8px;background:rgba(244,241,234,0.08);display:flex;overflow:hidden;border:1px solid rgba(62,240,154,0.35)">
+      <div style="width:${(904 * oldTaxPct * pTop).toFixed(1)}px;height:68px;background:rgba(91,181,245,0.45);display:flex;align-items:center;justify-content:center;font-size:24px;color:#EEF4FC" class="blk">${esc(d.old_left_lbl || "裸车计税")}</div>
+      <div style="width:${(904 * (1 - oldTaxPct) * pTop).toFixed(1)}px;height:68px;background:linear-gradient(90deg,rgba(25,143,92,0.55),rgba(62,240,154,0.72));display:flex;align-items:center;justify-content:center;font-size:26px;color:#081716" class="blk">${esc(d.old_right_lbl || "3万装潢服务包利润")}</div>
+    </div>
+  </div>
+  <div class="abs" style="left:88px;top:768px;width:904px;opacity:${pBot.toFixed(3)};transform:translateY(${(14*(1-pBot)).toFixed(1)}px)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+      <span class="blk ivory" style="font-size:30px;white-space:nowrap">${esc(d.new_title || "31号公告第四条：价外费用全额入税基")}</span>
+      <span class="blk gold" style="font-size:38px;white-space:nowrap">${esc(cutVal)}</span>
+    </div>
+    <div style="margin-top:20px;width:904px;height:78px;border-radius:8px;background:rgba(244,241,234,0.08);display:flex;overflow:hidden;border:1.5px solid rgba(234,176,82,0.75);box-shadow:0 12px 32px rgba(0,0,0,0.45)">
+      <div style="width:${(904 * newTaxPct * pBot).toFixed(1)}px;height:78px;background:linear-gradient(90deg,#B85418,#EAB052);display:flex;align-items:center;justify-content:center;font-size:27px;color:#081716" class="blk">${esc(d.new_left_lbl || "裸车 + 精品配饰服务全额计税")}</div>
+      <div style="width:${(904 * (1 - newTaxPct) * pBot).toFixed(1)}px;height:78px;background:rgba(62,240,154,0.22);display:flex;align-items:center;justify-content:center;font-size:26px;color:#8CECD0" class="blk">${esc(d.new_right_lbl || "被挤压后的净毛利")}</div>
+    </div>
+    ${d.note ? `<div class="bld gold-hi" style="margin-top:22px;font-size:28px;line-height:1.4">${esc(d.note)}</div>` : ""}
+  </div>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1168px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 34. [v8.1 EP.94 自生长] 央地税源接力移位管 tax_shift_relay（工业基地 → 消费大市双3D光流迁移） */
+R.tax_shift_relay = (d, lt, dur = 10) => {
+  const c = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.2, Math.min(dur * 0.36, 3.8), Math.min(dur * 0.72, 7.6)];
+  const pL = eo((lt - c[0]) / 0.50);
+  const pFlow = eExpo((lt - c[1]) / 1.15);
+  const pR = eo((lt - c[1] - 0.35) / 0.55);
+  const pF = eo((lt - c[2]) / 0.45);
+  const dimL = 1.0 - 0.48 * eo((lt - c[1] - 0.20) / 0.55);
+  const px1 = 445 + (((lt - c[1]) * 180) % 190);
+  const px2 = 445 + ((((lt - c[1]) + 0.55) * 180) % 190);
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  ${render3d(d.left_img, lt, `left:88px;top:595px;width:350px;height:350px;object-fit:contain;opacity:${(pL * dimL).toFixed(3)}`)}
+  ${render3d(d.right_img, lt, `left:642px;top:595px;width:350px;height:350px;object-fit:contain;opacity:${pR.toFixed(3)};transform:scale(${(0.94 + 0.08 * pR).toFixed(3)})`)}
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <g opacity="${pFlow.toFixed(3)}">
+      <rect x="440" y="754" width="${(192 * pFlow).toFixed(1)}" height="8" rx="4" fill="url(#wfPos)"/>
+      <rect x="440" y="774" width="${(192 * pFlow).toFixed(1)}" height="10" rx="5" fill="url(#goldMetal)"/>
+      <polygon points="626,766 648,779 626,792" fill="#F7D488"/>
+      ${pFlow > 0.35 ? glowDot(px1, 779, 20, 6, pFlow, lt, 0) + glowDot(px2, 758, 14, 4, pFlow * 0.85, lt, 1.3) : ""}
+      <text x="540" y="732" text-anchor="middle" font-family="T8Black" font-size="26" fill="#3EF09A">${esc(d.flow_tag || "税随消费走")}</text>
+    </g>
+  </svg>
+  <div class="abs" style="left:88px;top:975px;width:360px;text-align:center;opacity:${(pL * dimL).toFixed(3)}">
+    <div class="blk ivory" style="font-size:36px">${esc(d.left_title || "工业制造基地")}</div>
+    <div class="bld silver" style="margin-top:8px;font-size:25px">${esc(d.left_sub || "1994老规矩：生产地收税")}</div>
+  </div>
+  <div class="abs" style="left:632px;top:975px;width:360px;text-align:center;opacity:${pR.toFixed(3)}">
+    <div class="blk gold" style="font-size:38px">${esc(d.right_title || "消费大市商圈")}</div>
+    <div class="bld" style="margin-top:8px;font-size:25px;color:#8CECD0">${esc(d.right_sub || "新规则：稳步下划消费地")}</div>
+  </div>
+  ${vText ? `<div class="abs blk gold-hi" style="left:88px;top:1168px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;opacity:${pF.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 35. [v8.1 EP.95 老杨读研报自生长] 省际人均GDP β-趋同衰减曲线 convergence_decay_curve */
+R.convergence_decay_curve = (d, lt, dur = 10) => {
+  const stages = (d.stages || [
+    { period: "2008–2014", val: -3.27, disp: "-3.27", stat: "高度显著 · R²=0.56", tag: "投资拉动追赶期" },
+    { period: "2015–2019", val: -0.53, disp: "-0.53", stat: "统计失速 · R²=0.04", tag: "追赶优势减弱" },
+    { period: "2020–2025", val: -0.13, disp: "-0.13", stat: "统计归零 · R²=0.01", tag: "区域趋同停滞", hot: true },
+  ]).slice(0, 3);
+  const is8B = ACTIVE_MODE === "8B";
+  const c = Array.isArray(d.cues) && d.cues.length >= 4 ? d.cues : [0.2, Math.min(dur * 0.28, 3.2), Math.min(dur * 0.56, 6.4), Math.min(dur * 0.78, 8.8)];
+  const foc = resolveFocus(d, lt);
+  const xs = [238, 540, 842];
+  const baseY = 1045, topY = 560;
+  const maxMag = Math.max(0.5, ...stages.map(s => Math.abs(Number(s.val || 0))));
+  const pts = stages.map((s, i) => {
+    const mag = Math.abs(Number(s.val || 0));
+    const h = Math.max(22, (mag / maxMag) * (baseY - topY - 40));
+    return { x: xs[i], y: baseY - h, h, s };
+  });
+  const inkMain = is8B ? "#4E4840" : "#F4F1EA";
+  const inkSub = is8B ? "#83796B" : "#C8C4BC";
+  const accCol = is8B ? "#964715" : "#EAB052";
+  const accSoft = is8B ? "rgba(150,71,21,0.24)" : "rgba(234,176,82,0.24)";
+  const lineCol = is8B ? "#B46A10" : "#EAB052";
+  const barColNorm = is8B ? "rgba(131,121,107,0.32)" : "rgba(200,196,188,0.28)";
+  const barColHot = is8B ? "#964715" : "#EAB052";
+  const pCurve = eExpo((lt - c[0]) / Math.max(1.5, c[2] - c[0] + 0.8));
+  const pF = eo((lt - c[3]) / 0.45);
+  const curveD = `M ${pts[0].x},${pts[0].y.toFixed(1)} C ${(pts[0].x+pts[1].x)/2},${pts[0].y.toFixed(1)} ${(pts[0].x+pts[1].x)/2},${pts[1].y.toFixed(1)} ${pts[1].x},${pts[1].y.toFixed(1)} C ${(pts[1].x+pts[2].x)/2},${pts[1].y.toFixed(1)} ${(pts[1].x+pts[2].x)/2},${pts[2].y.toFixed(1)} ${pts[2].x},${pts[2].y.toFixed(1)}`;
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  return `
+  <svg class="abs" width="1080" height="1920" viewBox="0 0 1080 1920">
+    ${SVG_DEFS}
+    <line x1="88" y1="${baseY}" x2="992" y2="${baseY}" stroke="${accSoft}" stroke-width="2"/>
+    <text x="992" y="${baseY - 14}" text-anchor="end" font-family="T8Bold" font-size="22" fill="${inkSub}">${esc(d.zero_label || "0.00（无趋同基线）")}</text>
+    <path d="${curveD}" fill="none" stroke="${lineCol}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1400" stroke-dashoffset="${(1400 * (1 - pCurve)).toFixed(1)}"/>
+    ${pts.map((pt, i) => {
+      const p = eExpo((lt - c[i]) / 0.85), fm = foc.mul(i), hot = foc.isHot(i) || (!foc.active && pt.s.hot);
+      const curH = pt.h * p, bw = 148;
+      return `
+      <g opacity="${(clamp(p * 1.35) * fm).toFixed(3)}">
+        <rect x="${pt.x - bw/2}" y="${(baseY - curH).toFixed(1)}" width="${bw}" height="${curH.toFixed(1)}" rx="6" fill="${hot ? barColHot : barColNorm}" stroke="${hot ? accCol : "none"}" stroke-width="2"/>
+        <circle cx="${pt.x}" cy="${pt.y.toFixed(1)}" r="${hot ? 11 : 8}" fill="${hot ? accCol : lineCol}"/>
+        <circle cx="${pt.x}" cy="${pt.y.toFixed(1)}" r="4" fill="#FAF7F0"/>
+        <text x="${pt.x}" y="${(pt.y - 54).toFixed(1)}" text-anchor="middle" font-family="T8Black" font-size="${hot ? 58 : 48}" fill="${hot ? accCol : inkMain}">${esc(pt.s.disp || String(pt.s.val))}</text>
+        <text x="${pt.x}" y="${(pt.y - 18).toFixed(1)}" text-anchor="middle" font-family="T8Bold" font-size="21" fill="${hot ? accCol : inkSub}">${esc(pt.s.stat || "")}</text>
+        <text x="${pt.x}" y="${baseY + 46}" text-anchor="middle" font-family="T8Black" font-size="30" fill="${hot ? accCol : inkMain}">${esc(pt.s.period || "")}</text>
+        <text x="${pt.x}" y="${baseY + 82}" text-anchor="middle" font-family="T8Bold" font-size="23" fill="${inkSub}">${esc(pt.s.tag || "")}</text>
+      </g>`;
+    }).join("")}
+  </svg>
+  ${vText ? `<div class="abs blk" style="left:88px;top:1192px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;color:${accCol};opacity:${pF.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* 36. [v8.1 EP.95 老杨读研报自生长] 省际居民收入趋同引擎切换对比条 income_driver_shift */
+R.income_driver_shift = (d, lt, dur = 10) => {
+  const is8B = ACTIVE_MODE === "8B";
+  const c = Array.isArray(d.cues) && d.cues.length >= 3 ? d.cues : [0.2, Math.min(dur * 0.38, 4.0), Math.min(dur * 0.72, 7.6)];
+  const p1 = eExpo((lt - c[0]) / 0.95), p2 = eExpo((lt - c[1]) / 1.05), pF = eo((lt - c[2]) / 0.45);
+  const dim1 = 1.0 - 0.44 * eo((lt - c[1] - 0.25) / 0.55);
+  const inkMain = is8B ? "#4E4840" : "#F4F1EA";
+  const inkSub = is8B ? "#83796B" : "#C8C4BC";
+  const accCol = is8B ? "#964715" : "#EAB052";
+  const secCol = is8B ? "#2F5F9E" : "#3EF09A";
+  const trackBg = is8B ? "rgba(78,72,64,0.10)" : "rgba(244,241,234,0.08)";
+  const w1 = Number(d.p1_wage ?? 57), t1 = Number(d.p1_trans ?? 11);
+  const w2 = Number(d.p2_wage ?? 10), t2 = Number(d.p2_trans ?? 37);
+  const vText = d.verdict || "";
+  const vSize = Math.max(28, Math.min(36, Math.floor(860 / Math.max(12, vText.length))));
+  const mkBlock = (topY, title, sub, wagePct, transPct, p, op) => `
+    <div class="abs" style="left:88px;top:${topY}px;width:904px;padding:24px 28px;border-top:2.5px solid ${accCol};opacity:${op.toFixed(3)}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+        <span class="blk" style="font-size:34px;color:${inkMain}">${esc(title)}</span>
+        <span class="bld" style="font-size:23px;color:${inkSub}">${esc(sub)}</span>
+      </div>
+      <div style="margin-top:28px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+          <span class="bld" style="font-size:26px;color:${inkMain}">${esc(d.wage_label || "工资性收入贡献")}</span>
+          <span class="blk" style="font-size:40px;color:${secCol}">${wagePct}%</span>
+        </div>
+        <div style="width:848px;height:24px;border-radius:6px;background:${trackBg};overflow:hidden">
+          <div style="width:${(848 * (wagePct / 70) * p).toFixed(1)}px;height:24px;border-radius:6px;background:${secCol}"></div>
+        </div>
+      </div>
+      <div style="margin-top:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+          <span class="bld" style="font-size:26px;color:${inkMain}">${esc(d.trans_label || "转移净收入贡献")}</span>
+          <span class="blk" style="font-size:40px;color:${accCol}">${transPct}%</span>
+        </div>
+        <div style="width:848px;height:24px;border-radius:6px;background:${trackBg};overflow:hidden">
+          <div style="width:${(848 * (transPct / 70) * p).toFixed(1)}px;height:24px;border-radius:6px;background:${accCol}"></div>
+        </div>
+      </div>
+    </div>`;
+  return `
+  ${mkBlock(496, d.p1_title || "2013–2019 市场化追赶期", d.p1_sub || "产业与就业扩散主导", w1, t1, p1, dim1)}
+  ${mkBlock(836, d.p2_title || "2019–2025 财政托底期", d.p2_sub || "工资趋同骤降 · 转移支付接棒", w2, t2, p2, p2)}
+  ${vText ? `<div class="abs blk" style="left:88px;top:1192px;width:904px;text-align:center;font-size:${vSize}px;line-height:1.35;color:${accCol};opacity:${pF.toFixed(3)}">${esc(vText)}</div>` : ""}`;
+};
+
+/* ==================== 全局时间轴调度器 ==================== */
+let MANIFEST = null;
+let ACTIVE_MODE = "8A";
+let SORTED_CUTAWAYS = [];
+
+window.setup = function(m) {
+  MANIFEST = m;
+  ACTIVE_MODE = MODE_ALIAS[m.mode || m.theme || "8A"] || "8A";
+  SORTED_CUTAWAYS = Array.isArray(m.photo_cutaways)
+    ? m.photo_cutaways
+        .filter(c => c && typeof c === "object" && Number.isFinite(Number(c.t0)) && Number.isFinite(Number(c.t1)))
+        .slice()
+        .sort((a, b) => (Number(a.t0) - Number(b.t0)) || (Number(a.t1) - Number(b.t1)))
+    : [];
+  document.body.classList.remove("mode-8A", "mode-8B", "mode-8C", "mode-8C_blue", "mode-8C_jade", "mode-8D", "paper-active", "grain-on", "cutaway-active");
+  document.body.classList.add("mode-" + ACTIVE_MODE);
+  if (m.grain === true) document.body.classList.add("grain-on");
+  $("col").textContent = m.column || "商业周期深水区";
+  $("mainTitle").textContent = m.main_title || "";
+  fitSingleLine($("mainTitle"), 68, 36, 904);
+  const cwLayer = $("cutawayLayer");
+  if (cwLayer) cwLayer.style.opacity = "0";
+  const cwImg = $("cutawayImg");
+  if (cwImg) { cwImg.removeAttribute("src"); delete cwImg.dataset.rawSrc; }
+};
+
+function normalizeAssetSrc(src) {
+  if (!src || typeof src !== "string") return "";
+  const s = src.trim();
+  if (/^(file:|https?:|data:)/i.test(s)) return s;
+  if (s.startsWith("/")) return "file://" + s.split("/").map(encodeURIComponent).join("/");
+  return s;
+}
+
+function parseFocal(val, fallback) {
+  if (val === null || val === undefined || val === "" || typeof val === "boolean") return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? clamp(n, 0, 100) : fallback;
+}
+
+function findBeat(t) {
+  for (let i = 0; i < MANIFEST.beats.length; i++) if (t >= MANIFEST.beats[i].t0 && t < MANIFEST.beats[i].t1) return i;
+  return -1;
+}
+
+function findCutaway(t) {
+  for (let i = 0; i < SORTED_CUTAWAYS.length; i++) {
+    if (t >= SORTED_CUTAWAYS[i].t0 && t < SORTED_CUTAWAYS[i].t1) return i;
+  }
+  return -1;
+}
+
+window.render = async function(t) {
+  if (!MANIFEST) return;
+  const dur = MANIFEST.duration;
+  document.body.style.opacity = (eo(t / 0.42) * clamp((dur - t) / 0.25)).toFixed(3);
+  const bi = findBeat(t);
+  const b = bi >= 0 ? MANIFEST.beats[bi] : null;
+
+  let spotOp = 0;
+  let paperSlide = 0;
+  if (b && SPOTLIGHT_KINDS.has(b.kind) && ACTIVE_MODE !== "8D") {
+    const prev = MANIFEST.beats[bi - 1], next = MANIFEST.beats[bi + 1];
+    const contPrev = prev && SPOTLIGHT_KINDS.has(prev.kind) && Math.abs(prev.t1 - b.t0) < 0.06;
+    const contNext = next && SPOTLIGHT_KINDS.has(next.kind) && Math.abs(next.t0 - b.t1) < 0.06;
+    if (ACTIVE_MODE === "8B") {
+      const inS = contPrev ? 1.0 : eExpo((t - b.t0) / 0.48);
+      const outS = contNext ? 1.0 : eExpo((b.t1 - t) / 0.42);
+      paperSlide = Math.min(inS, outS);
+      spotOp = (b.spotlight_alpha ?? 0.92) * clamp(paperSlide * 1.15);
+      $("spotlight").style.clipPath = `inset(${((1 - paperSlide) * 100).toFixed(2)}% 0 0 0)`;
+    } else {
+      const defaultAlpha = (b.kind === "vertical_spine_3" || b.kind === "slot_dual_flow") ? 0.83 : 0.78;
+      spotOp = (b.spotlight_alpha ?? defaultAlpha) * (contPrev ? 1 : eo((t - b.t0) / 0.35)) * (contNext ? 1 : eo((b.t1 - t) / 0.30));
+      $("spotlight").style.clipPath = "none";
+    }
+  } else {
+    $("spotlight").style.clipPath = ACTIVE_MODE === "8B" ? "inset(100% 0 0 0)" : "none";
+  }
+  $("spotlight").style.opacity = spotOp.toFixed(3);
+  const grainEnabled = MANIFEST.grain === true && (ACTIVE_MODE === "8A" || ACTIVE_MODE === "8C" || ACTIVE_MODE === "8C_jade");
+  const grainOp = grainEnabled ? Math.min(0.032, 0.032 * clamp(spotOp / 0.78)) : 0;
+  $("grain").style.opacity = grainOp.toFixed(4);
+  document.body.classList.toggle("paper-active", ACTIVE_MODE === "8B" && paperSlide > 0.55);
+  document.body.classList.toggle("cinematic-open", Boolean(b && b.cinematic_open));
+
+  /* 实体全屏快切图渲染（位于 #stage 之上、#brand/#mainTitle/#subtitle 之下） */
+  const cutaways = SORTED_CUTAWAYS;
+  const ci = findCutaway(t);
+  let cutOp = 0;
+  const cwLayer = $("cutawayLayer");
+  const cwImg = $("cutawayImg");
+  const cwCap = $("cutawayCaption");
+  if (ci >= 0) {
+    const c = cutaways[ci];
+    const prevC = cutaways[ci - 1];
+    const nextC = cutaways[ci + 1];
+    const gapIn = prevC ? (Number(c.t0) - Number(prevC.t1)) : Infinity;
+    const gapOut = nextC ? (Number(nextC.t0) - Number(c.t1)) : Infinity;
+    const hardIn = Boolean(c.burst_group && prevC && prevC.burst_group === c.burst_group && gapIn >= -1e-6 && gapIn <= 0.05);
+    const hardOut = Boolean(c.burst_group && nextC && nextC.burst_group === c.burst_group && gapOut >= -1e-6 && gapOut <= 0.05);
+    const fadeIn = hardIn ? 1.0 : eo((t - c.t0) / 0.15);
+    const fadeOut = hardOut ? 1.0 : eo((c.t1 - t) / 0.15);
+    cutOp = clamp(Math.min(fadeIn, fadeOut));
+
+    const fx = parseFocal(c.focal_x, 50);
+    const defaultFy = c.entity_type === "person" ? 28 : 50;
+    const fy = parseFocal(c.focal_y, defaultFy);
+    const prog = clamp((t - c.t0) / Math.max(0.05, c.t1 - c.t0));
+    const kbScale = 1.00 + 0.06 * prog;
+
+    const normSrc = normalizeAssetSrc(c.asset_path || c.img_url || "");
+    if (!normSrc) {
+      cwImg.removeAttribute("src");
+      delete cwImg.dataset.rawSrc;
+    } else if (cwImg.dataset.rawSrc !== normSrc) {
+      cwImg.dataset.rawSrc = normSrc;
+      cwImg.src = normSrc;
+    }
+    cwImg.style.objectPosition = `${fx.toFixed(1)}% ${fy.toFixed(1)}%`;
+    cwImg.style.transformOrigin = `${fx.toFixed(1)}% ${fy.toFixed(1)}%`;
+    cwImg.style.transform = `scale(${kbScale.toFixed(4)})`;
+
+    const capText = (c.caption || "").trim();
+    const pos = c.caption_pos === "top_left" ? "top_left" : "bottom_right";
+    cwCap.classList.toggle("pos-top_left", pos === "top_left");
+    cwCap.classList.toggle("pos-bottom_right", pos !== "top_left");
+    if (capText) {
+      cwCap.innerHTML = `<span class="cw-bar"></span><span class="cw-txt">${esc(capText)}</span>`;
+      const txtEl = cwCap.querySelector(".cw-txt");
+      if (txtEl) fitSingleLine(txtEl, 38, 24, 886);
+      cwCap.style.opacity = "1";
+    } else {
+      cwCap.innerHTML = "";
+      cwCap.style.opacity = "0";
+    }
+    cwLayer.style.opacity = cutOp.toFixed(3);
+    if (normSrc) {
+      await cwImg.decode().catch(() => {});
+    }
+  } else {
+    cwLayer.style.opacity = "0";
+    cwCap.innerHTML = "";
+  }
+  document.body.classList.toggle("cutaway-active", cutOp > 0.35);
+
+  if (b) {
+    const lt = Math.max(0, t - b.t0);
+    const bDur = Math.max(0.5, b.t1 - b.t0);
+    const sOp = eo(lt / 0.28) * eo((b.t1 - t) / 0.24);
+    const nonCutMul = 1 - cutOp;
+    $("secTitle").textContent = b.sec_title || "";
+    $("secSub").textContent = b.sec_sub || "";
+    $("secHeader").style.opacity = (b.sec_title ? sOp * nonCutMul : 0).toFixed(3);
+    $("srcNote").textContent = b.src || "";
+    $("srcNote").style.opacity = (b.src ? sOp * nonCutMul : 0).toFixed(3);
+    $("stage").innerHTML = (R[b.kind] || R.cinema_clean)(b.data || {}, lt, bDur);
+    $("stage").style.opacity = sOp.toFixed(3);
+    const imgs = Array.from($("stage").querySelectorAll("img"));
+    if (imgs.length) {
+      await Promise.all(imgs.map(img => img.decode().catch(() => {})));
+    }
+  } else {
+    $("secHeader").style.opacity = "0";
+    $("srcNote").style.opacity = "0";
+    $("stage").innerHTML = "";
+  }
+
+  let curSub = null;
+  for (const s of (MANIFEST.subtitles || [])) if (t >= s.t0 && t <= s.t1) { curSub = s; break; }
+  if (curSub) {
+    $("subtitle").textContent = curSub.text;
+    fitSingleLine($("subtitle"), 44, 34, 904);
+    $("subtitle").style.opacity = Math.min(eo((t - curSub.t0) / 0.10), eo((curSub.t1 - t) / 0.08)).toFixed(3);
+  } else {
+    $("subtitle").style.opacity = "0";
+  }
+};
+</script>
+</body>
+</html>
