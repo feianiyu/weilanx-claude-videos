@@ -1,0 +1,97 @@
+{
+  "objects": {
+    "shield_gold": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/shield_gold.png",
+      "alpha": true,
+      "desc": "磨砂黑钛金盾（有限责任/防火墙/风控）"
+    },
+    "vault_cube": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/vault_cube.png",
+      "alpha": true,
+      "desc": "镂空金框立方（资本底盘/核心资产/金融枢纽）"
+    },
+    "pillar_tower": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/pillar_tower.png",
+      "alpha": true,
+      "desc": "三柱建筑塔楼（建工集团/基建总包/城投平台）"
+    },
+    "chain_lock": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/chain_lock.png",
+      "alpha": true,
+      "desc": "咬合金属锁链（无限连带/债务绑定/抵押担保）"
+    },
+    "hourglass_metal": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/hourglass_metal.png",
+      "alpha": true,
+      "desc": "金属时间沙漏（化债周期/2027-2028窗口期）"
+    },
+    "scale_balance": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/scale_balance.png",
+      "alpha": true,
+      "desc": "倾斜不对称天平（制度不对称/风险收益失衡）"
+    },
+    "warning_prism": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/warning_prism.png",
+      "alpha": true,
+      "desc": "八面警示棱镜（风控红灯/财务排雷指标）"
+    },
+    "coin_stack": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/coin_stack.png",
+      "alpha": true,
+      "desc": "错位金属资金盘（现金流/应收账款/化债资金池）"
+    },
+    "iso_court_gavel": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_court_gavel.jpg",
+      "alpha": false,
+      "desc": "2.5D黑金微缩法院建筑与金法槌（司法悬赏/诉讼判决/法治边界）"
+    },
+    "iso_empty_vault": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_empty_vault.jpg",
+      "alpha": false,
+      "desc": "2.5D黑金门扉大开的空壳金库（账户归零/过路资金/空壳主体）"
+    },
+    "iso_cargo_truck": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_cargo_truck.jpg",
+      "alpha": false,
+      "desc": "2.5D黑金重型长途货车（民企实业/货车还债/实体供应链）"
+    },
+    "iso_jewelry_vault": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_jewelry_vault.jpg",
+      "alpha": false,
+      "desc": "2.5D黑金切面钻石与奢华首饰展柜（珠宝零售/库存清账/高端消费）"
+    },
+    "iso_luxury_car": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_luxury_car.jpg",
+      "alpha": false,
+      "desc": "2.5D黑金哑光轿车与展厅底座（汽车经销/4S店渠道/车价税基）"
+    },
+    "iso_factory_base": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_factory_base.jpg",
+      "alpha": false,
+      "desc": "2.5D工业制造基地与现代厂房集群（生产地征税/制造大市/产能基地）"
+    },
+    "iso_retail_hub": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track8/assets/3d_objects/iso_retail_hub.jpg",
+      "alpha": false,
+      "desc": "2.5D现代玻璃商业综合体与消费商圈（消费大市/零售端征管/税随消费走）"
+    }
+  },
+  "luxe_3d_stills": {
+    "four_vessels_3d": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track9_luxe/assets/four_vessels_3d.jpg",
+      "alpha": false
+    },
+    "ladder_bars_3d": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track9_luxe/assets/ladder_bars_3d.jpg",
+      "alpha": false
+    },
+    "leverage_prism_3d": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track9_luxe/assets/leverage_prism_3d.jpg",
+      "alpha": false
+    },
+    "shield_vault_3d": {
+      "path": "/Users/yangfan/laoyang-render/repo/laoyang/knowledge-video/core/track9_luxe/assets/shield_vault_3d.jpg",
+      "alpha": false
+    }
+  }
+}
